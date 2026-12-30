@@ -1,0 +1,452 @@
+fileFormatVersion: 2
+guid: 837f8f6424128c54fb6aebf49bbe17e0
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3593302953071310831
+    second: fx_bite_0
+  - first:
+      213: -2163511724265222462
+    second: fx_bite_1
+  - first:
+      213: 6199255970070719462
+    second: fx_bite_2
+  - first:
+      213: 8177195862064335815
+    second: fx_bite_3
+  - first:
+      213: 194009139346796067
+    second: fx_bite_4
+  - first:
+      213: 1612935830694447396
+    second: fx_bite_5
+  - first:
+      213: 808768118595122273
+    second: fx_bite_6
+  - first:
+      213: -53101228571835668
+    second: fx_bite_7
+  - first:
+      213: 6461250024463903144
+    second: fx_bite_8
+  - first:
+      213: -4868103647966914208
+    second: fx_bite_9
+  - first:
+      213: 3078924234424116169
+    second: fx_bite_10
+  - first:
+      213: -1610157896017833016
+    second: fx_bite_11
+  - first:
+      213: -5150822094873208703
+    second: fx_bite_12
+  - first:
+      213: 718557462562502901
+    second: fx_bite_13
+  - first:
+      213: -4316224602371114607
+    second: fx_bite_14
+  - first:
+      213: -7541120202093387009
+    second: fx_bite_15
+  - first:
+      213: -2014560268894745326
+    second: fx_bite_16
+  - first:
+      213: 3983415933242841193
+    second: fx_bite_17
+  - first:
+      213: -960506803400230091
+    second: fx_bite_18
+  - first:
+      213: 8281040787902873811
+    second: fx_bite_19
+  - first:
+      213: 965876200353088508
+    second: fx_bite_20
+  - first:
+      213: 8919635133260260813
+    second: fx_bite_21
+  - first:
+      213: -5324683996225362091
+    second: fx_bite_22
+  - first:
+      213: 3072103526552608324
+    second: fx_bite_23
+  - first:
+      213: -6359439850967713607
+    second: fx_bite_24
+  - first:
+      213: -635577502702471139
+    second: fx_bite_25
+  - first:
+      213: 4404938900416082226
+    second: fx_bite_26
+  - first:
+      213: 5083136525447088381
+    second: fx_bite_27
+  - first:
+      213: -1377683675433633117
+    second: fx_bite_28
+  - first:
+      213: -520384062376583632
+    second: fx_bite_29
+  - first:
+      213: -1620993023991413101
+    second: fx_bite_30
+  - first:
+      213: -4839721624112911736
+    second: fx_bite_31
+  - first:
+      213: 46206836398233477
+    second: fx_bite_32
+  - first:
+      213: -4625198492120211929
+    second: fx_bite_33
+  - first:
+      213: -9166455790681378278
+    second: fx_bite_34
+  - first:
+      213: -3171396247877966802
+    second: fx_bite_35
+  - first:
+      213: -4288203076758270011
+    second: fx_bite_36
+  - first:
+      213: 4788195953708231309
+    second: fx_bite_37
+  - first:
+      213: 1093190853481455517
+    second: fx_bite_38
+  - first:
+      213: -1155258946160135441
+    second: fx_bite_39
+  - first:
+      213: -831954072451339253
+    second: fx_bite_40
+  - first:
+      213: 1708589361226146103
+    second: fx_bite_41
+  - first:
+      213: 5620401069906928827
+    second: fx_bite_42
+  - first:
+      213: -2135186275551113921
+    second: fx_bite_43
+  - first:
+      213: 3632560203000390033
+    second: fx_bite_44
+  - first:
+      213: -486067256163801261
+    second: fx_bite_45
+  - first:
+      213: 8791870891078571502
+    second: fx_bite_46
+  - first:
+      213: -7589038613710279858
+    second: fx_bite_47
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 0
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: fx_bite_01
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 48
+        height: 36
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4a52ae10e247b754abece7023dfedbff
+      internalID: -2134777029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_bite_02
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 0
+        width: 48
+        height: 36
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c1c448581f21dcb4695125e75146c54b
+      internalID: 1875127222
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_bite_03
+      rect:
+        serializedVersion: 2
+        x: 96
+        y: 0
+        width: 48
+        height: 36
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: fb4e516a8c922484eb53fb9b96eb9b3a
+      internalID: 1572221284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_bite_04
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 0
+        width: 48
+        height: 36
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e3144f1f2b784d447bfa243fb22e4acb
+      internalID: -629033668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: fx_bite_05
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 0
+        width: 48
+        height: 36
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3ef5dee13750c5f45a0cf589642f6132
+      internalID: -458058869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: ea5e36d5442ff304aa9a80b461509e69
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      fx_bite_0: 3593302953071310831
+      fx_bite_01: -2134777029
+      fx_bite_02: 1875127222
+      fx_bite_03: 1572221284
+      fx_bite_04: -629033668
+      fx_bite_05: -458058869
+      fx_bite_1: -2163511724265222462
+      fx_bite_10: 3078924234424116169
+      fx_bite_11: -1610157896017833016
+      fx_bite_12: -5150822094873208703
+      fx_bite_13: 718557462562502901
+      fx_bite_14: -4316224602371114607
+      fx_bite_15: -7541120202093387009
+      fx_bite_16: -2014560268894745326
+      fx_bite_17: 3983415933242841193
+      fx_bite_18: -960506803400230091
+      fx_bite_19: 8281040787902873811
+      fx_bite_2: 6199255970070719462
+      fx_bite_20: 965876200353088508
+      fx_bite_21: 8919635133260260813
+      fx_bite_22: -5324683996225362091
+      fx_bite_23: 3072103526552608324
+      fx_bite_24: -6359439850967713607
+      fx_bite_25: -635577502702471139
+      fx_bite_26: 4404938900416082226
+      fx_bite_27: 5083136525447088381
+      fx_bite_28: -1377683675433633117
+      fx_bite_29: -520384062376583632
+      fx_bite_3: 8177195862064335815
+      fx_bite_30: -1620993023991413101
+      fx_bite_31: -4839721624112911736
+      fx_bite_32: 46206836398233477
+      fx_bite_33: -4625198492120211929
+      fx_bite_34: -9166455790681378278
+      fx_bite_35: -3171396247877966802
+      fx_bite_36: -4288203076758270011
+      fx_bite_37: 4788195953708231309
+      fx_bite_38: 1093190853481455517
+      fx_bite_39: -1155258946160135441
+      fx_bite_4: 194009139346796067
+      fx_bite_40: -831954072451339253
+      fx_bite_41: 1708589361226146103
+      fx_bite_42: 5620401069906928827
+      fx_bite_43: -2135186275551113921
+      fx_bite_44: 3632560203000390033
+      fx_bite_45: -486067256163801261
+      fx_bite_46: 8791870891078571502
+      fx_bite_47: -7589038613710279858
+      fx_bite_5: 1612935830694447396
+      fx_bite_6: 808768118595122273
+      fx_bite_7: -53101228571835668
+      fx_bite_8: 6461250024463903144
+      fx_bite_9: -4868103647966914208
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

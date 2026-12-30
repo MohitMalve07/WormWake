@@ -12,22 +12,247 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8be4d47a0ce5df46b3b3571a19ed742, type: 3}
   m_Name: ArtLibrary
   m_EditorClassIdentifier: WormWake.Runtime::WormWake.ArtLibrary
-  taviRiding: []
-  taviDiving: []
-  taviCheering: []
-  taviHurt: []
-  taviStuck: []
-  pipIdle: []
-  pipShooting: []
-  pipScared: []
-  boardTilts: []
-  mabelHeadFrames: []
-  mabelRingAngles: []
-  mabelTail: {fileID: 0}
-  mabelThorns: []
-  dewSprite: {fileID: 0}
-  canteenFull: {fileID: 0}
-  canteenEmpty: {fileID: 0}
-  kiteSprites: []
-  relicSprites: []
-  dangerEdgeMark: {fileID: 0}
+  taviRiding:
+  - {fileID: 188728489, guid: b9e9d878944ebb444b30763cf7835d44, type: 3}
+  - {fileID: 374004606, guid: b9e9d878944ebb444b30763cf7835d44, type: 3}
+  - {fileID: 648267100, guid: b9e9d878944ebb444b30763cf7835d44, type: 3}
+  - {fileID: -219960492, guid: b9e9d878944ebb444b30763cf7835d44, type: 3}
+  taviDiving:
+  - {fileID: -1216641147, guid: 4750c29722365e4459768d78999778a8, type: 3}
+  - {fileID: -1763720804, guid: 4750c29722365e4459768d78999778a8, type: 3}
+  taviCheering:
+  - {fileID: -222982522, guid: c74cd43da132f884ca506fc69d9d7a4f, type: 3}
+  - {fileID: 1450121779, guid: c74cd43da132f884ca506fc69d9d7a4f, type: 3}
+  - {fileID: 1496632476, guid: c74cd43da132f884ca506fc69d9d7a4f, type: 3}
+  - {fileID: -1889158185, guid: c74cd43da132f884ca506fc69d9d7a4f, type: 3}
+  taviHurt:
+  - {fileID: -467390565, guid: cc7ba04bb349f134f8353b80c37dc364, type: 3}
+  - {fileID: -1091091730, guid: cc7ba04bb349f134f8353b80c37dc364, type: 3}
+  taviStuck:
+  - {fileID: 1689688674, guid: aec0bc2c4bd989e4187a8dced386925e, type: 3}
+  - {fileID: 113326921, guid: aec0bc2c4bd989e4187a8dced386925e, type: 3}
+  - {fileID: 1506015083, guid: aec0bc2c4bd989e4187a8dced386925e, type: 3}
+  - {fileID: 2071258300, guid: aec0bc2c4bd989e4187a8dced386925e, type: 3}
+  pipIdle:
+  - {fileID: -1815300007, guid: 31c4185c7ad53c04198b33215a0cedd2, type: 3}
+  - {fileID: 243294358, guid: 31c4185c7ad53c04198b33215a0cedd2, type: 3}
+  pipShooting:
+  - {fileID: -732788378, guid: c04c8023cd79a6b4cb86c0fe7d0c86e9, type: 3}
+  - {fileID: -1060961712, guid: c04c8023cd79a6b4cb86c0fe7d0c86e9, type: 3}
+  pipScared:
+  - {fileID: 1666325052, guid: c3ff66f363ebafa4fb1657fbaf2f854a, type: 3}
+  - {fileID: -1680174892, guid: c3ff66f363ebafa4fb1657fbaf2f854a, type: 3}
+  boardTilts:
+  - {fileID: -374373106, guid: d28c121225224b74ebdb04312d7cefc3, type: 3}
+  - {fileID: -1788952555, guid: d28c121225224b74ebdb04312d7cefc3, type: 3}
+  - {fileID: -1302720746, guid: d28c121225224b74ebdb04312d7cefc3, type: 3}
+  - {fileID: -787279811, guid: d28c121225224b74ebdb04312d7cefc3, type: 3}
+  - {fileID: 1884707788, guid: d28c121225224b74ebdb04312d7cefc3, type: 3}
+  mabelHeadFrames:
+  - {fileID: 300393401, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: -1103643078, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 1233364933, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: -187422400, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 289079007, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 2062868433, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: -154721470, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 95354669, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 1269083414, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: -4127275880187610339, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: -6525530936409322995, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  - {fileID: 243148572434138157, guid: 05a960930fccc6842afba4d7814cea55, type: 3}
+  mabelRingAngles:
+  - {fileID: -2114853647, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: 360677279, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: 1625275785, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: -871713505, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: 638329859, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: -1014272463, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: 390641318, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  - {fileID: 1361083686, guid: 3a740b252fbbe0741a818347a8dbd15e, type: 3}
+  mabelTail: {fileID: 21300000, guid: 3d034726af2d67846a3fe87c212ee3a2, type: 3}
+  mabelThorns:
+  - {fileID: -630959716, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
+  - {fileID: -1824581943, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
+  enemyScuttle:
+  - {fileID: -542500421, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
+  - {fileID: 1179021682, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
+  - {fileID: 1029072739, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
+  - {fileID: 228288934, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
+  enemyPrickler:
+  - {fileID: -1613924464, guid: bdc611202c6b9564aae79ae4576b51b7, type: 3}
+  - {fileID: 1590813157, guid: bdc611202c6b9564aae79ae4576b51b7, type: 3}
+  - {fileID: 1500053648, guid: bdc611202c6b9564aae79ae4576b51b7, type: 3}
+  - {fileID: 1918021085, guid: bdc611202c6b9564aae79ae4576b51b7, type: 3}
+  enemySnatcher:
+  - {fileID: -219997843, guid: df8ca2544b3242946a14c6375aa9ec49, type: 3}
+  - {fileID: 493299230, guid: df8ca2544b3242946a14c6375aa9ec49, type: 3}
+  - {fileID: 548010464, guid: df8ca2544b3242946a14c6375aa9ec49, type: 3}
+  - {fileID: 273553887, guid: df8ca2544b3242946a14c6375aa9ec49, type: 3}
+  bossTollCrabIdle:
+  - {fileID: -2087847820, guid: c8ee8b488c649d941adcdf861d3a0ffd, type: 3}
+  - {fileID: 818139332, guid: c8ee8b488c649d941adcdf861d3a0ffd, type: 3}
+  - {fileID: 609648246, guid: c8ee8b488c649d941adcdf861d3a0ffd, type: 3}
+  - {fileID: -167578791, guid: c8ee8b488c649d941adcdf861d3a0ffd, type: 3}
+  bossTollCrabClaw:
+  - {fileID: -1823386160, guid: 9be60fde64fce5d4caa38fe1e34152dd, type: 3}
+  - {fileID: -869698140, guid: 9be60fde64fce5d4caa38fe1e34152dd, type: 3}
+  - {fileID: 1626761283, guid: 9be60fde64fce5d4caa38fe1e34152dd, type: 3}
+  - {fileID: -1736041948, guid: 9be60fde64fce5d4caa38fe1e34152dd, type: 3}
+  bossTollCrabCracks:
+  - {fileID: -750709624, guid: e20d7002162172d4daa1361b9decb160, type: 3}
+  - {fileID: 511755969, guid: e20d7002162172d4daa1361b9decb160, type: 3}
+  - {fileID: -1937081413, guid: e20d7002162172d4daa1361b9decb160, type: 3}
+  - {fileID: -772507424, guid: e20d7002162172d4daa1361b9decb160, type: 3}
+  bossTollCrabDefeat:
+  - {fileID: 1736134395, guid: 19461179abfc519408caaaabf35714d7, type: 3}
+  - {fileID: -979785932, guid: 19461179abfc519408caaaabf35714d7, type: 3}
+  dewSprite: {fileID: -1321456067, guid: 303e9f8e88f289d4f97f4cb10f8290d2, type: 3}
+  dewFrames:
+  - {fileID: -1321456067, guid: 303e9f8e88f289d4f97f4cb10f8290d2, type: 3}
+  - {fileID: 362039601, guid: 303e9f8e88f289d4f97f4cb10f8290d2, type: 3}
+  canteenFull: {fileID: 1013226072, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
+  canteenEmpty: {fileID: -1658559446, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
+  kiteSprites:
+  - {fileID: -1512855000, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
+  - {fileID: 778284214, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
+  kiteBadges:
+  - {fileID: -84567103, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  - {fileID: -624074886, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  - {fileID: -621573923, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  - {fileID: 370736102, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  - {fileID: 1115392505, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  - {fileID: -1275764715, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
+  relicSprites:
+  - {fileID: 21300000, guid: 56fbb84fe514b9b4f99ef1f3cc1021ae, type: 3}
+  - {fileID: 21300000, guid: 5e08dc78e6d5c8c40b9fa76e1b0b22e9, type: 3}
+  - {fileID: 21300000, guid: 295fa1de11aad75459d91d9074fac110, type: 3}
+  - {fileID: 21300000, guid: 89f3bae6f353661489a29f4643a6552d, type: 3}
+  - {fileID: 21300000, guid: 0164cda28ed035e4fa7695675915169f, type: 3}
+  - {fileID: 21300000, guid: 5fcf2676a0f12dd428cedfd2cc9f7061, type: 3}
+  - {fileID: 21300000, guid: b76b6d27238c3754887841fa07a47afb, type: 3}
+  - {fileID: 21300000, guid: 46978b7f0ad77764dba27e2311bd23c5, type: 3}
+  - {fileID: 21300000, guid: 1aea25071f339c9409597ba29b5fc2bf, type: 3}
+  - {fileID: 21300000, guid: cba3a72d12e82ae4d9edc7027760a92d, type: 3}
+  - {fileID: 21300000, guid: 70b00c6484bc4144c9ef7aedf3dc6243, type: 3}
+  - {fileID: 21300000, guid: f8dbc56c1162d5446bbdfcd119af09e9, type: 3}
+  dangerEdgeMark: {fileID: 1837629057, guid: b86f567a4c8b6574ab1cfcf0d258f175, type: 3}
+  fxClean:
+  - {fileID: -1107200539, guid: 4282ca8c5570bde40ac5776a6eb541e2, type: 3}
+  - {fileID: 1084700378, guid: 4282ca8c5570bde40ac5776a6eb541e2, type: 3}
+  - {fileID: -1197768256, guid: 4282ca8c5570bde40ac5776a6eb541e2, type: 3}
+  - {fileID: 97533357, guid: 4282ca8c5570bde40ac5776a6eb541e2, type: 3}
+  - {fileID: 1202571633, guid: 4282ca8c5570bde40ac5776a6eb541e2, type: 3}
+  fxSlam:
+  - {fileID: 1263752201, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  - {fileID: -1198747820, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  - {fileID: 1043441470, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  - {fileID: -1375543129, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  - {fileID: 582452336, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  - {fileID: 933810209, guid: 3e7c954559d4e7f4a9eeacdbaa967fbc, type: 3}
+  fxWormRide:
+  - {fileID: 770962752, guid: 88506e905cc413c40b2b7568e8ce214f, type: 3}
+  - {fileID: -1220640493, guid: 88506e905cc413c40b2b7568e8ce214f, type: 3}
+  - {fileID: -652484766, guid: 88506e905cc413c40b2b7568e8ce214f, type: 3}
+  - {fileID: -1765990208, guid: 88506e905cc413c40b2b7568e8ce214f, type: 3}
+  - {fileID: -1045008862, guid: 88506e905cc413c40b2b7568e8ce214f, type: 3}
+  fxBite:
+  - {fileID: -2134777029, guid: 837f8f6424128c54fb6aebf49bbe17e0, type: 3}
+  - {fileID: 1875127222, guid: 837f8f6424128c54fb6aebf49bbe17e0, type: 3}
+  - {fileID: 1572221284, guid: 837f8f6424128c54fb6aebf49bbe17e0, type: 3}
+  - {fileID: -629033668, guid: 837f8f6424128c54fb6aebf49bbe17e0, type: 3}
+  - {fileID: -458058869, guid: 837f8f6424128c54fb6aebf49bbe17e0, type: 3}
+  fxDew:
+  - {fileID: 517521700, guid: e5930b6032d5403468e657c04da9c331, type: 3}
+  - {fileID: -1649966228, guid: e5930b6032d5403468e657c04da9c331, type: 3}
+  - {fileID: -633022243, guid: e5930b6032d5403468e657c04da9c331, type: 3}
+  - {fileID: -2006149381, guid: e5930b6032d5403468e657c04da9c331, type: 3}
+  - {fileID: 279777653, guid: e5930b6032d5403468e657c04da9c331, type: 3}
+  fxFacePlant:
+  - {fileID: -193642205, guid: 090e465857818aa4d96366ed3f3a5e94, type: 3}
+  - {fileID: 69557702, guid: 090e465857818aa4d96366ed3f3a5e94, type: 3}
+  - {fileID: 1439100798, guid: 090e465857818aa4d96366ed3f3a5e94, type: 3}
+  - {fileID: -1471389711, guid: 090e465857818aa4d96366ed3f3a5e94, type: 3}
+  - {fileID: 802448501, guid: 090e465857818aa4d96366ed3f3a5e94, type: 3}
+  fxMabelWake:
+  - {fileID: -616906423, guid: 82abc36b9c1429b4fb5e752f1215f1a1, type: 3}
+  - {fileID: -301482543, guid: 82abc36b9c1429b4fb5e752f1215f1a1, type: 3}
+  - {fileID: 706823223, guid: 82abc36b9c1429b4fb5e752f1215f1a1, type: 3}
+  - {fileID: -1079259788, guid: 82abc36b9c1429b4fb5e752f1215f1a1, type: 3}
+  envGoldsandSky: {fileID: 21300000, guid: 0687d8cf26dce0d4fab93c4fa3eec932, type: 3}
+  envGoldsandSun: {fileID: 21300000, guid: 35fdea2130e071a42b549bac94683ffe, type: 3}
+  envGoldsandMesaFar: {fileID: 21300000, guid: 363c61ca1db2d1040957f681962d4107, type: 3}
+  envGoldsandMesaNear: {fileID: 21300000, guid: 05470c95720d26048ac49bad55173e72, type: 3}
+  envGoldsandDust: {fileID: 21300000, guid: b9bc6b47d2817544183759e7fbd736a7, type: 3}
+  envOasisPool:
+  - {fileID: 1043978045, guid: f4a42567297b7ca4c8b7fe5b59f5d682, type: 3}
+  - {fileID: -1282993540, guid: f4a42567297b7ca4c8b7fe5b59f5d682, type: 3}
+  envOasisPalm:
+  - {fileID: 181304843, guid: 04ca90db386a0ad4fa176d870bc69a1a, type: 3}
+  - {fileID: 332151458, guid: 04ca90db386a0ad4fa176d870bc69a1a, type: 3}
+  envOasisTent: {fileID: 21300000, guid: f46b62e04a2873f4fbccf01ce1fa56dd, type: 3}
+  uiFont5x7:
+  - {fileID: 682381330, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -767508550, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -527449874, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1091183277, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 476585509, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1404415619, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1025366020, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -481426714, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1658522288, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -543676321, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1484967005, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1194915124, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1273101474, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1359516808, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -523091192, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 2025032126, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -899343419, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1658720250, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1448698872, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -193659011, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 654626427, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 2132848497, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1411197976, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1604193831, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -432389446, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1756876012, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1909174800, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1769041046, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1909691724, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1925521250, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 736023307, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 1839290293, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -628087662, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1764810954, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1059060381, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -351415605, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1600376922, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1236472251, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1697404478, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1998522850, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: 420551671, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -1931974312, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  - {fileID: -864582613, guid: 4fdb2372ee4bc01459519c400b63af24, type: 3}
+  uiPanelDark: {fileID: 21300000, guid: 972624b1178a837479b4c42a4af84e59, type: 3}
+  uiButtonCyan:
+  - {fileID: -1954926685, guid: 47d3c431927c1d741b729f52cea9125b, type: 3}
+  - {fileID: -1234668973, guid: 47d3c431927c1d741b729f52cea9125b, type: 3}
+  uiButtonViolet:
+  - {fileID: 87633135, guid: 51d47871b81032f47b7d43e39240bb1c, type: 3}
+  - {fileID: 625315697, guid: 51d47871b81032f47b7d43e39240bb1c, type: 3}
+  uiBarFrame: {fileID: 21300000, guid: ba98b33cd15951c408ba81f2153d79bd, type: 3}
+  uiBarFill:
+  - {fileID: -2028802674, guid: fcf8a32fad394254bb047e2084cd522a, type: 3}
+  - {fileID: 1807529369, guid: fcf8a32fad394254bb047e2084cd522a, type: 3}
+  - {fileID: 1459049196, guid: fcf8a32fad394254bb047e2084cd522a, type: 3}
+  uiDangerMark:
+  - {fileID: 1837629057, guid: b86f567a4c8b6574ab1cfcf0d258f175, type: 3}
+  - {fileID: -380519907, guid: b86f567a4c8b6574ab1cfcf0d258f175, type: 3}
+  uiMabelPips:
+  - {fileID: 1154434611, guid: 7eb9e24118375b84dacc504e9448366f, type: 3}
+  - {fileID: -1349245798, guid: 7eb9e24118375b84dacc504e9448366f, type: 3}
+  - {fileID: 1282010301, guid: 7eb9e24118375b84dacc504e9448366f, type: 3}
+  uiLogoWormWake: {fileID: 21300000, guid: 96e5f919710fc654b80ba9f1ea0936fa, type: 3}
+  uiLastWellMenuBg: {fileID: 21300000, guid: 8c7ea9bae879e974a829a18770bbda46, type: 3}

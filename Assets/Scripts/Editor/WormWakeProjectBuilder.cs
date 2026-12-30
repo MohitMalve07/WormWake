@@ -110,6 +110,14 @@ namespace WormWake.Editor
             Debug.Log($"[WormWake] Phase 2 core rewards built. chunks={chunks.Length}, spritePackerMode={EditorSettings.spritePackerMode}, fixedDeltaTime={Time.fixedDeltaTime}");
         }
 
+        [MenuItem("WormWake/Import Phase 3 Art & Build Atlases")]
+        public static void ImportPhase3ArtAndAtlases()
+        {
+            WormWakeAssetImporter.ConfigureAllAssetsAndBuildArtLibrary();
+            WormWakeSpriteAtlasPrebuild.GenerateAllAtlases();
+            Debug.Log($"[WormWake] Phase 3 art & atlases complete. spritePackerMode={EditorSettings.spritePackerMode}");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);
