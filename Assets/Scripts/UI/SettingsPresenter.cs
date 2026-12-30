@@ -10,6 +10,7 @@ namespace WormWake
     /// </summary>
     public class SettingsPresenter : MonoBehaviour
     {
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private WormWakeProfileService profileService;
         [SerializeField] private SurfCameraController cameraController;
         [SerializeField] private ScreenFlashController flashController;
@@ -21,6 +22,9 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI flashBadgeText;
         [SerializeField] private Button vibrationToggleButton;
         [SerializeField] private TextMeshProUGUI vibrationBadgeText;
+        [SerializeField] private Image shakeSwitch;
+        [SerializeField] private Image flashSwitch;
+        [SerializeField] private Image vibrationSwitch;
 
         [SerializeField] private Slider masterSlider;
         [SerializeField] private Slider musicSlider;
@@ -161,9 +165,9 @@ namespace WormWake
             if (profileService == null) return;
             var d = profileService.Data;
 
-            ApplyBadge(shakeBadgeText, d.screenShakeEnabled);
-            ApplyBadge(flashBadgeText, d.flashesEnabled);
-            ApplyBadge(vibrationBadgeText, d.vibrationEnabled);
+            ApplyBadge(shakeBadgeText, shakeSwitch, d.screenShakeEnabled);
+            ApplyBadge(flashBadgeText, flashSwitch, d.flashesEnabled);
+            ApplyBadge(vibrationBadgeText, vibrationSwitch, d.vibrationEnabled);
 
             _suppressCallbacks = true;
             if (masterSlider != null) masterSlider.value = d.masterVolume;
@@ -174,11 +178,12 @@ namespace WormWake
             _suppressCallbacks = false;
         }
 
-        private static void ApplyBadge(TextMeshProUGUI label, bool isOn)
+        private void ApplyBadge(TextMeshProUGUI label, Image lever, bool isOn)
         {
+            if (artLibrary != null) UiKit.SetFrame(lever, artLibrary.uiToggle, isOn);
             if (label == null) return;
             label.text = isOn ? "ON" : "OFF";
-            label.color = isOn ? MiragePalette.DewCyan : MiragePalette.HotMagenta;
+            label.color = isOn ? MiragePalette.DewCyan : MiragePalette.Linen;
         }
     }
 }

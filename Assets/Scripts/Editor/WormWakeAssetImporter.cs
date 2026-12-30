@@ -307,6 +307,11 @@ namespace WormWake.Editor
             lib.uiButtonViolet = LoadSheet("Assets/Art/UI/ui_button_violet.png");
             lib.uiBarFrame = LoadSingle("Assets/Art/UI/ui_bar_frame.png");
             lib.uiBarFill = LoadSheet("Assets/Art/UI/ui_bar_fill.png");
+            lib.uiIcons = LoadSheet("Assets/Art/UI/ui_icons.png");
+            lib.uiRow = LoadSheet("Assets/Art/UI/ui_row.png");
+            lib.uiNiche = LoadSheet("Assets/Art/UI/ui_niche.png");
+            lib.uiToggle = LoadSheet("Assets/Art/UI/ui_toggle.png");
+            lib.uiSilhouette = AssetDatabase.LoadAssetAtPath<Material>("Assets/Data/UI/UiSilhouette.mat");
             lib.uiDangerMark = LoadSheet("Assets/Art/UI/ui_danger_mark.png");
             lib.dangerEdgeMark = lib.uiDangerMark.Length > 0 ? lib.uiDangerMark[0] : null;
             lib.uiMabelPips = LoadSheet("Assets/Art/UI/ui_mabel_pips.png");

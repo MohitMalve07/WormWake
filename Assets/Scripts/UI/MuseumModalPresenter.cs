@@ -23,6 +23,7 @@ namespace WormWake
         [SerializeField] private Button prevShelfButton;
         [SerializeField] private Button nextShelfButton;
         [SerializeField] private Button closeButton;
+        [SerializeField] private GameObject thornWing;
 
         private int _shelfIndex;
 
@@ -124,9 +125,7 @@ namespace WormWake
                 if (relic == null || img == null) continue;
 
                 bool owned = save != null && save.collectedRelicIds.Contains(relic.relicId);
-                img.enabled = true;
-                img.sprite = ResolveRelicSprite(relic.relicId);
-                img.color = owned ? Color.white : MiragePalette.NightInk;
+                UiKit.SetRelic(img, artLibrary, ResolveRelicSprite(relic.relicId), owned);
                 if (owned)
                 {
                     shelfOwned++;
@@ -137,9 +136,9 @@ namespace WormWake
 
             if (progressText != null)
             {
-                string wing = (save != null && save.mabelBefriended) ? "  [THORN WING]" : string.Empty;
-                progressText.text = $"{shelfOwned}/6   TOTAL {totalRelics}/60   TOWN LV {townLv}/{shelves.Length}{wing}";
+                progressText.text = $"{shelfOwned}/6   TOTAL {totalRelics}/60   TOWN LV {townLv}/{shelves.Length}";
             }
+            if (thornWing != null) thornWing.SetActive(save != null && save.mabelBefriended);
 
             bool complete = save != null && save.completedShelfIds.Contains(shelf.shelfId);
             if (rewardText != null)

@@ -5,6 +5,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace WormWake.Tests
 {
@@ -49,6 +50,34 @@ namespace WormWake.Tests
                 foreach (char ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 !?.,:'+-/%&()[]<>#*=_\u2014")
                     Assert.IsTrue(font.characterLookupTable.ContainsKey(ch), $"{font.name} lacks '{ch}'");
             }
+        }
+
+        [Test]
+        public void EveryControl_WearsTheUiKitAndIsBigEnoughToTouch()
+        {
+            const float minTouch = 34f * PixelText.UnitsPerPixel; // Art Bible: at least 34 px high.
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/WormWake.unity", OpenSceneMode.Single);
+            var controls = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Selectable>(true)).ToArray();
+            Assert.Greater(controls.Length, 30);
+            foreach (var control in controls)
+            {
+                string label = control.transform.parent.name + "/" + control.name;
+                var size = ((RectTransform)control.transform).rect.size;
+                Assert.GreaterOrEqual(size.y, minTouch, label);
+                Assert.GreaterOrEqual(size.x, minTouch, label);
+                if (control is Slider || control.name.StartsWith("RelicSlot")) continue;
+
+                Sprite face = control.GetComponent<Image>().sprite, off = control.spriteState.disabledSprite;
+                StringAssert.StartsWith("ui_button_", face.name, label);
+                Assert.AreEqual(face.name.Replace("_01", "_03"), off.name, label);
+                var press = new SerializedObject(control.GetComponent<UIButtonFeedback>());
+                Assert.AreEqual(face, press.FindProperty("normalSprite").objectReferenceValue, label);
+                Assert.AreEqual(face.name.Replace("_01", "_02"), press.FindProperty("pressedSprite").objectReferenceValue.name, label);
+            }
+
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
+            Assert.AreEqual(System.Enum.GetValues(typeof(UiIcon)).Length, art.uiIcons.Length);
+            Assert.IsNotNull(art.uiSilhouette);
         }
 
         [Test]

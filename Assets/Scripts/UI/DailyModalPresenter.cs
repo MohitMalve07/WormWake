@@ -12,6 +12,10 @@ namespace WormWake
         public TextMeshProUGUI progressText;
         public Button claimButton;
         public TextMeshProUGUI claimLabel;
+        public Image claimIcon;
+        public Image rowFrame;
+        public Image goalIcon;
+        public RectTransform meterFill;
     }
 
     /// <summary>
@@ -20,6 +24,7 @@ namespace WormWake
     /// </summary>
     public class DailyModalPresenter : MonoBehaviour
     {
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private WormWakeProfileService profileService;
         [SerializeField] private RewardedAdManager adManager;
         [SerializeField] private ScreenRouter router;
@@ -31,6 +36,7 @@ namespace WormWake
         [SerializeField] private Button rideDailyButton;
         [SerializeField] private Button extraTryButton;
         [SerializeField] private TextMeshProUGUI extraTryLabel;
+        [SerializeField] private Image extraTryIcon;
         [SerializeField] private BountyRowView[] bountyRows;
         [SerializeField] private Button closeButton;
 
@@ -100,7 +106,7 @@ namespace WormWake
             var save = profileService.Data;
             var spec = profileService.GetDailyRouteSpec();
 
-            if (headerText != null) headerText.text = $"DAILY ROUTE  {spec.DateInt}";
+            if (headerText != null) headerText.text = FormatDate(spec.DateInt);
             if (twistText != null) twistText.text = $"{spec.TwistTitle}: {spec.TwistDescription}";
 
             int rem = DailyRouteService.GetDailyAttemptsRemaining(save);
@@ -127,6 +133,7 @@ namespace WormWake
                     ? "EXTRA USED"
                     : (rem == 0 ? "AD: +1 TRY" : "AFTER 3 TRIES");
             }
+            UiKit.SetIcon(extraTryIcon, artLibrary, save.dailyExtraAttemptUsed ? UiIcon.Check : rem == 0 ? UiIcon.Play : UiIcon.Lock);
 
             if (bountyRows == null) return;
             var catalog = profileService.Bounties;
@@ -146,9 +153,10 @@ namespace WormWake
                     continue;
                 }
 
-                string tag = cfg.isStyleBounty ? "[STYLE] " : string.Empty;
-                if (row.descText != null) row.descText.text = $"{tag}{cfg.description.ToUpperInvariant()}";
-                if (row.progressText != null) row.progressText.text = $"{entry.progress}/{cfg.targetCount}  +{cfg.dewReward}";
+                if (row.descText != null) row.descText.text = cfg.description.ToUpperInvariant();
+                if (row.progressText != null) row.progressText.text = $"{Mathf.Min(entry.progress, cfg.targetCount)}/{cfg.targetCount}";
+                UiKit.SetIcon(row.goalIcon, artLibrary, GoalIcon(cfg.goalType));
+                SetMeter(row.meterFill, entry.progress / (float)Mathf.Max(1, cfg.targetCount));
 
                 bool claimable = entry.completed && !entry.rewardClaimed;
                 if (row.claimButton != null)
@@ -160,8 +168,10 @@ namespace WormWake
                 }
                 if (row.claimLabel != null)
                 {
-                    row.claimLabel.text = entry.rewardClaimed ? "DONE" : (claimable ? "CLAIM" : "GO");
+                    row.claimLabel.text = entry.rewardClaimed ? "DONE" : claimable ? "CLAIM" : $"+{cfg.dewReward}";
                 }
+                if (artLibrary != null) UiKit.SetFrame(row.rowFrame, artLibrary.uiRow, claimable);
+                UiKit.SetIcon(row.claimIcon, artLibrary, entry.rewardClaimed ? UiIcon.Check : UiIcon.Dew);
             }
         }
 
@@ -174,7 +184,34 @@ namespace WormWake
                 MobileHaptics.RelicSaved();
             }
             Refresh();
+            int claimed = profileService.Data.activeBounties.FindIndex(b => b.bountyId == bountyId);
+            if (artLibrary != null && claimed >= 0 && claimed < bountyRows.Length)
+                UiKit.Blink(this, bountyRows[claimed].rowFrame, artLibrary.uiRow, false);
         }
+
+        private static void SetMeter(RectTransform fill, float amount)
+        {
+            if (fill == null) return;
+            float room = ((RectTransform)fill.parent).rect.width - 2f * fill.anchoredPosition.x;
+            fill.sizeDelta = new Vector2(PixelText.Snap(Mathf.Clamp01(amount) * room), fill.sizeDelta.y);
+        }
+
+        private static string FormatDate(int yyyymmdd) =>
+            new DateTime(yyyymmdd / 10000, yyyymmdd / 100 % 100, yyyymmdd % 100)
+                .ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture).ToUpperInvariant();
+
+        private static UiIcon GoalIcon(BountyGoalType goal) => goal switch
+        {
+            BountyGoalType.DistanceMeters => UiIcon.Flag,
+            BountyGoalType.CleanLandings => UiIcon.Clean,
+            BountyGoalType.Slams => UiIcon.Slam,
+            BountyGoalType.SlamChain => UiIcon.Slam,
+            BountyGoalType.DewInRun => UiIcon.Dew,
+            BountyGoalType.RelicsSaved => UiIcon.Relic,
+            BountyGoalType.Threaders => UiIcon.Arch,
+            BountyGoalType.ReachGale => UiIcon.Flow,
+            _ => UiIcon.Teeth
+        };
 
         private void HandleExtraTryClicked()
         {

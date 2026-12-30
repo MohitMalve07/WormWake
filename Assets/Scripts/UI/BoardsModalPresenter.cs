@@ -13,6 +13,8 @@ namespace WormWake
         public TextMeshProUGUI descText;
         public Button actionButton;
         public TextMeshProUGUI actionLabel;
+        public Image actionIcon;
+        public Image rowFrame;
     }
 
     /// <summary>
@@ -20,6 +22,7 @@ namespace WormWake
     /// </summary>
     public class BoardsModalPresenter : MonoBehaviour
     {
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private WormWakeProfileService profileService;
         [SerializeField] private ScreenRouter router;
         [SerializeField] private BoardRowView[] rows;
@@ -88,13 +91,15 @@ namespace WormWake
                         row.descText.text = cfg.unlockDescription.ToUpperInvariant();
                     else if (cfg != null)
                         row.descText.text = cfg.description.ToUpperInvariant();
-                    row.descText.color = unlocked ? MiragePalette.DewCyan : MiragePalette.HotMagenta;
+                    row.descText.color = unlocked ? MiragePalette.DewCyan : MiragePalette.Linen;
                 }
+                if (artLibrary != null) UiKit.SetFrame(row.rowFrame, artLibrary.uiRow, equipped);
+                UiKit.SetIcon(row.actionIcon, artLibrary, equipped ? UiIcon.Check : unlocked ? UiIcon.Boards : UiIcon.Lock);
 
                 if (row.actionButton != null) row.actionButton.interactable = unlocked && !equipped;
                 if (row.actionLabel != null)
                 {
-                    if (equipped) row.actionLabel.text = "ON";
+                    if (equipped) row.actionLabel.text = "RIDING";
                     else if (unlocked) row.actionLabel.text = "EQUIP";
                     else row.actionLabel.text = "LOCKED";
                 }
@@ -108,6 +113,7 @@ namespace WormWake
             {
                 AudioManager.Instance?.PlaySfx("ui_tap");
                 MobileHaptics.CleanLanding();
+                if (artLibrary != null) UiKit.Blink(this, System.Array.Find(rows, r => r.boardType == type)?.rowFrame, artLibrary.uiRow, true);
             }
             else
             {

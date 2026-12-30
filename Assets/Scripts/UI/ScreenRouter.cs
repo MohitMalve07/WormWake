@@ -33,6 +33,8 @@ namespace WormWake
         [SerializeField] private SettingsPresenter settings;
         [SerializeField] private LastWellSubPanelsPresenter subPanels;
         [SerializeField] private TickleRevivePresenter tickleRevive;
+        [Tooltip("Night Ink dither between the world and any open window.")]
+        [SerializeField] private GameObject backdropDim;
 
         private UiModalKind _activeModal = UiModalKind.None;
         private bool _eventsBound;
@@ -176,6 +178,15 @@ namespace WormWake
             {
                 mainMenu.Refresh();
             }
+            RefreshDim();
+        }
+
+        private void RefreshDim()
+        {
+            if (backdropDim == null) return;
+            backdropDim.SetActive(_activeModal != UiModalKind.None
+                || (pause != null && pause.gameObject.activeSelf)
+                || (results != null && results.gameObject.activeSelf));
         }
 
         public void OpenModal(UiModalKind modal)
@@ -191,6 +202,7 @@ namespace WormWake
 
             if (settings != null) settings.gameObject.SetActive(modal == UiModalKind.Settings);
             if (subPanels != null) subPanels.ShowModal(modal);
+            RefreshDim();
         }
 
         public void CloseModal() => CloseModal(restoreParent: true);
@@ -215,6 +227,7 @@ namespace WormWake
                 if (results != null) results.gameObject.SetActive(st == GameState.Results);
                 if (st == GameState.MainMenu && mainMenu != null) mainMenu.Refresh();
             }
+            RefreshDim();
         }
 
         public void RequestStartRun()

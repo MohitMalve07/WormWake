@@ -17,6 +17,8 @@ namespace WormWake
         [SerializeField] private Button tickleButton;
         [SerializeField] private Button declineButton;
 
+        [SerializeField] private GameObject backdropDim;
+
         private Action _onAccept;
         private Action _onDecline;
 
@@ -68,6 +70,7 @@ namespace WormWake
                     : "ONE FREE SNEEZE OUT WITH +1 CANTEEN";
             }
 
+            if (backdropDim != null) backdropDim.SetActive(true);
             gameObject.SetActive(true);
         }
 
@@ -75,6 +78,7 @@ namespace WormWake
         {
             _onAccept = null;
             _onDecline = null;
+            if (backdropDim != null) backdropDim.SetActive(false);
             gameObject.SetActive(false);
         }
 

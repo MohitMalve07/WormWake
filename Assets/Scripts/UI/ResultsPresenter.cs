@@ -32,9 +32,11 @@ namespace WormWake
         [SerializeField] private Button rideAgainButton;
         [SerializeField] private Button doubleDewButton;
         [SerializeField] private TextMeshProUGUI doubleDewLabel;
+        [SerializeField] private Image doubleDewIcon;
         [SerializeField] private Button lastWellButton;
         [SerializeField] private Button digAgainButton;
         [SerializeField] private TextMeshProUGUI digAgainLabel;
+        [SerializeField] private Image digAgainIcon;
         [SerializeField] private TextMeshProUGUI unlockNoteText;
         [SerializeField] private RewardedAdManager adManager;
 
@@ -241,11 +243,9 @@ namespace WormWake
                     continue;
                 }
 
-                img.enabled = true;
-                img.sprite = ResolveRelicSprite(relic.relicId);
                 bool owned = save != null && save.collectedRelicIds.Contains(relic.relicId);
                 // Missing relics render as solid Night Ink silhouettes (Art Bible p. 10).
-                img.color = owned ? Color.white : MiragePalette.NightInk;
+                UiKit.SetRelic(img, artLibrary, ResolveRelicSprite(relic.relicId), owned);
             }
         }
 
@@ -280,6 +280,7 @@ namespace WormWake
                 doubleDewButton.gameObject.SetActive(_currentSummary.DoubleDewClaimed || RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.DoubleDew));
                 doubleDewButton.interactable = canClaim;
             }
+            UiKit.SetIcon(doubleDewIcon, artLibrary, _currentSummary.DoubleDewClaimed ? UiIcon.Check : canClaim ? UiIcon.Play : UiIcon.Lock);
             if (doubleDewLabel != null)
             {
                 if (_currentSummary.DoubleDewClaimed)
@@ -298,6 +299,7 @@ namespace WormWake
             bool canClaim = profileService != null && profileService.CanClaimDigAgain(in _currentSummary);
             digAgainButton.gameObject.SetActive(hasLost && (_currentSummary.DigAgainClaimed || RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.DigAgain)));
             digAgainButton.interactable = canClaim;
+            UiKit.SetIcon(digAgainIcon, artLibrary, _currentSummary.DigAgainClaimed ? UiIcon.Check : UiIcon.Play);
             if (digAgainLabel != null)
             {
                 if (_currentSummary.DigAgainClaimed)

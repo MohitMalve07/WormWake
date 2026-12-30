@@ -21,6 +21,9 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI flowMultText;
         [SerializeField] private Button pauseButton;
 
+        [Tooltip("Shown while a window is open: the pause button and top bars step aside for it.")]
+        [SerializeField] private GameObject backdropDim;
+
         [SerializeField] private GameObject wormRideBarRoot;
         [SerializeField] private Image wormRideBarFill;
         [SerializeField] private GameObject bossBarRoot;
@@ -96,6 +99,15 @@ namespace WormWake
             if (pauseButton == null) return;
             pauseButton.onClick.RemoveAllListeners();
             pauseButton.onClick.AddListener(onPause);
+        }
+
+        private void LateUpdate()
+        {
+            if (backdropDim == null) return;
+            Vector3 scale = backdropDim.activeSelf ? Vector3.zero : Vector3.one;
+            if (pauseButton != null) pauseButton.transform.localScale = scale;
+            if (wormRideBarRoot != null) wormRideBarRoot.transform.localScale = scale;
+            if (bossBarRoot != null) bossBarRoot.transform.localScale = scale;
         }
 
         public void ResetForNewRun()
@@ -188,7 +200,7 @@ namespace WormWake
                 if (offSprite != null && onSprite != null)
                 {
                     pip.sprite = lit ? onSprite : offSprite;
-                    pip.color = lit ? Color.white : MiragePalette.DustGray;
+                    pip.color = Color.white;
                 }
                 else
                 {

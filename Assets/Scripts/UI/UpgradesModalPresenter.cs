@@ -13,6 +13,11 @@ namespace WormWake
         public TextMeshProUGUI metaText;
         public Button actionButton;
         public TextMeshProUGUI actionLabel;
+        public Image actionIcon;
+        public Image rowFrame;
+        [Tooltip("Tiled level pips: one tile per level.")]
+        public RectTransform pipsEmpty;
+        public RectTransform pipsFull;
     }
 
     /// <summary>
@@ -20,6 +25,7 @@ namespace WormWake
     /// </summary>
     public class UpgradesModalPresenter : MonoBehaviour
     {
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private WormWakeProfileService profileService;
         [SerializeField] private ScreenRouter router;
         [SerializeField] private TextMeshProUGUI dewBankText;
@@ -83,7 +89,7 @@ namespace WormWake
         public void Refresh()
         {
             var save = profileService != null ? profileService.Data : null;
-            if (dewBankText != null) dewBankText.text = save != null ? $"DEW {save.totalDew}" : "DEW 0";
+            if (dewBankText != null) dewBankText.text = save != null ? save.totalDew.ToString() : "0";
             if (rows == null || profileService == null) return;
 
             for (int i = 0; i < rows.Length; i++)
@@ -101,14 +107,19 @@ namespace WormWake
 
                 if (row.nameText != null)
                 {
-                    row.nameText.text = $"{cfg.displayName.ToUpperInvariant()}  {lv}/{cfg.maxLevel}";
+                    row.nameText.text = cfg.displayName.ToUpperInvariant();
+                    row.nameText.color = maxed ? MiragePalette.SunCream : MiragePalette.BoneWhite;
                 }
+                SetPips(row.pipsEmpty, cfg.maxLevel);
+                SetPips(row.pipsFull, lv);
+                if (artLibrary != null) UiKit.SetFrame(row.rowFrame, artLibrary.uiRow, maxed);
+                UiKit.SetIcon(row.actionIcon, artLibrary, !unlocked ? UiIcon.Lock : maxed ? UiIcon.Star : UiIcon.Dew);
                 if (row.metaText != null)
                 {
                     if (!unlocked) row.metaText.text = cfg.unlockDescription.ToUpperInvariant();
                     else if (maxed) row.metaText.text = "MAXED OUT";
                     else row.metaText.text = FormatBonus(cfg);
-                    row.metaText.color = !unlocked ? MiragePalette.HotMagenta : (maxed ? MiragePalette.SunCream : MiragePalette.DewCyan);
+                    row.metaText.color = !unlocked ? MiragePalette.Linen : (maxed ? MiragePalette.SunCream : MiragePalette.DewCyan);
                 }
 
                 if (row.actionButton != null) row.actionButton.interactable = canBuy;
@@ -116,7 +127,7 @@ namespace WormWake
                 {
                     if (!unlocked) row.actionLabel.text = "LOCKED";
                     else if (maxed) row.actionLabel.text = "MAX";
-                    else row.actionLabel.text = $"BUY {nextCost}";
+                    else row.actionLabel.text = nextCost.ToString();
                 }
             }
         }
@@ -129,6 +140,10 @@ namespace WormWake
                 AudioManager.Instance?.PlaySfx("pickup_relic");
                 MobileHaptics.RelicSaved();
                 if (statusText != null) statusText.text = $"UPGRADED! -{spent} DEW";
+                Refresh();
+                var row = System.Array.Find(rows, r => r.type == type);
+                if (artLibrary != null) UiKit.Blink(this, row?.rowFrame, artLibrary.uiRow, row?.actionLabel != null && row.actionLabel.text == "MAX");
+                return;
             }
             else
             {
@@ -136,6 +151,14 @@ namespace WormWake
                 if (statusText != null) statusText.text = result == PurchaseResult.InsufficientDew ? "NEED MORE DEW" : result.ToString().ToUpperInvariant();
             }
             Refresh();
+        }
+
+        private static void SetPips(RectTransform strip, int count)
+        {
+            if (strip == null) return;
+            strip.gameObject.SetActive(count > 0);
+            float tile = strip.GetComponent<Image>().sprite.rect.width * PixelText.UnitsPerPixel;
+            strip.sizeDelta = new Vector2(count * tile, strip.sizeDelta.y);
         }
 
         private static string FormatBonus(UpgradeConfig cfg)

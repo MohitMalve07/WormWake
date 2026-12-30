@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,14 +7,15 @@ using UnityEngine.UI;
 namespace WormWake
 {
     /// <summary>
-    /// Tactile spring press feedback + optional pixel sprite swap for uGUI buttons.
+    /// Press feedback for uGUI buttons: the face sinks onto its base and takes its label and icon with it.
+    /// Also dims the label while the button is off.
     /// IMPORTANT (Hell Fall audit fix): never disables this Behaviour, because setting
     /// enabled = false blocks uGUI ExecuteEvents pointer callbacks permanently.
     /// </summary>
     public class UIButtonFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
-        /// <summary>Two art pixels down while held. Scaling would break the pixel grid.</summary>
-        private const float PressPx = 2f * PixelText.UnitsPerPixel;
+        /// <summary>How far the pressed art's face sinks. Scaling would break the pixel grid.</summary>
+        private const float PressPx = 3f * PixelText.UnitsPerPixel;
 
         [SerializeField] private Image targetImage;
         [SerializeField] private Sprite normalSprite;
@@ -22,6 +24,9 @@ namespace WormWake
 
         private Selectable _selectable;
         private bool _isPressed;
+        private TMP_Text _label;
+        private Color _labelColor;
+        private bool _shownOff;
 
         public void ConfigureSprites(Image img, Sprite normal, Sprite pressed)
         {
@@ -38,6 +43,16 @@ namespace WormWake
         {
             _selectable = GetComponent<Selectable>();
             if (targetImage == null) targetImage = GetComponent<Image>();
+            _label = GetComponentInChildren<TMP_Text>(true);
+            if (_label != null) _labelColor = _label.color;
+        }
+
+        private void LateUpdate()
+        {
+            bool off = _selectable != null && !_selectable.interactable;
+            if (off == _shownOff || _label == null) return;
+            _shownOff = off;
+            _label.color = off ? MiragePalette.Linen : _labelColor;
         }
 
         private void OnDisable()
@@ -75,6 +90,15 @@ namespace WormWake
             Move(PressPx);
         }
 
-        private void Move(float y) => ((RectTransform)transform).anchoredPosition += new Vector2(0f, y);
+        private void Move(float y)
+        {
+            var offset = new Vector2(0f, y);
+            if (pressedSprite == null)
+            {
+                ((RectTransform)transform).anchoredPosition += offset;
+                return;
+            }
+            foreach (Transform child in transform) ((RectTransform)child).anchoredPosition += offset;
+        }
     }
 }

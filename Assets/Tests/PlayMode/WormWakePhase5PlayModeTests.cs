@@ -43,6 +43,17 @@ namespace WormWake.Tests
             Assert.IsFalse(router.MainMenu.gameObject.activeSelf);
             Assert.IsTrue(router.Hud.gameObject.activeSelf);
 
+            // The dim sits behind every open window and goes away with it.
+            Assert.IsNull(GameObject.Find("BackdropDim"));
+            router.OpenModal(UiModalKind.Settings);
+            Assert.IsNotNull(GameObject.Find("BackdropDim"));
+            router.CloseModal();
+            Assert.IsNull(GameObject.Find("BackdropDim"));
+            router.ShowTickleRevive(1, "WATCH AD", null, null);
+            Assert.IsNotNull(GameObject.Find("BackdropDim"));
+            router.TickleRevive.Hide();
+            Assert.IsNull(GameObject.Find("BackdropDim"));
+
             // Onboarding cue survives Pause (Hell Fall audit fix).
             router.Hud.ShowOnboardingCue("HOLD!");
             router.RequestPause();
@@ -83,10 +94,14 @@ namespace WormWake.Tests
             Assert.IsNotNull(fb);
             Assert.IsTrue(fb.enabled);
             var ped = new PointerEventData(EventSystem.current);
+            var label = (RectTransform)fb.GetComponentInChildren<TMPro.TMP_Text>().transform;
+            Vector2 rest = label.anchoredPosition;
             fb.OnPointerDown(ped);
+            Assert.Less(label.anchoredPosition.y, rest.y, "The label sinks with the button's face.");
             yield return null;
             Assert.IsTrue(fb.enabled);
             fb.OnPointerUp(ped);
+            Assert.AreEqual(rest, label.anchoredPosition);
             yield return null;
             Assert.IsTrue(fb.enabled);
 
@@ -120,6 +135,57 @@ namespace WormWake.Tests
             yield return null;
             Assert.IsTrue(toast.IsShowing);
             toast.ClearQueue();
+        }
+
+        [UnityTest]
+        public IEnumerator UiMotion_SettlesBackAfterBeingCutShort()
+        {
+            yield return LoadScene();
+            var router = Object.FindAnyObjectByType<ScreenRouter>();
+
+            // A window closed mid-slide and opened again still lands where it belongs.
+            router.OpenModal(UiModalKind.Upgrades);
+            var slide = Object.FindAnyObjectByType<PanelSlideIn>();
+            var window = (RectTransform)slide.transform;
+            yield return new WaitForSecondsRealtime(0.5f);
+            Vector2 home = window.anchoredPosition;
+            router.CloseModal();
+            router.OpenModal(UiModalKind.Upgrades);
+            yield return null;
+            Assert.AreNotEqual(home, window.anchoredPosition, "Still sliding.");
+            router.CloseModal();
+            router.OpenModal(UiModalKind.Upgrades);
+            yield return new WaitForSecondsRealtime(0.5f);
+            Assert.AreEqual(home, window.anchoredPosition);
+
+            // The list rests on whole art pixels wherever it is let go.
+            var list = Object.FindAnyObjectByType<UnityEngine.UI.ScrollRect>();
+            list.verticalNormalizedPosition = 0.437f;
+            yield return null;
+            yield return null;
+            Assert.Greater(list.content.anchoredPosition.y, 0f);
+            Assert.AreEqual(PixelText.Snap(list.content.anchoredPosition.y), list.content.anchoredPosition.y, 0.001f);
+            router.CloseModal();
+
+            // A button hidden while held comes back unpressed.
+            var ride = router.MainMenu.RideButton;
+            var label = (RectTransform)ride.GetComponentInChildren<TMPro.TMP_Text>().transform;
+            Vector2 rest = label.anchoredPosition;
+            ride.GetComponent<UIButtonFeedback>().OnPointerDown(new PointerEventData(EventSystem.current));
+            Assert.AreNotEqual(rest, label.anchoredPosition);
+            ride.gameObject.SetActive(false);
+            ride.gameObject.SetActive(true);
+            Assert.AreEqual(rest, label.anchoredPosition);
+
+            // Refusing the tickle opens Results, and the dim stays for it.
+            router.RequestStartRun();
+            yield return null;
+            router.ShowTickleRevive(1, "WATCH AD", null, () => router.ApplyState(GameState.Results));
+            yield return null;
+            Assert.AreEqual(Vector3.zero, router.Hud.PauseButton.transform.localScale, "Pause steps aside for a window.");
+            router.TickleRevive.DeclineButton.onClick.Invoke();
+            Assert.IsTrue(router.Results.gameObject.activeSelf);
+            Assert.IsNotNull(GameObject.Find("BackdropDim"));
         }
 
         [UnityTest]
