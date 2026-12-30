@@ -20,6 +20,21 @@ namespace WormWake
         private PixelPerfectCamera _pixelPerfectCamera;
         private float _currentLeftOffsetPx = 52f;
         private float _currentCamYMeters = 96f;
+        private float _shakeTrauma;
+        private float _cleanStretchOffset;
+
+        public bool ScreenShakeEnabled { get; set; } = true;
+
+        public void AddShake(float strength)
+        {
+            if (!ScreenShakeEnabled) return;
+            _shakeTrauma = Mathf.Clamp01(Mathf.Max(_shakeTrauma, strength));
+        }
+
+        public void PulseCleanStretch()
+        {
+            _cleanStretchOffset = 2.5f;
+        }
 
         private void Awake()
         {
@@ -55,6 +70,8 @@ namespace WormWake
             float smooth = Mathf.Min(1f, Time.unscaledDeltaTime * 5f);
             _currentLeftOffsetPx = Mathf.Lerp(_currentLeftOffsetPx, targetLeft, smooth);
             _currentCamYMeters = Mathf.Lerp(_currentCamYMeters, targetY, smooth);
+            _shakeTrauma = Mathf.Max(0f, _shakeTrauma - Time.unscaledDeltaTime * 2.2f);
+            _cleanStretchOffset = Mathf.MoveTowards(_cleanStretchOffset, 0f, Time.unscaledDeltaTime * 18f);
 
             ApplyPosition();
         }
@@ -91,7 +108,17 @@ namespace WormWake
         {
             float halfW = WorldScale.RefWidthMeters * 0.5f;
             float camXM = tavi.WorldX + (halfW - _currentLeftOffsetPx);
-            Vector3 rawWorld = WorldScale.MetersToWorld(camXM, _currentCamYMeters, -10f);
+            float camYM = _currentCamYMeters + _cleanStretchOffset;
+
+            if (ScreenShakeEnabled && _shakeTrauma > 0.001f)
+            {
+                float amp = _shakeTrauma * 10f;
+                float t = Time.unscaledTime * 58f;
+                camXM += Mathf.Round(Mathf.Sin(t * 1.3f) * amp);
+                camYM += Mathf.Round(Mathf.Cos(t * 1.7f) * amp);
+            }
+
+            Vector3 rawWorld = WorldScale.MetersToWorld(camXM, camYM, -10f);
 
             if (_pixelPerfectCamera != null)
             {

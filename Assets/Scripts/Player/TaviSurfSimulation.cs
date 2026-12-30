@@ -27,6 +27,7 @@ namespace WormWake
         public TaviRideMode Mode { get; private set; }
         public int BoardTiltIndex { get; private set; } = 2;
         public int GustsRemaining { get; private set; }
+        public int GustsUsedThisFlight { get; private set; }
         public int SlamChainCount { get; private set; }
         public int Canteens { get; private set; }
         public int MaxCanteens { get; private set; }
@@ -67,6 +68,7 @@ namespace WormWake
             Mode = TaviRideMode.GroundedDune;
             BoardTiltIndex = 2;
             GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsUsedThisFlight = 0;
             SlamChainCount = 0;
 
             int maxCanteens = Mathf.Max(1, (progMods.MaxCanteens > 0 ? progMods.MaxCanteens : 3) + kiteMods.CanteenDelta);
@@ -264,7 +266,8 @@ namespace WormWake
             if (!input.IsHolding)
             {
                 float ballisticY = Y + vy * dt - 0.5f * g * dt * dt;
-                if (ballisticY > groundNextY + 0.08f)
+                // 0.001 m epsilon prevents flat/floating-point noise while matching exact centripetal launch (v^2*|y''| > g) at 60 Hz.
+                if (ballisticY > groundNextY + 0.001f)
                 {
                     TakeoffDuneIndex = terrain.TryGetSegmentAt(X, out var seg) ? seg.index : -1;
                     X = nextX;
@@ -273,6 +276,7 @@ namespace WormWake
                     Vy = vy - g * dt;
                     Mode = TaviRideMode.Airborne;
                     GustsRemaining = kiteMods.MaxGustsPerFlight;
+                    GustsUsedThisFlight = 0;
                     SlamChainCount = 0;
                     UpdateBoardTiltFromVelocity();
                     return;
@@ -301,6 +305,7 @@ namespace WormWake
                 float gustLift = progMods.GustLiftMultiplier > 0f ? progMods.GustLiftMultiplier : 1f;
                 Vy = Mathf.Max(Vy, tuning.gustUpSpeed * gustLift);
                 GustsRemaining--;
+                GustsUsedThisFlight++;
                 OnGustTriggered?.Invoke();
             }
 
@@ -375,6 +380,7 @@ namespace WormWake
             float cleanBonusMult = progMods.CleanLandingBonusMultiplier > 0f ? progMods.CleanLandingBonusMultiplier : 1f;
 
             GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsUsedThisFlight = 0;
             SlamChainCount = 0;
 
             int landingIndex = terrain.TryGetSegmentAt(X, out var landSeg) ? landSeg.index : -1;

@@ -154,6 +154,18 @@ namespace WormWake
             return gained;
         }
 
+        public int StealDew(int amount)
+        {
+            if (amount <= 0) return 0;
+            int stolen = Mathf.Min(RunDew, amount);
+            if (stolen > 0)
+            {
+                RunDew -= stolen;
+                OnDewChanged?.Invoke(RunDew);
+            }
+            return stolen;
+        }
+
         public int AwardSlam(int chainIndex, WakeZone zone, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             RegisterCleanMove(tuning);

@@ -13,15 +13,17 @@ namespace WormWake
 
         [SerializeField] private GameObject dewPrefab;
         [SerializeField] private PoolManager poolManager;
+        [SerializeField] private ArtLibrary artLibrary;
 
         private readonly List<DewPickup> _active = new List<DewPickup>(64);
 
         public int ActiveCount => _active.Count;
 
-        public void Configure(PoolManager pool, GameObject prefab)
+        public void Configure(PoolManager pool, GameObject prefab, ArtLibrary art = null)
         {
             poolManager = pool;
             dewPrefab = prefab;
+            if (art != null) artLibrary = art;
             EnsurePoolRegistered();
         }
 
@@ -59,7 +61,8 @@ namespace WormWake
 
             var drop = poolManager.Spawn<DewPickup>(DewPoolKey, Vector3.zero, Quaternion.identity);
             if (drop == null) return null;
-            drop.Configure(x, y, vx, vy, erupting, baseValue);
+            Sprite[] frames = artLibrary != null ? artLibrary.dewFrames : null;
+            drop.Configure(x, y, vx, vy, erupting, baseValue, frames);
             _active.Add(drop);
             return drop;
         }

@@ -5,20 +5,22 @@ using UnityEngine;
 namespace WormWake
 {
     /// <summary>
-    /// Spawns pooled Scuttles near crests and Pricklers on downhill lazy-dive zones
-    /// (7% rising toward 45% across 9,000 m per GDD p. 10) with zero per-frame allocations.
-    /// Supports Golden Hour conversion, Threader near-miss detection, Gale scarf slicing,
-    /// and Storm slam shockwaves.
+    /// Spawns and updates pooled Goldsand Sea enemies (Scuttle, Prickler, Snatcher)
+    /// using final Pixel-Core art, 0.3s warning telegraph, 25% hit squash, Golden Hour conversion,
+    /// Threader detection, Gale scarf slicing, Storm/HeavyHeart shockwaves, and 0.4s right-edge danger check.
     /// </summary>
     public class GrayBoxEntitySpawner : MonoBehaviour
     {
         public const string ScuttlePoolKey = "GB_Scuttle";
         public const string PricklerPoolKey = "GB_Prickler";
+        public const string SnatcherPoolKey = "GB_Snatcher";
 
         [SerializeField] private GameObject scuttlePrefab;
         [SerializeField] private GameObject pricklerPrefab;
+        [SerializeField] private GameObject snatcherPrefab;
         [SerializeField] private DuneTerrainSystem terrain;
         [SerializeField] private PoolManager poolManager;
+        [SerializeField] private ArtLibrary artLibrary;
 
         private readonly List<GrayBoxEntity> _active = new List<GrayBoxEntity>(48);
         private IGeneratorRng _rng = UnityGeneratorRng.Shared;
@@ -30,13 +32,23 @@ namespace WormWake
 
         public event Action OnThreaderPassed;
         public event Action OnScuttleSliced;
+        public event Action<int> OnSnatcherStoleDew;
+        public event Action<int> OnSnatcherSlammed;
 
-        public void Configure(DuneTerrainSystem terrainSystem, PoolManager pool, GameObject scuttle, GameObject prickler)
+        public void Configure(
+            DuneTerrainSystem terrainSystem,
+            PoolManager pool,
+            GameObject scuttle,
+            GameObject prickler,
+            GameObject snatcher = null,
+            ArtLibrary art = null)
         {
             terrain = terrainSystem;
             poolManager = pool;
             scuttlePrefab = scuttle;
             pricklerPrefab = prickler;
+            if (snatcher != null) snatcherPrefab = snatcher;
+            if (art != null) artLibrary = art;
             EnsurePoolsRegistered();
             EnsureSubscribed();
         }
@@ -63,6 +75,7 @@ namespace WormWake
 
             if (scuttlePrefab != null) poolManager.RegisterPrefab(ScuttlePoolKey, scuttlePrefab, 16);
             if (pricklerPrefab != null) poolManager.RegisterPrefab(PricklerPoolKey, pricklerPrefab, 16);
+            if (snatcherPrefab != null) poolManager.RegisterPrefab(SnatcherPoolKey, snatcherPrefab, 8);
         }
 
         private void EnsureSubscribed()
@@ -83,9 +96,7 @@ namespace WormWake
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 if (_active[i] != null && poolManager != null)
-                {
                     poolManager.Despawn(_active[i].gameObject);
-                }
             }
             _active.Clear();
         }
@@ -95,14 +106,80 @@ namespace WormWake
             EnsurePoolsRegistered();
             if (poolManager == null) return null;
 
-            string key = type == EnemyType.Scuttle ? ScuttlePoolKey : PricklerPoolKey;
-            float radius = type == EnemyType.Scuttle ? 12f : 13f;
+            string key;
+            float radius;
+            switch (type)
+            {
+                case EnemyType.Scuttle: key = ScuttlePoolKey; radius = 12f; break;
+                case EnemyType.Snatcher: key = SnatcherPoolKey; radius = 15f; break;
+                default: key = PricklerPoolKey; radius = 13f; break;
+            }
+
             var entity = poolManager.Spawn<GrayBoxEntity>(key, Vector3.zero, Quaternion.identity);
             if (entity == null) return null;
 
-            entity.Configure(type, worldX, worldY, radius);
+            entity.Configure(type, worldX, worldY, radius, artLibrary);
             _active.Add(entity);
             return entity;
+        }
+
+        public void StepEntities(float dt, float taviX)
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var e = _active[i];
+                if (e == null || !e.gameObject.activeInHierarchy || e.IsConsumed)
+                {
+                    _active.RemoveAt(i);
+                    continue;
+                }
+
+                if (e.Type == EnemyType.Snatcher)
+                {
+                    if (e.IsFleeing)
+                    {
+                        e.WorldX += 125f * dt;
+                        e.WorldY += 26f * dt;
+                        if (e.WorldX > taviX + 260f)
+                        {
+                            DespawnAt(i);
+                            continue;
+                        }
+                    }
+                    else
+                    {
+                        e.BobPhase += dt * 4f;
+                        e.WorldY = e.BaseY + Mathf.Sin(e.BobPhase) * 6f;
+                        if (e.WorldX - taviX < 130f && e.WorldX > taviX)
+                        {
+                            e.WorldX -= 18f * dt;
+                            e.WarningTimer = 0.3f;
+                        }
+                    }
+                }
+                else if (e.Type == EnemyType.Prickler && e.WorldX - taviX > 0f && e.WorldX - taviX < 85f)
+                {
+                    e.WarningTimer = 0.3f;
+                }
+
+                e.SyncVisual(dt);
+            }
+        }
+
+        public bool TryDamageEnemyByPip(GrayBoxEntity entity, int damage)
+        {
+            if (entity == null || entity.IsConsumed || entity.Type == EnemyType.Prickler) return false;
+            entity.Hp -= Mathf.Max(1, damage);
+            entity.HitSquashTimer = 0.14f;
+            if (entity.Hp <= 0)
+            {
+                entity.IsConsumed = true;
+                int idx = _active.IndexOf(entity);
+                if (idx >= 0) DespawnAt(idx);
+                else if (poolManager != null) poolManager.Despawn(entity.gameObject);
+                return true;
+            }
+            return false;
         }
 
         public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunKiteModifiers kiteMods)
@@ -122,7 +199,6 @@ namespace WormWake
                     continue;
                 }
 
-                // Prune far behind Tavi.
                 if (entity.WorldX < tx - 240f)
                 {
                     DespawnAt(i);
@@ -138,16 +214,13 @@ namespace WormWake
                 {
                     float clearance = dist - hitR;
                     if (clearance > 0f && clearance < entity.MinClearanceMeters)
-                    {
                         entity.MinClearanceMeters = clearance;
-                    }
+
                     if (!entity.HitTavi && entity.WorldX < tx - 6f)
                     {
                         entity.ThreaderChecked = true;
                         if (entity.MinClearanceMeters > 0f && entity.MinClearanceMeters <= 8f)
-                        {
                             OnThreaderPassed?.Invoke();
-                        }
                     }
                 }
 
@@ -162,26 +235,59 @@ namespace WormWake
                         DespawnAt(i);
                     }
                 }
+                else if (entity.Type == EnemyType.Snatcher)
+                {
+                    if (entity.IsFleeing) continue;
+                    bool isSlam = tavi.Mode == TaviRideMode.Airborne && (tavi.Simulation.Vy <= 20f || ty >= entity.WorldY + 2f);
+                    if (isSlam)
+                    {
+                        entity.IsConsumed = true;
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
+                        DespawnAt(i);
+                        OnSnatcherSlammed?.Invoke(20);
+                    }
+                    else if (!entity.HasStolenDew)
+                    {
+                        entity.HasStolenDew = true;
+                        entity.IsFleeing = true;
+                        OnSnatcherStoleDew?.Invoke(10);
+                    }
+                }
                 else if (entity.Type == EnemyType.Prickler)
                 {
                     entity.HitTavi = true;
                     entity.ThreaderChecked = true;
-                    if (tavi.Simulation.ApplyDamage(1, tuning))
+                    if (tavi.Simulation.ApplyDamage(1, tuning) && tavi.IsAlive)
                     {
-                        if (tavi.IsAlive)
-                        {
-                            // Pop Tavi gently upward after a hit so they clear the cactus.
-                            tavi.Simulation.PlaceForTest(
-                                tavi.WorldX,
-                                Mathf.Max(tavi.WorldY, entity.WorldY + 8f),
-                                Mathf.Max(tavi.Simulation.Vx, tuning.minSpeed),
-                                105f,
-                                TaviRideMode.Airborne,
-                                kiteMods.MaxGustsPerFlight);
-                        }
+                        tavi.Simulation.PlaceForTest(
+                            tavi.WorldX,
+                            Mathf.Max(tavi.WorldY, entity.WorldY + 8f),
+                            Mathf.Max(tavi.Simulation.Vx, tuning.minSpeed),
+                            105f,
+                            TaviRideMode.Airborne,
+                            kiteMods.MaxGustsPerFlight);
                     }
                 }
             }
+        }
+
+        /// <summary>Art Bible p. 10: warn 0.4 s before a Prickler or Tumbler enters the right screen edge.</summary>
+        public bool HasImminentRightEdgeDanger(float camRightX, float taviSpeed, float warningSec, out float threatWorldY)
+        {
+            float lookSpan = Mathf.Max(20f, taviSpeed * warningSec);
+            threatWorldY = 0f;
+            for (int i = 0; i < _active.Count; i++)
+            {
+                var e = _active[i];
+                if (e == null || e.IsConsumed) continue;
+                if (e.Type != EnemyType.Prickler && e.Type != EnemyType.Tumbler) continue;
+                if (e.WorldX >= camRightX && e.WorldX <= camRightX + lookSpan)
+                {
+                    threatWorldY = e.WorldY;
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void ConvertAheadPricklersToScuttles(float taviX, float aheadMeters = 220f)
@@ -237,7 +343,7 @@ namespace WormWake
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var entity = _active[i];
-                if (entity == null || entity.IsConsumed || entity.Type != EnemyType.Scuttle) continue;
+                if (entity == null || entity.IsConsumed || entity.Type == EnemyType.Prickler) continue;
                 float dx = entity.WorldX - originX;
                 float dy = entity.WorldY - originY;
                 if (dx * dx + dy * dy <= rSq)
@@ -250,14 +356,29 @@ namespace WormWake
             return popped;
         }
 
+        public int ClearAllEnemiesOnScreen(float centerX, float halfSpanMeters = 240f)
+        {
+            int cleared = 0;
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var e = _active[i];
+                if (e == null || e.IsConsumed) continue;
+                if (Mathf.Abs(e.WorldX - centerX) <= halfSpanMeters)
+                {
+                    e.IsConsumed = true;
+                    DespawnAt(i);
+                    cleared++;
+                }
+            }
+            return cleared;
+        }
+
         private void DespawnAt(int index)
         {
             var entity = _active[index];
             _active.RemoveAt(index);
             if (entity != null && poolManager != null)
-            {
                 poolManager.Despawn(entity.gameObject);
-            }
         }
 
         private void HandleDuneAdded(DuneSegment seg)
@@ -266,18 +387,25 @@ namespace WormWake
 
             float placedScuttleX = float.NegativeInfinity;
 
-            // Scuttle near dune crests (100% during Golden Hour, 55% normally).
             if (IsGoldenHourActive || _rng.Value() < 0.55f)
             {
                 float sx = seg.crestX + _rng.Range(-8f, 10f);
-                float sy = terrain.Heightfield.GetHeight(sx) + 6f;
+                float sy = terrain.Heightfield.GetHeight(sx);
                 SpawnDirect(EnemyType.Scuttle, sx, sy);
                 placedScuttleX = sx;
             }
 
             if (IsGoldenHourActive) return;
 
-            // Prickler on downhill lazy-dive zone: 7% -> 45% across 9,000 m (GDD p. 10).
+            // Snatcher swoops in from 450 m onward.
+            if (seg.crestX >= 450f && _rng.Value() < 0.25f)
+            {
+                float bx = seg.crestX + _rng.Range(10f, 36f);
+                float by = terrain.Heightfield.GetHeight(bx) + _rng.Range(38f, 62f);
+                SpawnDirect(EnemyType.Snatcher, bx, by);
+            }
+
+            // Prickler: 7% -> 45% across 9,000 m (GDD p. 10).
             float progress = Mathf.Clamp01(Mathf.Max(0f, seg.crestX) / 9000f);
             float pricklerChance = Mathf.Lerp(0.07f, 0.45f, progress);
             if (_rng.Value() < pricklerChance)
@@ -286,7 +414,7 @@ namespace WormWake
                 float px = seg.crestX + fallWidth * _rng.Range(0.45f, 0.72f);
                 if (Mathf.Abs(px - placedScuttleX) >= 28f)
                 {
-                    float py = terrain.Heightfield.GetHeight(px) + 4f;
+                    float py = terrain.Heightfield.GetHeight(px);
                     SpawnDirect(EnemyType.Prickler, px, py);
                 }
             }

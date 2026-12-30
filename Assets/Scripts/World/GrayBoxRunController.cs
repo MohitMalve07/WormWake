@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -6,13 +7,14 @@ using UnityEngine.UI;
 namespace WormWake
 {
     /// <summary>
-    /// Orchestrates the Phase 1-2 surfing & core reward loop in FixedUpdate (1/60s):
-    /// Wake dew, Flow scarf, Slam chains, Named Tricks, Golden Hour, Worm Ride relics,
-    /// Oasis earned healing, and the optional 0-60s First-Run onboarding sequence.
+    /// Orchestrates WormWake's complete Goldsand Sea playable loop (Phases 1-4):
+    /// C1 dunes, one-thumb surfing, Wake/Flow/Chains/Tricks, final Pixel-Core art,
+    /// 4-layer parallax, 14 fps VFX pool, Pip auto-combat, Snatcher, 6 Kites, and Toll Crab boss.
     /// </summary>
     public class GrayBoxRunController : MonoBehaviour
     {
         [SerializeField] private GameStateManager stateManager;
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private DuneTerrainSystem terrain;
         [SerializeField] private DuneSandRenderer sandRenderer;
         [SerializeField] private TaviController tavi;
@@ -21,11 +23,21 @@ namespace WormWake
         [SerializeField] private SurfCameraController cameraController;
         [SerializeField] private FlowScarfRenderer scarfRenderer;
         [SerializeField] private DewFieldManager dewField;
+        [SerializeField] private VfxManager vfxManager;
+        [SerializeField] private PipCombatSystem pipCombat;
+        [SerializeField] private KiteOfferManager kiteOffers;
+        [SerializeField] private TollCrabController tollCrab;
         [SerializeField] private SpriteRenderer oasisMarker;
+        [SerializeField] private GameObject oasisGroupRoot;
         [SerializeField] private SpriteRenderer goldenHourFlare;
         [SerializeField] private GameObject teethShadowOverlay;
         [SerializeField] private GameObject wormRideBarRoot;
         [SerializeField] private Image wormRideBarFill;
+        [SerializeField] private GameObject bossBarRoot;
+        [SerializeField] private Image bossBarFill;
+        [SerializeField] private TextMeshProUGUI bossNameText;
+        [SerializeField] private Image dangerEdgeMark;
+        [SerializeField] private GameObject hitFlashBorder;
         [SerializeField] private TextMeshProUGUI hudTopText;
         [SerializeField] private TextMeshProUGUI hudBannerText;
         [SerializeField] private TextMeshProUGUI calloutText;
@@ -34,6 +46,7 @@ namespace WormWake
         private readonly FlowAndRewardSimulation _rewards = new FlowAndRewardSimulation();
         private readonly EncounterScheduler _scheduler = new EncounterScheduler();
         private readonly FirstRunDirector _firstRunDirector = new FirstRunDirector();
+        private readonly List<KiteType> _activeKites = new List<KiteType>(6);
 
         private RunProgressionModifiers _progMods;
         private RunKiteModifiers _kiteMods;
@@ -43,20 +56,25 @@ namespace WormWake
         private float _wakeEruptionTimer;
         private float _hudRefreshTimer;
         private float _calloutTimer;
+        private float _hitstopTimer;
+        private int _hitFlashFrames;
         private bool _runInitialized;
         private bool _eventsBound;
 
-        public bool AutoStartRun
-        {
-            get => autoStartRun;
-            set => autoStartRun = value;
-        }
+        public bool AutoStartRun { get => autoStartRun; set => autoStartRun = value; }
+        public bool FlashesEnabled { get; set; } = true;
 
         public FlowAndRewardSimulation Rewards => _rewards;
         public EncounterScheduler Scheduler => _scheduler;
         public FirstRunDirector FirstRunDirector => _firstRunDirector;
         public FlowScarfRenderer ScarfRenderer => scarfRenderer;
         public DewFieldManager DewField => dewField;
+        public VfxManager Vfx => vfxManager;
+        public PipCombatSystem PipCombat => pipCombat;
+        public KiteOfferManager KiteOffers => kiteOffers;
+        public TollCrabController TollCrab => tollCrab;
+        public IReadOnlyList<KiteType> ActiveKites => _activeKites;
+        public RunKiteModifiers KiteMods => _kiteMods;
 
         public void Configure(
             GameStateManager gm,
@@ -100,15 +118,45 @@ namespace WormWake
             calloutText = callout;
         }
 
-        private void OnEnable()
+        public void ConfigurePhase4(
+            ArtLibrary art,
+            VfxManager vfx,
+            PipCombatSystem pip,
+            KiteOfferManager kites,
+            TollCrabController boss,
+            GameObject oasisRoot,
+            GameObject bBarRoot,
+            Image bBarFill,
+            TextMeshProUGUI bNameText,
+            Image dangerImg,
+            GameObject hitBorder)
         {
-            BindEvents();
+            artLibrary = art;
+            vfxManager = vfx;
+            pipCombat = pip;
+            kiteOffers = kites;
+            tollCrab = boss;
+            oasisGroupRoot = oasisRoot;
+            bossBarRoot = bBarRoot;
+            bossBarFill = bBarFill;
+            bossNameText = bNameText;
+            dangerEdgeMark = dangerImg;
+            hitFlashBorder = hitBorder;
         }
 
-        private void OnDisable()
+        public void SelectKite(KiteType kite)
         {
-            UnbindEvents();
+            if (!_activeKites.Contains(kite))
+            {
+                _activeKites.Add(kite);
+            }
+            _kiteMods = RunKiteModifiers.Build(_activeKites);
+            GameEvents.RaiseKiteSelected(kite);
+            ShowCallout($"{kite.ToString().ToUpperInvariant()}!", 1.5f);
         }
+
+        private void OnEnable() => BindEvents();
+        private void OnDisable() => UnbindEvents();
 
         private void BindEvents()
         {
@@ -129,12 +177,13 @@ namespace WormWake
             {
                 entitySpawner.OnThreaderPassed += HandleThreaderPassed;
                 entitySpawner.OnScuttleSliced += HandleScuttleSliced;
+                entitySpawner.OnSnatcherStoleDew += HandleSnatcherStoleDew;
+                entitySpawner.OnSnatcherSlammed += HandleSnatcherSlammed;
             }
 
-            if (terrain != null)
-            {
-                terrain.OnDuneAdded += HandleDuneAddedForDew;
-            }
+            if (pipCombat != null) pipCombat.OnEnemyKilledByPip += HandleEnemyKilledByPip;
+            if (tollCrab != null) tollCrab.OnBossDefeated += HandleTollCrabDefeated;
+            if (terrain != null) terrain.OnDuneAdded += HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged += HandleFlowChanged;
             _rewards.OnTrickAwarded += HandleTrickAwarded;
@@ -161,12 +210,13 @@ namespace WormWake
             {
                 entitySpawner.OnThreaderPassed -= HandleThreaderPassed;
                 entitySpawner.OnScuttleSliced -= HandleScuttleSliced;
+                entitySpawner.OnSnatcherStoleDew -= HandleSnatcherStoleDew;
+                entitySpawner.OnSnatcherSlammed -= HandleSnatcherSlammed;
             }
 
-            if (terrain != null)
-            {
-                terrain.OnDuneAdded -= HandleDuneAddedForDew;
-            }
+            if (pipCombat != null) pipCombat.OnEnemyKilledByPip -= HandleEnemyKilledByPip;
+            if (tollCrab != null) tollCrab.OnBossDefeated -= HandleTollCrabDefeated;
+            if (terrain != null) terrain.OnDuneAdded -= HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged -= HandleFlowChanged;
             _rewards.OnTrickAwarded -= HandleTrickAwarded;
@@ -178,16 +228,10 @@ namespace WormWake
         {
             if (stateManager == null) stateManager = GameStateManager.Instance;
             BindEvents();
-            if (autoStartRun && !_runInitialized)
-            {
-                StartNewRun();
-            }
+            if (autoStartRun && !_runInitialized) StartNewRun();
         }
 
-        public void StartNewRun(int? seed = null)
-        {
-            StartNewRun(seed, enableFirstRunOnboarding: false);
-        }
+        public void StartNewRun(int? seed = null) => StartNewRun(seed, enableFirstRunOnboarding: false);
 
         public void StartNewRun(int? seed, bool enableFirstRunOnboarding)
         {
@@ -201,14 +245,17 @@ namespace WormWake
                 ? (IGeneratorRng)new SeededGeneratorRng(seed.Value)
                 : UnityGeneratorRng.Shared;
 
+            _activeKites.Clear();
             _progMods = RunProgressionModifiers.Compute(tuning, null, null);
-            _kiteMods = RunKiteModifiers.Build(null);
+            _kiteMods = RunKiteModifiers.Build(_activeKites);
 
             _rewards.Reset(tuning);
             _scheduler.ResetFromDefaultSchedule(tuning);
             _runTime = 0f;
             _wakeEruptionTimer = 0f;
             _calloutTimer = 0f;
+            _hitstopTimer = 0f;
+            _hitFlashFrames = 0;
             _lastWakeZone = WakeZone.Safe;
 
             if (entitySpawner != null)
@@ -216,8 +263,11 @@ namespace WormWake
                 entitySpawner.ResetSpawner(_activeRng);
                 entitySpawner.SuppressProceduralSpawns = enableFirstRunOnboarding;
             }
-
             if (dewField != null) dewField.ResetField();
+            if (pipCombat != null) pipCombat.ResetSystem();
+            if (kiteOffers != null) kiteOffers.ClearOffers();
+            if (tollCrab != null) tollCrab.ResetBoss();
+
             terrain.ResetTerrain(_activeRng, 800f);
 
             const float startX = 12f;
@@ -226,15 +276,15 @@ namespace WormWake
             mabel.SetVisibleRelicCount(0);
             mabel.Simulation.IsDormantForOnboarding = enableFirstRunOnboarding;
 
-            if (scarfRenderer != null)
-            {
-                scarfRenderer.ResetScarf(tavi.WorldX - 4f, tavi.WorldY + 14f, FlowStage.Still);
-            }
-
+            if (scarfRenderer != null) scarfRenderer.ResetScarf(tavi.WorldX - 4f, tavi.WorldY + 14f, FlowStage.Still);
             if (oasisMarker != null) oasisMarker.enabled = false;
+            if (oasisGroupRoot != null) oasisGroupRoot.SetActive(false);
             if (goldenHourFlare != null) goldenHourFlare.enabled = false;
             if (teethShadowOverlay != null) teethShadowOverlay.SetActive(false);
             if (wormRideBarRoot != null) wormRideBarRoot.SetActive(false);
+            if (bossBarRoot != null) bossBarRoot.SetActive(false);
+            if (dangerEdgeMark != null) dangerEdgeMark.enabled = false;
+            if (hitFlashBorder != null) hitFlashBorder.SetActive(false);
             if (calloutText != null) calloutText.text = string.Empty;
             if (hudBannerText != null) hudBannerText.text = string.Empty;
 
@@ -251,13 +301,18 @@ namespace WormWake
 
         private void Update()
         {
+            if (_hitFlashFrames > 0)
+            {
+                _hitFlashFrames--;
+                if (_hitFlashFrames == 0 && hitFlashBorder != null)
+                    hitFlashBorder.SetActive(false);
+            }
+
             if (_calloutTimer > 0f)
             {
                 _calloutTimer -= Time.unscaledDeltaTime;
                 if (_calloutTimer <= 0f && calloutText != null)
-                {
                     calloutText.text = string.Empty;
-                }
             }
 
             if (stateManager == null || stateManager.CurrentState != GameState.Results) return;
@@ -265,14 +320,10 @@ namespace WormWake
             bool restartPressed = false;
             var kb = Keyboard.current;
             if (kb != null && (kb.spaceKey.wasPressedThisFrame || kb.rKey.wasPressedThisFrame || kb.enterKey.wasPressedThisFrame))
-            {
                 restartPressed = true;
-            }
             var ptr = Pointer.current;
             if (ptr != null && ptr.press.wasPressedThisFrame)
-            {
                 restartPressed = true;
-            }
 
             if (restartPressed) StartNewRun();
         }
@@ -288,6 +339,13 @@ namespace WormWake
             if (stateManager == null || stateManager.Tuning == null || terrain == null || tavi == null || mabel == null)
                 return;
 
+            // Brief 0.05 s slam hitstop (keeps Time.timeScale intact).
+            if (_hitstopTimer > 0f)
+            {
+                _hitstopTimer = Mathf.Max(0f, _hitstopTimer - dt);
+                return;
+            }
+
             var tuning = stateManager.Tuning;
             _runTime += dt;
 
@@ -296,7 +354,6 @@ namespace WormWake
 
             _firstRunDirector.Step(dt);
 
-            // Golden Hour cadence & Mabel slowdown.
             _rewards.StepGoldenHour(dt, tuning);
             mabel.Simulation.IsGoldenHourWatching = _rewards.IsGoldenHourActive;
             if (entitySpawner != null) entitySpawner.IsGoldenHourActive = _rewards.IsGoldenHourActive;
@@ -310,28 +367,37 @@ namespace WormWake
                 if (_firstRunDirector.IsFirstRunProtected)
                 {
                     tavi.Simulation.ApplyFreeSneeze(tuning);
+                    mabel.TriggerSneezeAnim();
                     mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
                     ShowCallout("SNEEZED FREE!", 1.4f);
                 }
                 else if (tavi.Simulation.ApplyMabelBite(tuning))
                 {
+                    mabel.TriggerBiteAnim();
                     _rewards.HandleHit(tuning);
                     mabel.Simulation.NotifyBiteCompleted(tavi.WorldX, tuning, _kiteMods);
+                    if (vfxManager != null) vfxManager.PlayBite(tavi.WorldX, tavi.WorldY + 12f);
+                    if (cameraController != null) cameraController.AddShake(0.35f);
+                    TriggerHitFlashBorder();
                     ShowCallout("CHOMP!", 1.1f);
                 }
             }
             mabel.SyncVisual(terrain.Heightfield);
 
-            // Wake dew & zone effects.
+            // Pip ears mood + auto-combat.
             WakeZone currentZone = mabel.Simulation.CurrentWakeZone;
+            tavi.SetMabelNear(currentZone != WakeZone.Safe);
+            if (pipCombat != null && entitySpawner != null)
+            {
+                pipCombat.Step(dt, tavi, entitySpawner, _progMods, _kiteMods);
+            }
+
             if (currentZone != _lastWakeZone)
             {
                 _rewards.EvaluateToothFairyTransition(_lastWakeZone, currentZone, tavi.Simulation.Canteens, tuning, _kiteMods, _runTime);
                 _lastWakeZone = currentZone;
                 if (teethShadowOverlay != null)
-                {
                     teethShadowOverlay.SetActive(currentZone == WakeZone.Teeth && !mabel.Simulation.IsArchRideable);
-                }
             }
 
             int wakeDew = _rewards.StepWake(dt, currentZone, tuning, _kiteMods);
@@ -346,7 +412,7 @@ namespace WormWake
                 }
             }
 
-            // Worm Ride relic spawning & dive bar.
+            // Worm Ride relics & countdown bar.
             if (tavi.Mode == TaviRideMode.WormRide)
             {
                 _rewards.StepWormRideRelics(dt, tuning);
@@ -366,14 +432,40 @@ namespace WormWake
                 wormRideBarRoot.SetActive(false);
             }
 
-            // Enemies, scarf slicing, and dew pickups.
+            // Entities, animations, scarf slice, right-edge danger mark.
             if (entitySpawner != null)
             {
+                entitySpawner.StepEntities(dt, tavi.WorldX);
                 entitySpawner.CheckInteractions(tavi, tuning, _kiteMods);
                 if (_rewards.Stage >= FlowStage.Gale && scarfRenderer != null)
-                {
                     entitySpawner.CheckGaleScarfSlice(scarfRenderer);
+
+                if (dangerEdgeMark != null)
+                {
+                    float camRightX = tavi.WorldX + tuning.lookAheadMeters;
+                    bool warn = entitySpawner.HasImminentRightEdgeDanger(camRightX, tavi.Speed, tuning.dangerEdgeMarkSeconds, out _);
+                    dangerEdgeMark.enabled = warn;
                 }
+            }
+
+            // Zero-pause kite fly-through selection.
+            if (kiteOffers != null && kiteOffers.CheckSelection(tavi, out KiteType pickedKite))
+            {
+                SelectKite(pickedKite);
+                if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
+            }
+
+            // Boss 1: The Toll Crab.
+            if (tollCrab != null && tollCrab.Simulation.IsActive)
+            {
+                tollCrab.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
+                if (bossBarRoot != null) bossBarRoot.SetActive(true);
+                if (bossBarFill != null) bossBarFill.fillAmount = tollCrab.Simulation.HealthNormalized;
+                if (bossNameText != null) bossNameText.text = "THE TOLL CRAB";
+            }
+            else if (bossBarRoot != null && bossBarRoot.activeSelf)
+            {
+                bossBarRoot.SetActive(false);
             }
 
             if (dewField != null)
@@ -382,16 +474,14 @@ namespace WormWake
                 if (collectedBaseDew > 0)
                 {
                     _rewards.AwardPickupDew(collectedBaseDew, _kiteMods);
+                    if (vfxManager != null) vfxManager.PlayDew(tavi.WorldX, tavi.WorldY + 12f);
                 }
             }
 
-            // Keep Flow scarf position updated during physics steps too (for deterministic PlayMode tests).
             if (scarfRenderer != null)
-            {
                 scarfRenderer.SampleNeckPosition(tavi.WorldX - 4f, tavi.WorldY + 14f);
-            }
 
-            // Scheduled Oases (earned healing gate: 5 clean moves or slams).
+            // Scheduled encounters (Oases, Kite Oases, Toll Crab Boss).
             int distM = Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX));
             if (_scheduler.IsDue(distM))
             {
@@ -399,11 +489,24 @@ namespace WormWake
                 if (ev.Type == EncounterType.Oasis || ev.Type == EncounterType.KiteOasis)
                 {
                     TriggerOasis(tavi.WorldX + 18f, tuning);
+                    if (ev.Type == EncounterType.KiteOasis && kiteOffers != null)
+                    {
+                        kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
+                        ShowCallout("FLY THROUGH A KITE!", 1.8f);
+                    }
+                    _scheduler.End(distM);
                 }
-                _scheduler.End(distM);
+                else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.TollCrab && tollCrab != null)
+                {
+                    tollCrab.StartEncounter(tavi.WorldX, terrain.Heightfield);
+                    ShowCallout("THE TOLL CRAB!", 2.0f);
+                }
+                else
+                {
+                    _scheduler.End(distM);
+                }
             }
 
-            // Game Over check.
             if (!tavi.IsAlive)
             {
                 stateManager.SetState(GameState.Results);
@@ -426,18 +529,34 @@ namespace WormWake
 
         private void TriggerOasis(float worldX, GameTuningConfig tuning)
         {
-            if (oasisMarker != null && terrain != null)
+            float gy = terrain != null ? terrain.Heightfield.GetHeight(worldX) : 0f;
+            if (oasisGroupRoot != null)
+            {
+                oasisGroupRoot.SetActive(true);
+                oasisGroupRoot.transform.position = WorldScale.MetersToWorld(
+                    WorldScale.SnapMetersToPixel(worldX),
+                    WorldScale.SnapMetersToPixel(gy),
+                    1f);
+            }
+            else if (oasisMarker != null)
             {
                 oasisMarker.sprite = PixelSpriteFactory.GetOasisSprite();
                 oasisMarker.enabled = true;
                 oasisMarker.transform.position = WorldScale.MetersToWorld(
                     WorldScale.SnapMetersToPixel(worldX),
-                    WorldScale.SnapMetersToPixel(terrain.Heightfield.GetHeight(worldX)),
+                    WorldScale.SnapMetersToPixel(gy),
                     0f);
             }
 
             bool healed = _rewards.TryOasisHeal(tavi.Simulation, tuning);
             ShowCallout(healed ? "OASIS! +1 CANTEEN" : "OASIS", 1.5f);
+        }
+
+        private void TriggerHitFlashBorder()
+        {
+            if (!FlashesEnabled || hitFlashBorder == null) return;
+            hitFlashBorder.SetActive(true);
+            _hitFlashFrames = 1;
         }
 
         private void HandleLandingResolved(LandingOutcome outcome)
@@ -447,12 +566,16 @@ namespace WormWake
             {
                 case LandingOutcome.Clean:
                     _rewards.RegisterCleanMove(tuning);
+                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
+                    if (cameraController != null) cameraController.PulseCleanStretch();
                     break;
                 case LandingOutcome.Plain:
                     _rewards.HandlePlainLanding();
                     break;
                 case LandingOutcome.FacePlant:
                     _rewards.HandleFacePlant(tuning, _kiteMods);
+                    if (vfxManager != null) vfxManager.PlayFacePlant(tavi.WorldX, tavi.WorldY);
+                    if (cameraController != null) cameraController.AddShake(0.15f);
                     ShowCallout("FACE PLANT!", 0.9f);
                     break;
             }
@@ -463,10 +586,23 @@ namespace WormWake
             var tuning = stateManager != null ? stateManager.Tuning : null;
             _rewards.AwardSlam(chainIndex, mabel.Simulation.CurrentWakeZone, tuning, _kiteMods);
 
-            if (_rewards.Stage == FlowStage.Storm && entitySpawner != null)
+            if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 6f);
+            if (cameraController != null) cameraController.AddShake(tuning != null ? tuning.slamShakeStrength : 0.24f);
+            _hitstopTimer = tuning != null ? tuning.slamHitstopSeconds : 0.05f;
+
+            if (entitySpawner != null)
             {
-                float radius = 36f + _progMods.SlamSplashBonusMeters + _kiteMods.SlamAoERadiusMeters;
-                entitySpawner.ApplyStormSlamShockwave(tavi.WorldX, tavi.WorldY, radius);
+                // Meteor combo (Tailwind + Heavy Heart): slam after 2 Gusts clears the whole screen!
+                if (_kiteMods.HasMeteor && tavi.Simulation.GustsUsedThisFlight >= 2)
+                {
+                    entitySpawner.ClearAllEnemiesOnScreen(tavi.WorldX + 60f, 240f);
+                    ShowCallout("METEOR!", 1.5f);
+                }
+                else if (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart)
+                {
+                    float radius = Mathf.Max(36f + _progMods.SlamSplashBonusMeters, _kiteMods.SlamAoERadiusMeters);
+                    entitySpawner.ApplyStormSlamShockwave(tavi.WorldX, tavi.WorldY, radius);
+                }
             }
         }
 
@@ -474,6 +610,7 @@ namespace WormWake
         {
             _rewards.BeginWormRide();
             mabel.SetVisibleRelicCount(0);
+            if (vfxManager != null) vfxManager.PlayWormRide(tavi.WorldX, tavi.WorldY + 12f);
             ShowCallout("WORM RIDE!", 1.2f);
         }
 
@@ -484,6 +621,7 @@ namespace WormWake
             {
                 int saved = _rewards.CompleteWormRideSafe(mabel.Simulation.RideTimeRemaining, tuning, _kiteMods);
                 _firstRunDirector.NotifyFirstWormRideCompleted();
+                tavi.TriggerCheer();
                 ShowCallout(saved > 0 ? $"SAVED {saved} RELIC{(saved == 1 ? "" : "S")}!" : "NICE JUMP!", 1.3f);
             }
             else
@@ -495,31 +633,51 @@ namespace WormWake
             mabel.SetVisibleRelicCount(0);
         }
 
-        private void HandleExpressDuneCleared()
-        {
-            var tuning = stateManager != null ? stateManager.Tuning : null;
-            _rewards.AwardTrick(TrickType.Express, tuning, _kiteMods);
-        }
+        private void HandleExpressDuneCleared() => _rewards.AwardTrick(TrickType.Express, stateManager?.Tuning, _kiteMods);
 
         private void HandleCanteensChanged(int current, int max)
         {
             if (current < max && tavi != null && tavi.Simulation.InvulnerabilityTimer > 0f)
             {
-                var tuning = stateManager != null ? stateManager.Tuning : null;
-                _rewards.HandleHit(tuning);
+                _rewards.HandleHit(stateManager?.Tuning);
+                TriggerHitFlashBorder();
+                if (cameraController != null) cameraController.AddShake(0.28f);
             }
         }
 
-        private void HandleThreaderPassed()
-        {
-            var tuning = stateManager != null ? stateManager.Tuning : null;
-            _rewards.AwardTrick(TrickType.Threader, tuning, _kiteMods);
-        }
+        private void HandleThreaderPassed() => _rewards.AwardTrick(TrickType.Threader, stateManager?.Tuning, _kiteMods);
 
         private void HandleScuttleSliced()
         {
             _rewards.AwardPickupDew(2, _kiteMods);
+            if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 10f);
             ShowCallout("SLICE!", 0.7f);
+        }
+
+        private void HandleSnatcherStoleDew(int amount)
+        {
+            int stolen = _rewards.StealDew(amount);
+            ShowCallout(stolen > 0 ? $"STOLEN -{stolen} DEW!" : "YOINK!", 1.0f);
+        }
+
+        private void HandleSnatcherSlammed(int rewardDew)
+        {
+            _rewards.AwardPickupDew(rewardDew, _kiteMods);
+            ShowCallout($"+{rewardDew} DEW!", 1.1f);
+        }
+
+        private void HandleEnemyKilledByPip(int baseDew)
+        {
+            _rewards.AwardPickupDew(baseDew, _kiteMods);
+        }
+
+        private void HandleTollCrabDefeated()
+        {
+            tavi.Simulation.RefillCanteen(1);
+            tavi.TriggerCheer(1.4f);
+            TriggerOasis(tavi.WorldX + 120f, stateManager?.Tuning);
+            _scheduler.End(Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)));
+            ShowCallout("TOWER CRACKED! +1 CANTEEN", 2.4f);
         }
 
         private void HandleDuneAddedForDew(DuneSegment seg)
@@ -536,6 +694,7 @@ namespace WormWake
 
         private void HandleTrickAwarded(TrickType trick, int dew)
         {
+            if (trick == TrickType.AirMail) tavi.TriggerCheer();
             ShowCallout($"{trick.ToString().ToUpperInvariant()}! +{dew}", 1.2f);
             GameEvents.RaiseTrickAwarded(trick, dew);
         }
@@ -562,7 +721,7 @@ namespace WormWake
                     if (entitySpawner != null)
                     {
                         float x = tavi.WorldX + 120f;
-                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x, terrain.Heightfield.GetHeight(x) + 6f);
+                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x, terrain.Heightfield.GetHeight(x));
                     }
                     break;
                 case OnboardingBeatKind.SpawnDoubleScuttleWithDew:
@@ -570,12 +729,10 @@ namespace WormWake
                     {
                         float x1 = tavi.WorldX + 115f;
                         float x2 = x1 + 64f;
-                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x1, terrain.Heightfield.GetHeight(x1) + 6f);
-                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x2, terrain.Heightfield.GetHeight(x2) + 6f);
+                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x1, terrain.Heightfield.GetHeight(x1));
+                        entitySpawner.SpawnDirect(EnemyType.Scuttle, x2, terrain.Heightfield.GetHeight(x2));
                         if (dewField != null)
-                        {
                             dewField.SpawnDew((x1 + x2) * 0.5f, terrain.Heightfield.GetHeight((x1 + x2) * 0.5f) + 28f);
-                        }
                     }
                     break;
                 case OnboardingBeatKind.WakeMabel:
@@ -593,7 +750,7 @@ namespace WormWake
                     {
                         entitySpawner.SuppressProceduralSpawns = false;
                         float px = tavi.WorldX + 145f;
-                        entitySpawner.SpawnDirect(EnemyType.Prickler, px, terrain.Heightfield.GetHeight(px) + 4f);
+                        entitySpawner.SpawnDirect(EnemyType.Prickler, px, terrain.Heightfield.GetHeight(px));
                     }
                     break;
                 case OnboardingBeatKind.CompleteTutorial:

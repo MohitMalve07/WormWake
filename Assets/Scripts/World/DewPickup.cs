@@ -24,7 +24,7 @@ namespace WormWake
             _spriteRenderer = GetComponent<SpriteRenderer>();
         }
 
-        public void Configure(float x, float y, float vx, float vy, bool erupting, int baseValue = 1)
+        public void Configure(float x, float y, float vx, float vy, bool erupting, int baseValue = 1, Sprite[] animFrames = null)
         {
             WorldX = x;
             WorldY = y;
@@ -35,7 +35,16 @@ namespace WormWake
             BaseDewValue = baseValue;
 
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
-            _spriteRenderer.sprite = PixelSpriteFactory.GetDewSprite();
+            if (animFrames != null && animFrames.Length > 0)
+            {
+                var anim = GetComponent<PixelSpriteAnimator>();
+                if (anim == null) anim = gameObject.AddComponent<PixelSpriteAnimator>();
+                anim.Play(animFrames, 6f, loop: true);
+            }
+            else
+            {
+                _spriteRenderer.sprite = PixelSpriteFactory.GetDewSprite();
+            }
             _spriteRenderer.sortingOrder = 15;
             SyncTransform();
         }

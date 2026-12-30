@@ -3,24 +3,32 @@ using UnityEngine;
 namespace WormWake
 {
     /// <summary>
-    /// MonoBehaviour wrapper around MabelSimulation rendering Mabel's Mirage 32 head
-    /// and 12 ring segments placed along her rideable arch spline.
+    /// MonoBehaviour wrapper around MabelSimulation rendering final Pixel-Core art:
+    /// 12-frame expressive head, 8-angle arch ring segments (never freely rotated),
+    /// tail, looping sand-boil Wake FX, and up to 6 relics protruding 2/3 from her back.
     /// </summary>
     public class MabelController : MonoBehaviour
     {
         private const int RingCount = 12;
         private const int MaxRelicMarkers = 6;
 
+        [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private int sortingOrder = 18;
 
         private readonly MabelSimulation _simulation = new MabelSimulation();
         private SpriteRenderer _headRenderer;
+        private SpriteRenderer _tailRenderer;
+        private PixelSpriteAnimator _wakeFxAnimator;
         private SpriteRenderer[] _ringRenderers;
         private SpriteRenderer[] _relicRenderers;
         private int _visibleRelicCount;
+        private float _biteAnimTimer;
+        private float _sneezeAnimTimer;
+        private float _headAnimClock;
 
         public MabelSimulation Simulation => _simulation;
         public IMabelArchSurface ArchSurface => _simulation;
+        public bool IsFriendMood { get; set; }
 
         private void Awake()
         {
@@ -33,27 +41,48 @@ namespace WormWake
             _simulation.OnWakeZoneChanged -= HandleWakeZoneChanged;
         }
 
+        public void SetArtLibrary(ArtLibrary art)
+        {
+            artLibrary = art;
+            ApplyArt();
+        }
+
+        public void TriggerBiteAnim(float duration = 0.4f) => _biteAnimTimer = duration;
+        public void TriggerSneezeAnim(float duration = 0.55f) => _sneezeAnimTimer = duration;
+
         private void EnsureVisuals()
         {
             if (_headRenderer == null)
             {
-                var headGo = new GameObject("Mabel_Head");
-                headGo.transform.SetParent(transform, false);
-                _headRenderer = headGo.AddComponent<SpriteRenderer>();
-                _headRenderer.sprite = PixelSpriteFactory.GetMabelHeadSprite();
+                var headGo = FindOrCreateChild("Mabel_Head");
+                _headRenderer = EnsureComponent<SpriteRenderer>(headGo);
                 _headRenderer.sortingOrder = sortingOrder + 1;
+            }
+
+            if (_tailRenderer == null)
+            {
+                var tailGo = FindOrCreateChild("Mabel_Tail");
+                _tailRenderer = EnsureComponent<SpriteRenderer>(tailGo);
+                _tailRenderer.sortingOrder = sortingOrder - 2;
+                _tailRenderer.enabled = false;
+            }
+
+            if (_wakeFxAnimator == null)
+            {
+                var wakeGo = FindOrCreateChild("Mabel_WakeFx");
+                var wakeSr = EnsureComponent<SpriteRenderer>(wakeGo);
+                wakeSr.sortingOrder = sortingOrder + 2;
+                _wakeFxAnimator = EnsureComponent<PixelSpriteAnimator>(wakeGo);
+                wakeSr.enabled = false;
             }
 
             if (_ringRenderers == null || _ringRenderers.Length != RingCount)
             {
                 _ringRenderers = new SpriteRenderer[RingCount];
-                Sprite ringSprite = PixelSpriteFactory.GetMabelRingSprite();
                 for (int i = 0; i < RingCount; i++)
                 {
-                    var ringGo = new GameObject($"Mabel_Ring_{i:00}");
-                    ringGo.transform.SetParent(transform, false);
-                    var sr = ringGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = ringSprite;
+                    var ringGo = FindOrCreateChild($"Mabel_Ring_{i:00}");
+                    var sr = EnsureComponent<SpriteRenderer>(ringGo);
                     sr.sortingOrder = sortingOrder - (i % 2);
                     sr.enabled = false;
                     _ringRenderers[i] = sr;
@@ -63,24 +92,64 @@ namespace WormWake
             if (_relicRenderers == null || _relicRenderers.Length != MaxRelicMarkers)
             {
                 _relicRenderers = new SpriteRenderer[MaxRelicMarkers];
-                Sprite relicSprite = PixelSpriteFactory.GetRelicSprite();
                 for (int i = 0; i < MaxRelicMarkers; i++)
                 {
-                    var relGo = new GameObject($"Mabel_Relic_{i:00}");
-                    relGo.transform.SetParent(transform, false);
-                    var sr = relGo.AddComponent<SpriteRenderer>();
-                    sr.sprite = relicSprite;
+                    var relGo = FindOrCreateChild($"Mabel_Relic_{i:00}");
+                    var sr = EnsureComponent<SpriteRenderer>(relGo);
                     sr.sortingOrder = sortingOrder + 2;
                     sr.enabled = false;
                     _relicRenderers[i] = sr;
                 }
             }
+
+            ApplyArt();
         }
 
-        public void SetVisibleRelicCount(int count)
+        private void ApplyArt()
         {
-            _visibleRelicCount = Mathf.Clamp(count, 0, MaxRelicMarkers);
+            if (_headRenderer != null && (artLibrary == null || artLibrary.mabelHeadFrames == null || artLibrary.mabelHeadFrames.Length == 0))
+                _headRenderer.sprite = PixelSpriteFactory.GetMabelHeadSprite();
+
+            if (_tailRenderer != null && artLibrary != null && artLibrary.mabelTail != null)
+                _tailRenderer.sprite = artLibrary.mabelTail;
+
+            if (_ringRenderers != null && (artLibrary == null || artLibrary.mabelRingAngles == null || artLibrary.mabelRingAngles.Length == 0))
+            {
+                Sprite fallbackRing = PixelSpriteFactory.GetMabelRingSprite();
+                for (int i = 0; i < _ringRenderers.Length; i++)
+                    if (_ringRenderers[i] != null) _ringRenderers[i].sprite = fallbackRing;
+            }
+
+            if (_relicRenderers != null)
+            {
+                Sprite fallbackRelic = PixelSpriteFactory.GetRelicSprite();
+                for (int i = 0; i < _relicRenderers.Length; i++)
+                {
+                    if (_relicRenderers[i] == null) continue;
+                    bool hasFinal = artLibrary != null && artLibrary.relicSprites != null && artLibrary.relicSprites.Length > 0;
+                    _relicRenderers[i].sprite = hasFinal
+                        ? artLibrary.relicSprites[i % artLibrary.relicSprites.Length]
+                        : fallbackRelic;
+                }
+            }
         }
+
+        private GameObject FindOrCreateChild(string childName)
+        {
+            var t = transform.Find(childName);
+            if (t != null) return t.gameObject;
+            var go = new GameObject(childName);
+            go.transform.SetParent(transform, false);
+            return go;
+        }
+
+        private static T EnsureComponent<T>(GameObject go) where T : Component
+        {
+            var c = go.GetComponent<T>();
+            return c != null ? c : go.AddComponent<T>();
+        }
+
+        public void SetVisibleRelicCount(int count) => _visibleRelicCount = Mathf.Clamp(count, 0, MaxRelicMarkers);
 
         public void ResetForRun(
             float taviStartX,
@@ -89,6 +158,10 @@ namespace WormWake
             RunKiteModifiers kiteMods)
         {
             EnsureVisuals();
+            _biteAnimTimer = 0f;
+            _sneezeAnimTimer = 0f;
+            _headAnimClock = 0f;
+            IsFriendMood = false;
             _simulation.Reset(taviStartX, tuning, progMods, kiteMods);
             SyncVisual(null);
         }
@@ -102,6 +175,9 @@ namespace WormWake
             RunKiteModifiers kiteMods)
         {
             if (tavi == null) return;
+            _headAnimClock += dt;
+            if (_biteAnimTimer > 0f) _biteAnimTimer = Mathf.Max(0f, _biteAnimTimer - dt);
+            if (_sneezeAnimTimer > 0f) _sneezeAnimTimer = Mathf.Max(0f, _sneezeAnimTimer - dt);
 
             _simulation.Step(dt, tavi.WorldX, tavi.Speed, terrain, tuning, progMods, kiteMods);
 
@@ -109,6 +185,7 @@ namespace WormWake
             {
                 if (tavi.Simulation.ApplyMabelBite(tuning))
                 {
+                    TriggerBiteAnim();
                     _simulation.NotifyBiteCompleted(tavi.WorldX, tuning, kiteMods);
                 }
             }
@@ -120,19 +197,40 @@ namespace WormWake
         {
             EnsureVisuals();
 
+            bool hasFinalRings = artLibrary != null && artLibrary.mabelRingAngles != null && artLibrary.mabelRingAngles.Length >= 8;
+
             if (_simulation.IsArchRideable)
             {
                 _headRenderer.enabled = false;
+                if (_wakeFxAnimator != null) _wakeFxAnimator.Renderer.enabled = false;
+
+                if (_tailRenderer != null && artLibrary != null && artLibrary.mabelTail != null)
+                {
+                    _tailRenderer.enabled = true;
+                    float tailY = terrain != null ? terrain.GetHeight(_simulation.ArchStartX) : _simulation.ArchBaseY;
+                    _tailRenderer.transform.position = WorldScale.MetersToWorld(
+                        WorldScale.SnapMetersToPixel(_simulation.ArchStartX),
+                        WorldScale.SnapMetersToPixel(tailY - 4f),
+                        0f);
+                }
+
                 for (int i = 0; i < RingCount; i++)
                 {
                     float u = (i + 0.5f) / RingCount;
                     float wx = Mathf.Lerp(_simulation.ArchStartX, _simulation.ArchEndX, u);
-                    if (_simulation.TrySampleArch(wx, out float wy, out _))
+                    if (_simulation.TrySampleArch(wx, out float wy, out float slope))
                     {
                         _ringRenderers[i].enabled = true;
+                        if (hasFinalRings)
+                        {
+                            float ang = Mathf.Atan(slope);
+                            int angleIdx = Mathf.RoundToInt((ang / (Mathf.PI * 2f)) * 8f);
+                            angleIdx = ((angleIdx % 8) + 8) % 8;
+                            _ringRenderers[i].sprite = artLibrary.mabelRingAngles[angleIdx];
+                        }
                         _ringRenderers[i].transform.position = WorldScale.MetersToWorld(
                             WorldScale.SnapMetersToPixel(wx),
-                            WorldScale.SnapMetersToPixel(wy - 6f),
+                            WorldScale.SnapMetersToPixel(wy - 10f),
                             0f);
                     }
                     else
@@ -154,7 +252,7 @@ namespace WormWake
                             _relicRenderers[i].enabled = true;
                             _relicRenderers[i].transform.position = WorldScale.MetersToWorld(
                                 WorldScale.SnapMetersToPixel(wx),
-                                WorldScale.SnapMetersToPixel(wy + 3f),
+                                WorldScale.SnapMetersToPixel(wy - 4f),
                                 0f);
                             continue;
                         }
@@ -164,27 +262,48 @@ namespace WormWake
             }
             else
             {
-                for (int i = 0; i < RingCount; i++)
-                {
-                    _ringRenderers[i].enabled = false;
-                }
-                for (int i = 0; i < MaxRelicMarkers; i++)
-                {
-                    _relicRenderers[i].enabled = false;
-                }
+                if (_tailRenderer != null) _tailRenderer.enabled = false;
+                for (int i = 0; i < RingCount; i++) _ringRenderers[i].enabled = false;
+                for (int i = 0; i < MaxRelicMarkers; i++) _relicRenderers[i].enabled = false;
 
                 _headRenderer.enabled = true;
-                float headY = terrain != null ? terrain.GetHeight(_simulation.HeadX) + 8f : 12f;
+                float headY = terrain != null ? terrain.GetHeight(_simulation.HeadX) + 10f : 12f;
                 _headRenderer.transform.position = WorldScale.MetersToWorld(
-                    WorldScale.SnapMetersToPixel(_simulation.HeadX),
+                    WorldScale.SnapMetersToPixel(_simulation.HeadX - 18f),
                     WorldScale.SnapMetersToPixel(headY),
                     0f);
+
+                if (artLibrary != null && artLibrary.mabelHeadFrames != null && artLibrary.mabelHeadFrames.Length >= 12)
+                {
+                    int frameToggle = Mathf.FloorToInt(_headAnimClock * 6f) & 1;
+                    int baseIdx;
+                    if (IsFriendMood) baseIdx = 10;
+                    else if (_sneezeAnimTimer > 0f) baseIdx = 8;
+                    else if (_biteAnimTimer > 0f) baseIdx = 6;
+                    else if (_simulation.CurrentWakeZone == WakeZone.Teeth) baseIdx = 4;
+                    else if (_simulation.State == MabelState.Lunging) baseIdx = 2;
+                    else baseIdx = 0;
+                    _headRenderer.sprite = artLibrary.mabelHeadFrames[baseIdx + frameToggle];
+                }
+
+                if (_wakeFxAnimator != null && artLibrary != null && artLibrary.fxMabelWake != null && artLibrary.fxMabelWake.Length > 0)
+                {
+                    bool showWake = _simulation.CurrentWakeZone != WakeZone.Safe && !_simulation.IsDormantForOnboarding;
+                    _wakeFxAnimator.Renderer.enabled = showWake;
+                    if (showWake)
+                    {
+                        float wx = _simulation.HeadX + 12f;
+                        float wy = terrain != null ? terrain.GetHeight(wx) : headY - 10f;
+                        _wakeFxAnimator.transform.position = WorldScale.MetersToWorld(
+                            WorldScale.SnapMetersToPixel(wx),
+                            WorldScale.SnapMetersToPixel(wy),
+                            0f);
+                        _wakeFxAnimator.Play(artLibrary.fxMabelWake, 14f, loop: true);
+                    }
+                }
             }
         }
 
-        private static void HandleWakeZoneChanged(WakeZone zone)
-        {
-            GameEvents.RaiseWakeZoneChanged(zone);
-        }
+        private static void HandleWakeZoneChanged(WakeZone zone) => GameEvents.RaiseWakeZoneChanged(zone);
     }
 }
