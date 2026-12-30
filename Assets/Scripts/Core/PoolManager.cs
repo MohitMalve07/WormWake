@@ -56,7 +56,8 @@ namespace WormWake
                 bucket.Prefab = prefab;
             }
 
-            for (int i = 0; i < prewarmCount; i++)
+            int existing = bucket.Inactive.Count + bucket.Active.Count;
+            for (int i = existing; i < prewarmCount; i++)
             {
                 var go = CreateNewInstance(key, bucket);
                 go.SetActive(false);
@@ -170,6 +171,11 @@ namespace WormWake
         public int ActiveCount(string key)
         {
             return _buckets.TryGetValue(key, out var bucket) ? bucket.Active.Count : 0;
+        }
+
+        public int TotalCount(string key)
+        {
+            return _buckets.TryGetValue(key, out var bucket) ? bucket.Inactive.Count + bucket.Active.Count : 0;
         }
     }
 }

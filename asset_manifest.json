@@ -1,0 +1,79 @@
+{
+  "project": "WormWake",
+  "phase": "Phase 6 - Audio Pipeline",
+  "date": "2026-12-30",
+  "reused_library_assets": [
+    { "asset_id": "SFX-0066", "role": "desert_wind", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/Ambience/AMB_DesertWind.ogg" },
+    { "asset_id": "SFX-0092", "role": "sand_pour", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/Ambience/AMB_DesertWind.ogg" },
+    { "asset_id": "SFX-0083", "role": "oasis_birds", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/Ambience/AMB_OasisPool.ogg" },
+    { "asset_id": "SFX-0076", "role": "oasis_water", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/Ambience/AMB_OasisPool.ogg" },
+    { "asset_id": "SFX-0078", "role": "warm_drum_thump", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/SFX/Combat/SFX_Combat_Slam.wav" },
+    { "asset_id": "SFX-0038", "role": "bubble_pop", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/SFX/Pickups/SFX_Pickup_Dew.wav" },
+    { "asset_id": "SFX-0064", "role": "reward_bell", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/SFX/Pickups/SFX_Pickup_Relic.wav" },
+    { "asset_id": "SFX-0002", "role": "ui_pop", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/SFX/UI/SFX_UI_Tap.wav" },
+    { "asset_id": "SFX-0003", "role": "metallic_clink", "license": "CC0 1.0", "modification_status": "adapted_copy", "target": "Assets/Audio/SFX/Mabel/SFX_Boss_TollCrabCrack.wav" }
+  ],
+  "openverse_sourced_assets": [
+    {
+      "slot": "hand_drum",
+      "openverse_uuid": "baf2fff4-3949-44c3-97ed-6285886cb212",
+      "license": "CC0 1.0",
+      "exact_attribution": "\"188-darbuka-doumbek groove fill 188 bpm.wav\" by goldendiaphragm (https://freesound.org/people/goldendiaphragm/sounds/242718), licensed under CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/).",
+      "modification_status": "adapted_mixed",
+      "targets": [
+        "Assets/Audio/Music/MUS_Stem_Safe.ogg",
+        "Assets/Audio/Music/MUS_Stem_Teeth.ogg",
+        "Assets/Audio/SFX/Combat/SFX_Combat_Slam.wav"
+      ]
+    },
+    {
+      "slot": "hand_clap",
+      "openverse_uuid": "e9577480-7c49-4b1d-9bac-263f075b980c",
+      "license": "CC BY 3.0",
+      "exact_attribution": "\"Handclaps.wav\" by NoiseCollector (https://freesound.org/people/NoiseCollector/sounds/7765), licensed under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/).",
+      "modification_status": "adapted_mixed",
+      "targets": [
+        "Assets/Audio/Music/MUS_Stem_Teeth.ogg",
+        "Assets/Audio/SFX/Combat/SFX_Combat_SnatcherSteal.wav",
+        "Assets/Audio/SFX/Pickups/SFX_World_Trick.wav"
+      ]
+    },
+    {
+      "slot": "tuba_brass",
+      "openverse_uuid": "4df64df3-4054-49e7-b984-76d3fccded69",
+      "license": "CC BY 4.0",
+      "exact_attribution": "\"Orchestral Brass Hits, note C, 140BPM\" by copyc4t (https://freesound.org/people/copyc4t/sounds/248257), licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).",
+      "modification_status": "adapted_mixed",
+      "targets": [
+        "Assets/Audio/Music/MUS_Stem_Rumble.ogg",
+        "Assets/Audio/SFX/Mabel/SFX_Boss_TollCrabDefeat.wav",
+        "Assets/Audio/SFX/Pickups/SFX_World_GoldenHour.wav"
+      ]
+    }
+  ],
+  "fish_audio_cues": [
+    {
+      "cue_id": "fish_mabel_bleh",
+      "text": "Bleh!",
+      "model": "s3-pro-free",
+      "license_note": "Review commercial terms before store launch",
+      "targets": ["Assets/Audio/SFX/Mabel/SFX_Mabel_Bite.wav"]
+    },
+    {
+      "cue_id": "fish_faceplant_mmf",
+      "text": "Mmf!",
+      "model": "s3-pro-free",
+      "license_note": "Review commercial terms before store launch",
+      "targets": ["Assets/Audio/SFX/Surf/SFX_Surf_FacePlant.wav"]
+    },
+    {
+      "cue_id": "fish_mabel_sneeze",
+      "text": "Achoo!",
+      "model": "s3-pro-free",
+      "license_note": "Review commercial terms before store launch",
+      "targets": ["Assets/Audio/SFX/Mabel/SFX_Mabel_Sneeze.wav"]
+    }
+  ],
+  "project_specific_manifest": "Assets/Audio/audio_manifest.json",
+  "credits_file": "Assets/Audio/AUDIO_CREDITS.md"
+}

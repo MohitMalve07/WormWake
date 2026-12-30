@@ -12,13 +12,256 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f1f5811a508d02942ac458d902f90eda, type: 3}
   m_Name: AudioLibrary
   m_EditorClassIdentifier: WormWake.Runtime::WormWake.AudioLibrary
-  musicSafe: {fileID: 0}
-  musicRumble: {fileID: 0}
-  musicTeeth: {fileID: 0}
-  musicStorm: {fileID: 0}
-  musicWormRideHum: {fileID: 0}
-  musicBoss: {fileID: 0}
-  musicLastWell: {fileID: 0}
-  ambienceDesert: {fileID: 0}
-  ambienceOasis: {fileID: 0}
-  sfxEntries: []
+  musicSafe: {fileID: 8300000, guid: 4f65154586669aa47a6a953fc97e83a4, type: 3}
+  musicRumble: {fileID: 8300000, guid: 6f48be5300b0ad44e8195fd4fbbca7b0, type: 3}
+  musicTeeth: {fileID: 8300000, guid: f1f8a41f28e6df44987cb7d3e8de769b, type: 3}
+  musicStorm: {fileID: 8300000, guid: 0674751661158974cb362d7741da73be, type: 3}
+  musicWormRideHum: {fileID: 8300000, guid: 00c90aabaeb1af649835aed388c353b2, type: 3}
+  musicBoss: {fileID: 8300000, guid: 2f01177639fd436499fb981977165d3f, type: 3}
+  musicLastWell: {fileID: 8300000, guid: ac786aa86160e2744ac9278ac710fabc, type: 3}
+  ambienceDesert: {fileID: 8300000, guid: afc200025aa035b48af4ec64b27c77ab, type: 3}
+  ambienceOasis: {fileID: 8300000, guid: c75046491479c8f4086a017f87305c40, type: 3}
+  sfxEntries:
+  - key: surf_clean
+    clip: {fileID: 8300000, guid: 5aec9c47be329cf4d9e2c2c39e232916, type: 3}
+    bus: 3
+    volume: 0.78
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.06
+    maxConcurrentVoices: 2
+    priority: 140
+  - key: surf_plain
+    clip: {fileID: 8300000, guid: 9001b03c1ac21dd4c8fce2765ef6010b, type: 3}
+    bus: 3
+    volume: 0.62
+    minPitch: 0.94
+    maxPitch: 1.06
+    cooldownSeconds: 0.08
+    maxConcurrentVoices: 1
+    priority: 95
+  - key: surf_gust
+    clip: {fileID: 8300000, guid: ec4d100dc273c2841b5ccb665077652d, type: 3}
+    bus: 3
+    volume: 0.72
+    minPitch: 0.96
+    maxPitch: 1.05
+    cooldownSeconds: 0.1
+    maxConcurrentVoices: 1
+    priority: 115
+  - key: surf_faceplant
+    clip: {fileID: 8300000, guid: 4738b22789366a641830c0fb278c7cb0, type: 3}
+    bus: 3
+    volume: 0.88
+    minPitch: 0.96
+    maxPitch: 1.04
+    cooldownSeconds: 0.14
+    maxConcurrentVoices: 1
+    priority: 165
+  - key: combat_slam
+    clip: {fileID: 8300000, guid: cd2bfc8482116d747a651803a2798e3a, type: 3}
+    bus: 3
+    volume: 0.92
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.05
+    maxConcurrentVoices: 2
+    priority: 155
+  - key: combat_pip_shot
+    clip: {fileID: 8300000, guid: 0096b75ed900b4949a73cf6c6a7eb71c, type: 3}
+    bus: 3
+    volume: 0.42
+    minPitch: 0.92
+    maxPitch: 1.12
+    cooldownSeconds: 0.06
+    maxConcurrentVoices: 2
+    priority: 65
+  - key: combat_prickler_hit
+    clip: {fileID: 8300000, guid: 8c8c71c337bec5343a3e88f00e82204e, type: 3}
+    bus: 3
+    volume: 0.92
+    minPitch: 0.96
+    maxPitch: 1.04
+    cooldownSeconds: 0.14
+    maxConcurrentVoices: 1
+    priority: 200
+  - key: combat_snatcher_steal
+    clip: {fileID: 8300000, guid: 901f1f37bfd3bb14a8e5ed31804a5b3b, type: 3}
+    bus: 3
+    volume: 0.78
+    minPitch: 0.96
+    maxPitch: 1.05
+    cooldownSeconds: 0.12
+    maxConcurrentVoices: 1
+    priority: 130
+  - key: combat_snatcher_slam
+    clip: {fileID: 8300000, guid: 08230620004b6dd4fb2f0c9b781477ec, type: 3}
+    bus: 3
+    volume: 0.86
+    minPitch: 0.96
+    maxPitch: 1.05
+    cooldownSeconds: 0.08
+    maxConcurrentVoices: 2
+    priority: 150
+  - key: combat_scarf_slice
+    clip: {fileID: 8300000, guid: 6d6016fc44fb724439826af41663605c, type: 3}
+    bus: 3
+    volume: 0.68
+    minPitch: 0.92
+    maxPitch: 1.1
+    cooldownSeconds: 0.06
+    maxConcurrentVoices: 2
+    priority: 110
+  - key: mabel_lunge
+    clip: {fileID: 8300000, guid: 1cca3067b02894c4a8bc01c43c14fa91, type: 3}
+    bus: 3
+    volume: 0.82
+    minPitch: 0.96
+    maxPitch: 1.04
+    cooldownSeconds: 0.3
+    maxConcurrentVoices: 1
+    priority: 175
+  - key: mabel_wormride_start
+    clip: {fileID: 8300000, guid: c86a64c52d1545140b664f9d7e5bd400, type: 3}
+    bus: 3
+    volume: 0.88
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.3
+    maxConcurrentVoices: 1
+    priority: 190
+  - key: mabel_bite
+    clip: {fileID: 8300000, guid: ad20d1942b5842b4daea47291da5d1e9, type: 3}
+    bus: 3
+    volume: 0.95
+    minPitch: 0.98
+    maxPitch: 1.02
+    cooldownSeconds: 0.2
+    maxConcurrentVoices: 1
+    priority: 220
+  - key: mabel_sneeze
+    clip: {fileID: 8300000, guid: 5b8130704d430094e89ec56c8616259d, type: 3}
+    bus: 3
+    volume: 0.88
+    minPitch: 0.98
+    maxPitch: 1.02
+    cooldownSeconds: 0.25
+    maxConcurrentVoices: 1
+    priority: 195
+  - key: boss_tollcrab_warn
+    clip: {fileID: 8300000, guid: 80729233cc05c134b988049669b19b83, type: 3}
+    bus: 3
+    volume: 0.84
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.25
+    maxConcurrentVoices: 1
+    priority: 180
+  - key: boss_tollcrab_crack
+    clip: {fileID: 8300000, guid: 418e97be9de041242ae30a6fe5f968ae, type: 3}
+    bus: 3
+    volume: 0.92
+    minPitch: 0.96
+    maxPitch: 1.05
+    cooldownSeconds: 0.12
+    maxConcurrentVoices: 1
+    priority: 205
+  - key: boss_tollcrab_defeat
+    clip: {fileID: 8300000, guid: bd5d38a853819ee48b44574220a30192, type: 3}
+    bus: 3
+    volume: 0.98
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.5
+    maxConcurrentVoices: 1
+    priority: 235
+  - key: pickup_dew
+    clip: {fileID: 8300000, guid: bb98bad3d5f5a5e459e67f0eaf8954ee, type: 3}
+    bus: 3
+    volume: 0.56
+    minPitch: 0.95
+    maxPitch: 1.12
+    cooldownSeconds: 0.04
+    maxConcurrentVoices: 3
+    priority: 90
+  - key: pickup_relic
+    clip: {fileID: 8300000, guid: 4df1f3e1fe152b84db57ec1b3ed493db, type: 3}
+    bus: 3
+    volume: 0.84
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.08
+    maxConcurrentVoices: 2
+    priority: 165
+  - key: pickup_kite
+    clip: {fileID: 8300000, guid: 688914e3fc9236041812ed3bcdd551cf, type: 3}
+    bus: 3
+    volume: 0.82
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.2
+    maxConcurrentVoices: 1
+    priority: 160
+  - key: world_golden_hour
+    clip: {fileID: 8300000, guid: 819b363b08e36b548b0de91d56064510, type: 3}
+    bus: 3
+    volume: 0.78
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.5
+    maxConcurrentVoices: 1
+    priority: 175
+  - key: world_oasis
+    clip: {fileID: 8300000, guid: f57e86afa2cc2364aacc79c4a703396a, type: 3}
+    bus: 3
+    volume: 0.76
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.4
+    maxConcurrentVoices: 1
+    priority: 155
+  - key: world_trick
+    clip: {fileID: 8300000, guid: 91485349e70a48e4f87a1519dab48ba3, type: 3}
+    bus: 3
+    volume: 0.8
+    minPitch: 0.98
+    maxPitch: 1.06
+    cooldownSeconds: 0.1
+    maxConcurrentVoices: 2
+    priority: 160
+  - key: ui_tap
+    clip: {fileID: 8300000, guid: 10bf458e11f56fe43a6b3f01b411abe5, type: 3}
+    bus: 4
+    volume: 0.66
+    minPitch: 0.97
+    maxPitch: 1.04
+    cooldownSeconds: 0.04
+    maxConcurrentVoices: 2
+    priority: 180
+  - key: ui_denied
+    clip: {fileID: 8300000, guid: 3ca8f93d18d085d47bfe078260861a20, type: 3}
+    bus: 4
+    volume: 0.72
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.1
+    maxConcurrentVoices: 1
+    priority: 185
+  - key: ui_pause
+    clip: {fileID: 8300000, guid: a89a3da2dec43b542a2d18e6009d1054, type: 3}
+    bus: 4
+    volume: 0.68
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.08
+    maxConcurrentVoices: 1
+    priority: 180
+  - key: ui_results
+    clip: {fileID: 8300000, guid: 262015d7d2b971f43a2c6c4450aaae72, type: 3}
+    bus: 4
+    volume: 0.84
+    minPitch: 1
+    maxPitch: 1
+    cooldownSeconds: 0.3
+    maxConcurrentVoices: 1
+    priority: 225

@@ -242,10 +242,12 @@ namespace WormWake
         private void WriteCenteredQuad(int quadIndex, float cxM, float cyM, float sizeM, Color32 color)
         {
             float half = sizeM * 0.5f;
-            float x0 = (cxM - half) * WorldScale.UnitsPerMeter;
-            float x1 = (cxM + half) * WorldScale.UnitsPerMeter;
-            float y0 = (cyM - half) * WorldScale.UnitsPerMeter;
-            float y1 = (cyM + half) * WorldScale.UnitsPerMeter;
+            float ox = transform.position.x;
+            float oy = transform.position.y;
+            float x0 = (cxM - half) * WorldScale.UnitsPerMeter - ox;
+            float x1 = (cxM + half) * WorldScale.UnitsPerMeter - ox;
+            float y0 = (cyM - half) * WorldScale.UnitsPerMeter - oy;
+            float y1 = (cyM + half) * WorldScale.UnitsPerMeter - oy;
 
             int v = quadIndex * VertsPerQuad;
             _vertices[v + 0] = new Vector3(x0, y0, 0f);

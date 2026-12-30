@@ -1,0 +1,801 @@
+{
+  "project": "WormWake",
+  "totalFiles": 36,
+  "validFiles": 36,
+  "failedFiles": 0,
+  "assets": [
+    {
+      "file": "AMB_DesertWind.ogg",
+      "category": "Ambience",
+      "relPath": "Assets/Audio/Ambience/AMB_DesertWind.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00744,
+      "probe": {
+        "duration_s": 20.0,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 921685
+      },
+      "metrics": {
+        "integrated_lufs": -27.8,
+        "true_peak_dbfs": -6.6,
+        "rms_dbfs": "-31.857206",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "AMB_OasisPool.ogg",
+      "category": "Ambience",
+      "relPath": "Assets/Audio/Ambience/AMB_OasisPool.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00195,
+      "probe": {
+        "duration_s": 20.0,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 428888
+      },
+      "metrics": {
+        "integrated_lufs": -30.3,
+        "true_peak_dbfs": -7.4,
+        "rms_dbfs": "-27.068723",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Boss_TollCrab.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Boss_TollCrab.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00276,
+      "probe": {
+        "duration_s": 15.0,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 211081
+      },
+      "metrics": {
+        "integrated_lufs": -17.3,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-18.676126",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Menu_LastWell.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Menu_LastWell.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00057,
+      "probe": {
+        "duration_s": 20.0,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 183833
+      },
+      "metrics": {
+        "integrated_lufs": -16.6,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-20.341955",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Stem_Rumble.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Stem_Rumble.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00012,
+      "probe": {
+        "duration_s": 16.552,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 113396
+      },
+      "metrics": {
+        "integrated_lufs": -15.6,
+        "true_peak_dbfs": -3.7,
+        "rms_dbfs": "-17.049659",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Stem_Safe.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Stem_Safe.ogg",
+      "isLoop": true,
+      "seamDelta": 0.01032,
+      "probe": {
+        "duration_s": 16.552,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 145620
+      },
+      "metrics": {
+        "integrated_lufs": -15.6,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-19.699556",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Stem_Storm.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Stem_Storm.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00241,
+      "probe": {
+        "duration_s": 16.552,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 150309
+      },
+      "metrics": {
+        "integrated_lufs": -14.4,
+        "true_peak_dbfs": -9.5,
+        "rms_dbfs": "-17.011243",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Stem_Teeth.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Stem_Teeth.ogg",
+      "isLoop": true,
+      "seamDelta": 0.01859,
+      "probe": {
+        "duration_s": 16.552,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 293481
+      },
+      "metrics": {
+        "integrated_lufs": -18.5,
+        "true_peak_dbfs": -2.4,
+        "rms_dbfs": "-21.051107",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "MUS_Stem_WormRideHum.ogg",
+      "category": "Music",
+      "relPath": "Assets/Audio/Music/MUS_Stem_WormRideHum.ogg",
+      "isLoop": true,
+      "seamDelta": 0.00108,
+      "probe": {
+        "duration_s": 16.552,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "vorbis",
+        "size_bytes": 77631
+      },
+      "metrics": {
+        "integrated_lufs": -14.9,
+        "true_peak_dbfs": -10.8,
+        "rms_dbfs": "-17.027018",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_PipShot.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_PipShot.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.11,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 9780
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.6,
+        "rms_dbfs": "-14.258646",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_PricklerHit.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_PricklerHit.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.3,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 26538
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-18.515075",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_ScarfSlice.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_ScarfSlice.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.18,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 15954
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -1.5,
+        "rms_dbfs": "-21.128542",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_Slam.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_Slam.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.36,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 31830
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-13.568340",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_SnatcherSlam.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_SnatcherSlam.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.34,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 30066
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.4,
+        "rms_dbfs": "-15.058266",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Combat_SnatcherSteal.wav",
+      "category": "SFX/Combat",
+      "relPath": "Assets/Audio/SFX/Combat/SFX_Combat_SnatcherSteal.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.28,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 24774
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-14.097829",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_TollCrabCrack.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Boss_TollCrabCrack.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.4,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 35358
+      },
+      "metrics": {
+        "integrated_lufs": -19.4,
+        "true_peak_dbfs": -2.6,
+        "rms_dbfs": "-18.832111",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_TollCrabDefeat.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Boss_TollCrabDefeat.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 1.45,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 127968
+      },
+      "metrics": {
+        "integrated_lufs": -21.3,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-19.503169",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Boss_TollCrabWarn.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Boss_TollCrabWarn.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.45,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 39768
+      },
+      "metrics": {
+        "integrated_lufs": -11.9,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-11.202911",
+        "flat_factor": 2.922561
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Mabel_Bite.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Mabel_Bite.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.92,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 81222
+      },
+      "metrics": {
+        "integrated_lufs": -21.4,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-19.419793",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Mabel_Lunge.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Mabel_Lunge.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.6,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 52998
+      },
+      "metrics": {
+        "integrated_lufs": -17.6,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-14.553387",
+        "flat_factor": 10.012047
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Mabel_Sneeze.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Mabel_Sneeze.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.65,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 57408
+      },
+      "metrics": {
+        "integrated_lufs": -16.7,
+        "true_peak_dbfs": -2.9,
+        "rms_dbfs": "-18.362631",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Mabel_WormRideStart.wav",
+      "category": "SFX/Mabel",
+      "relPath": "Assets/Audio/SFX/Mabel/SFX_Mabel_WormRideStart.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.58,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 51234
+      },
+      "metrics": {
+        "integrated_lufs": -10.9,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-10.669573",
+        "flat_factor": 2.182889
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Pickup_Dew.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Dew.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.2,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 17718
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.4,
+        "rms_dbfs": "-16.679190",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Pickup_Kite.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Kite.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.42,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 37122
+      },
+      "metrics": {
+        "integrated_lufs": -12.1,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-11.757126",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Pickup_Relic.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Relic.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.58,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 51234
+      },
+      "metrics": {
+        "integrated_lufs": -14.0,
+        "true_peak_dbfs": -2.9,
+        "rms_dbfs": "-17.184683",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_World_GoldenHour.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_World_GoldenHour.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 1.15,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 101506
+      },
+      "metrics": {
+        "integrated_lufs": -16.0,
+        "true_peak_dbfs": -4.2,
+        "rms_dbfs": "-15.682389",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_World_Oasis.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_World_Oasis.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.68,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 60054
+      },
+      "metrics": {
+        "integrated_lufs": -15.0,
+        "true_peak_dbfs": -2.2,
+        "rms_dbfs": "-16.372902",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_World_Trick.wav",
+      "category": "SFX/Pickups",
+      "relPath": "Assets/Audio/SFX/Pickups/SFX_World_Trick.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.5,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 44178
+      },
+      "metrics": {
+        "integrated_lufs": -15.2,
+        "true_peak_dbfs": -3.6,
+        "rms_dbfs": "-16.563561",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Surf_CleanLanding.wav",
+      "category": "SFX/Surf",
+      "relPath": "Assets/Audio/SFX/Surf/SFX_Surf_CleanLanding.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.28,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 24774
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.8,
+        "rms_dbfs": "-14.044542",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Surf_FacePlant.wav",
+      "category": "SFX/Surf",
+      "relPath": "Assets/Audio/SFX/Surf/SFX_Surf_FacePlant.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.48,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 42414
+      },
+      "metrics": {
+        "integrated_lufs": -15.2,
+        "true_peak_dbfs": -2.9,
+        "rms_dbfs": "-14.546786",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Surf_Gust.wav",
+      "category": "SFX/Surf",
+      "relPath": "Assets/Audio/SFX/Surf/SFX_Surf_Gust.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.3,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 26538
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -3.0,
+        "rms_dbfs": "-15.342503",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Surf_PlainLanding.wav",
+      "category": "SFX/Surf",
+      "relPath": "Assets/Audio/SFX/Surf/SFX_Surf_PlainLanding.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.16,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 14190
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-13.153170",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Denied.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Denied.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.24,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 21246
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-10.777781",
+        "flat_factor": 8.673111
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Pause.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Pause.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.18,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 15954
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.1,
+        "rms_dbfs": "-17.897044",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Results.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Results.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.95,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 83868
+      },
+      "metrics": {
+        "integrated_lufs": -16.6,
+        "true_peak_dbfs": -2.5,
+        "rms_dbfs": "-16.854103",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_UI_Tap.wav",
+      "category": "SFX/UI",
+      "relPath": "Assets/Audio/SFX/UI/SFX_UI_Tap.wav",
+      "isLoop": false,
+      "seamDelta": null,
+      "probe": {
+        "duration_s": 0.11,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 9780
+      },
+      "metrics": {
+        "integrated_lufs": -70.0,
+        "true_peak_dbfs": -2.9,
+        "rms_dbfs": "-16.070174",
+        "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    }
+  ],
+  "errors": []
+}

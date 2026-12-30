@@ -70,9 +70,15 @@ namespace WormWake
             MobileHaptics.Enabled = d.vibrationEnabled;
         }
 
+        private void Start()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.ApplyVolumesFromSave(Data);
+        }
+
         private void ApplyAccessibilitySettings()
         {
             MobileHaptics.Enabled = Data.vibrationEnabled;
+            if (AudioManager.Instance != null) AudioManager.Instance.ApplyVolumesFromSave(Data);
         }
 
         public void SetScreenShake(bool enabled)
@@ -109,6 +115,7 @@ namespace WormWake
                 case AudioBus.Sfx: d.sfxVolume = v; break;
                 case AudioBus.Ui: d.uiVolume = v; break;
             }
+            AudioManager.Instance?.SetBusVolume(bus, v);
             _volumesDirty = true;
         }
 

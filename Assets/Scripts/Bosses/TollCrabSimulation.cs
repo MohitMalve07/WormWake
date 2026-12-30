@@ -50,6 +50,11 @@ namespace WormWake
             ScuttleSupplyTimer = ScuttleSupplyInterval;
         }
 
+        public void FinishDefeatTransition()
+        {
+            if (Phase == TollCrabPhase.Defeated) Phase = TollCrabPhase.Inactive;
+        }
+
         public void StartEncounter(float taviX, DuneHeightfield terrain)
         {
             HitsTaken = 0;

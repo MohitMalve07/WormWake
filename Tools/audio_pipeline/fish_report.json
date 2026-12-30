@@ -1,0 +1,31 @@
+{
+  "model_header": "s3-pro-free",
+  "api_key_present": true,
+  "cues": [
+    {
+      "id": "fish_mabel_bleh",
+      "text": "Bleh!",
+      "http_status": 200,
+      "success": true,
+      "local_path": "D:\\Unity Projects\\WormWake\\Tools\\audio_pipeline\\raw_fish\\fish_mabel_bleh.wav"
+    },
+    {
+      "id": "fish_faceplant_mmf",
+      "text": "Mmf!",
+      "http_status": 200,
+      "success": true,
+      "local_path": "D:\\Unity Projects\\WormWake\\Tools\\audio_pipeline\\raw_fish\\fish_faceplant_mmf.wav"
+    },
+    {
+      "id": "fish_mabel_sneeze",
+      "text": "Achoo!",
+      "http_status": 200,
+      "success": true,
+      "local_path": "D:\\Unity Projects\\WormWake\\Tools\\audio_pipeline\\raw_fish\\fish_mabel_sneeze.wav",
+      "stats": {
+        "duration_s": 0.832,
+        "true_peak_dbfs": -4.7
+      }
+    }
+  ]
+}

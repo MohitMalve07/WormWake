@@ -170,6 +170,24 @@ namespace WormWake.Editor
             Debug.Log($"[WormWake] Phase 5 UI & Menus built. spritePackerMode={EditorSettings.spritePackerMode}");
         }
 
+        [MenuItem("WormWake/Build Phase 6 Audio")]
+        public static void BuildPhase6Audio()
+        {
+            BuildPhase5UiAndMenus();
+            var audioLib = WormWakeAudioImporter.ConfigureAllAudioAndBuildLibrary();
+
+            var systems = GameObject.Find("Systems") ?? new GameObject("Systems");
+            var audioMgr = systems.GetComponent<AudioManager>() ?? systems.AddComponent<AudioManager>();
+            audioMgr.SetLibrary(audioLib);
+            WormWakeAudioImporter.TryRouteAudioManagerToExistingMixer(audioMgr);
+            EditorUtility.SetDirty(audioMgr);
+
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[WormWake] Phase 6 Audio built. sfxEntries={audioLib.sfxEntries?.Length ?? 0}");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);
@@ -660,16 +678,16 @@ namespace WormWake.Editor
         {
             BuildPhase1GrayBoxScene(tuning, goldsand, chunks, scuttlePrefab, pricklerPrefab);
 
-            var stateManager = UnityEngine.Object.FindFirstObjectByType<GameStateManager>();
-            var poolManager = UnityEngine.Object.FindFirstObjectByType<PoolManager>();
-            var tavi = UnityEngine.Object.FindFirstObjectByType<TaviController>();
+            var stateManager = UnityEngine.Object.FindAnyObjectByType<GameStateManager>();
+            var poolManager = UnityEngine.Object.FindAnyObjectByType<PoolManager>();
+            var tavi = UnityEngine.Object.FindAnyObjectByType<TaviController>();
             var skyGo = GameObject.Find("SkyBackdrop");
-            var runController = UnityEngine.Object.FindFirstObjectByType<GrayBoxRunController>();
-            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+            var runController = UnityEngine.Object.FindAnyObjectByType<GrayBoxRunController>();
+            var canvas = UnityEngine.Object.FindAnyObjectByType<Canvas>();
 
-            // Code-drawn Flow scarf attached under Tavi.
+            // Code-drawn Flow scarf lives at world origin so local mesh vertices align with world positions.
             var scarfGo = new GameObject("FlowScarf");
-            scarfGo.transform.SetParent(tavi.transform, false);
+            scarfGo.transform.position = Vector3.zero;
             scarfGo.AddComponent<MeshFilter>();
             scarfGo.AddComponent<MeshRenderer>();
             var scarf = scarfGo.AddComponent<FlowScarfRenderer>();

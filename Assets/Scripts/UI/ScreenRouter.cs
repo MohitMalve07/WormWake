@@ -94,6 +94,8 @@ namespace WormWake
                     (hud != null && hud.IsBossBarVisible);
             }
 
+            if (hud != null) hud.BindPause(RequestPause);
+
             BindEvents();
             ApplyState(stateManager != null ? stateManager.CurrentState : GameState.MainMenu);
         }
@@ -143,7 +145,7 @@ namespace WormWake
 
         public void ApplyState(GameState state)
         {
-            CloseModal();
+            CloseModal(restoreParent: false);
 
             if (mainMenu != null) mainMenu.gameObject.SetActive(state == GameState.MainMenu);
             if (hud != null) hud.gameObject.SetActive(state == GameState.Playing || state == GameState.Paused);
@@ -159,11 +161,21 @@ namespace WormWake
         public void OpenModal(UiModalKind modal)
         {
             _activeModal = modal;
+            if (modal != UiModalKind.None)
+            {
+                // Hide underlying parent panel so buttons like WELL/RESUME never bleed through or catch clicks.
+                if (mainMenu != null) mainMenu.gameObject.SetActive(false);
+                if (pause != null) pause.gameObject.SetActive(false);
+                if (results != null) results.gameObject.SetActive(false);
+            }
+
             if (settings != null) settings.gameObject.SetActive(modal == UiModalKind.Settings);
             if (subPanels != null) subPanels.ShowModal(modal);
         }
 
-        public void CloseModal()
+        public void CloseModal() => CloseModal(restoreParent: true);
+
+        private void CloseModal(bool restoreParent)
         {
             if (_activeModal == UiModalKind.Settings && profileService != null)
             {
@@ -173,6 +185,15 @@ namespace WormWake
             _activeModal = UiModalKind.None;
             if (settings != null) settings.gameObject.SetActive(false);
             if (subPanels != null) subPanels.HideAll();
+
+            if (restoreParent && stateManager != null)
+            {
+                var st = stateManager.CurrentState;
+                if (mainMenu != null) mainMenu.gameObject.SetActive(st == GameState.MainMenu);
+                if (pause != null) pause.gameObject.SetActive(st == GameState.Paused);
+                if (results != null) results.gameObject.SetActive(st == GameState.Results);
+                if (st == GameState.MainMenu && mainMenu != null) mainMenu.Refresh();
+            }
         }
 
         public void RequestStartRun()
@@ -196,6 +217,7 @@ namespace WormWake
         public void RequestPause()
         {
             if (stateManager == null || stateManager.CurrentState != GameState.Playing) return;
+            AudioManager.Instance?.PlaySfx("ui_pause");
             stateManager.SetState(GameState.Paused);
         }
 

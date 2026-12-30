@@ -62,6 +62,7 @@ namespace WormWake
             CaptureBaseScale();
             _isPressed = true;
             if (playHaptic) MobileHaptics.UiTap();
+            AudioManager.Instance?.PlaySfx("ui_tap");
             if (targetImage != null && pressedSprite != null) targetImage.sprite = pressedSprite;
             StartScaleAnim(pressedScale, pressDuration, JuiceEase.OutCubic);
         }

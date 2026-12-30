@@ -31,6 +31,7 @@ namespace WormWake
         public int SlamChainCount { get; private set; }
         public int Canteens { get; private set; }
         public int MaxCanteens { get; private set; }
+        public string LastDamageSource { get; private set; } = "PRICKLER";
         public float FacePlantTimer { get; private set; }
         public float InvulnerabilityTimer { get; private set; }
         public float WormRideElapsed { get; private set; }
@@ -74,6 +75,7 @@ namespace WormWake
             int maxCanteens = Mathf.Max(1, (progMods.MaxCanteens > 0 ? progMods.MaxCanteens : 3) + kiteMods.CanteenDelta);
             MaxCanteens = maxCanteens;
             Canteens = maxCanteens;
+            LastDamageSource = "PRICKLER";
 
             FacePlantTimer = 0f;
             InvulnerabilityTimer = 0f;
@@ -182,10 +184,11 @@ namespace WormWake
             return SlamChainCount;
         }
 
-        public bool ApplyDamage(int canteensLost, GameTuningConfig tuning)
+        public bool ApplyDamage(int canteensLost, GameTuningConfig tuning, string source = "PRICKLER")
         {
             if (canteensLost <= 0 || InvulnerabilityTimer > 0f || !IsAlive) return false;
 
+            LastDamageSource = string.IsNullOrEmpty(source) ? "PRICKLER" : source;
             Canteens = Mathf.Max(0, Canteens - canteensLost);
             InvulnerabilityTimer = tuning.invulnerabilitySeconds;
             OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
@@ -194,7 +197,7 @@ namespace WormWake
 
         public bool ApplyMabelBite(GameTuningConfig tuning)
         {
-            bool damaged = ApplyDamage(1, tuning);
+            bool damaged = ApplyDamage(1, tuning, "BITE");
             if (!damaged) return false;
 
             if (IsAlive)
@@ -447,7 +450,7 @@ namespace WormWake
                 Mode = TaviRideMode.Airborne;
                 Vy = 95f;
                 Vx = Mathf.Max(Vx, tuning.minSpeed + 20f);
-                ApplyDamage(1, tuning);
+                ApplyDamage(1, tuning, "DIVE");
                 mabelArch.NotifyTaviFailedDive();
                 OnWormRideExited?.Invoke(false);
                 return;

@@ -17,6 +17,7 @@ namespace WormWake
         private SpriteRenderer _sr;
         private float _animClock;
         private float _defeatHideTimer;
+        private TollCrabPhase _lastPhase = TollCrabPhase.Inactive;
 
         public TollCrabSimulation Simulation => _simulation;
         public event Action OnBossDefeated;
@@ -27,11 +28,13 @@ namespace WormWake
             _sr.sortingOrder = sortingOrder;
             _sr.enabled = false;
             _simulation.OnDefeated += HandleDefeated;
+            _simulation.OnTowerCracked += HandleTowerCracked;
         }
 
         private void OnDestroy()
         {
             _simulation.OnDefeated -= HandleDefeated;
+            _simulation.OnTowerCracked -= HandleTowerCracked;
         }
 
         public void SetArtLibrary(ArtLibrary art) => artLibrary = art;
@@ -65,9 +68,14 @@ namespace WormWake
         {
             if (_simulation.Phase == TollCrabPhase.Defeated)
             {
+                _animClock += dt;
                 _defeatHideTimer -= dt;
-                if (_defeatHideTimer <= 0f && _sr != null) _sr.enabled = false;
                 SyncVisual();
+                if (_defeatHideTimer <= 0f)
+                {
+                    if (_sr != null) _sr.enabled = false;
+                    _simulation.FinishDefeatTransition();
+                }
                 return;
             }
 
@@ -75,6 +83,11 @@ namespace WormWake
 
             _animClock += dt;
             _simulation.Step(dt, tavi.WorldX, terrain, out bool requestScuttle);
+            if (_simulation.Phase != _lastPhase)
+            {
+                _lastPhase = _simulation.Phase;
+                if (_lastPhase == TollCrabPhase.ClawWarning) AudioManager.Instance?.PlaySfx("boss_tollcrab_warn");
+            }
 
             if (requestScuttle && spawner != null && terrain != null)
             {
@@ -100,7 +113,7 @@ namespace WormWake
                 }
                 else if (_simulation.Phase == TollCrabPhase.ClawStrike)
                 {
-                    if (tavi.Simulation.ApplyDamage(1, tuning) && cam != null)
+                    if (tavi.Simulation.ApplyDamage(1, tuning, "BOSS") && cam != null)
                     {
                         cam.AddShake(0.30f);
                     }
@@ -143,6 +156,11 @@ namespace WormWake
             {
                 _sr.sprite = artLibrary.bossTollCrabIdle[toggle % artLibrary.bossTollCrabIdle.Length];
             }
+        }
+
+        private void HandleTowerCracked(int hits, int max)
+        {
+            AudioManager.Instance?.PlaySfx("boss_tollcrab_crack");
         }
 
         private void HandleDefeated()

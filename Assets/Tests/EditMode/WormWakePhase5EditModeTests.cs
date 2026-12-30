@@ -125,5 +125,25 @@ namespace WormWake.Tests
                 Assert.IsFalse(string.IsNullOrEmpty(r.oneLineJoke));
             }
         }
+
+        [Test]
+        public void ParallaxTileCenters_AlwaysCoverViewportWithZeroGaps()
+        {
+            const float tileW = 216f;
+            const float half = tileW * 0.5f;
+            float[] factors = { 0.08f, 0.20f, 0.60f };
+
+            foreach (float factor in factors)
+            {
+                for (int i = 0; i <= 100; i++)
+                {
+                    float camX = i * 100f;
+                    ParallaxBackdropController.ComputeTileCenters(camX, factor, tileW, out float x0, out float x1);
+                    Assert.AreEqual(tileW, x1 - x0, 0.001f, $"Tiles must abut seamlessly at camX={camX}, factor={factor}");
+                    Assert.LessOrEqual(x0 - half, camX - half + 0.001f, $"Left viewport edge uncovered at camX={camX}, factor={factor}");
+                    Assert.GreaterOrEqual(x1 + half, camX + half - 0.001f, $"Right viewport edge uncovered at camX={camX}, factor={factor}");
+                }
+            }
+        }
     }
 }

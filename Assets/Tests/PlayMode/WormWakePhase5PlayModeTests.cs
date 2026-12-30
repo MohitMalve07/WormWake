@@ -189,5 +189,87 @@ namespace WormWake.Tests
             var pauseRt = router.Hud.PauseButton.GetComponent<RectTransform>();
             Assert.Greater(pauseRt.anchorMin.y, 0.25f, "HUD controls must stay above the bottom quarter.");
         }
+
+        [UnityTest]
+        public IEnumerator AuditRegressions_PauseButtonPoolCapScarfWorldSpaceMabelTimersBossDefeatDamageAndModals()
+        {
+            yield return LoadScene();
+
+            var gm = GameStateManager.Instance;
+            var router = Object.FindAnyObjectByType<ScreenRouter>();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var mabel = Object.FindAnyObjectByType<MabelController>();
+            var pool = PoolManager.Instance;
+            var art = tavi.ArtLibrary;
+
+            // 1. Runtime Pause button must work without manual BindPause.
+            router.RequestStartRun();
+            yield return null;
+            Assert.AreEqual(GameState.Playing, gm.CurrentState);
+            router.Hud.PauseButton.onClick.Invoke();
+            yield return null;
+            Assert.AreEqual(GameState.Paused, gm.CurrentState);
+            Assert.AreEqual(0f, Time.timeScale, 0.001f);
+
+            // 2. Opening Settings from Pause hides PausePanel; closing restores PausePanel.
+            router.OpenModal(UiModalKind.Settings);
+            yield return null;
+            Assert.IsFalse(router.Pause.gameObject.activeSelf);
+            Assert.IsTrue(router.Settings.gameObject.activeSelf);
+            router.CloseModal();
+            yield return null;
+            Assert.IsFalse(router.Settings.gameObject.activeSelf);
+            Assert.IsTrue(router.Pause.gameObject.activeSelf);
+            router.RequestResume();
+            yield return null;
+
+            // 3. Repeated PoolManager.RegisterPrefab must NOT spawn duplicate inactive instances.
+            var dummy = new GameObject("AuditDummy");
+            dummy.SetActive(false);
+            for (int i = 0; i < 5; i++) pool.RegisterPrefab("audit_cap_key", dummy, 4);
+            Assert.AreEqual(4, pool.TotalCount("audit_cap_key"));
+            Object.Destroy(dummy);
+
+            // 4. FlowScarf mesh vertices must align with Tavi in world space (not 2x off-screen).
+            tavi.Simulation.PlaceForTest(200f, 30f, 100f, 0f, TaviRideMode.GroundedDune, 1);
+            tavi.SyncVisual();
+            run.ScarfRenderer.ResetScarf(tavi.WorldX - 4f, tavi.WorldY + 14f, FlowStage.Breeze);
+            var mesh = run.ScarfRenderer.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsNotNull(mesh);
+            Vector3 firstFillVertWorld = run.ScarfRenderer.transform.TransformPoint(mesh.vertices[20 * 4]);
+            Assert.LessOrEqual(Mathf.Abs(firstFillVertWorld.x - tavi.transform.position.x), 2f);
+
+            // 5. Mabel visual timers tick during GrayBoxRunController.StepFixed (biting frame clears).
+            mabel.TriggerBiteAnim(0.3f);
+            mabel.SyncVisual(Object.FindAnyObjectByType<DuneTerrainSystem>().Heightfield);
+            Sprite biteFrame = mabel.GetComponentInChildren<SpriteRenderer>().sprite;
+            Assert.IsNotNull(art);
+            for (int i = 0; i < 35; i++) run.StepFixed(1f / 60f);
+            Assert.AreNotSame(art.mabelHeadFrames[6], mabel.transform.Find("Mabel_Head").GetComponent<SpriteRenderer>().sprite);
+            Assert.AreNotSame(art.mabelHeadFrames[7], mabel.transform.Find("Mabel_Head").GetComponent<SpriteRenderer>().sprite);
+            Assert.IsNotNull(biteFrame);
+
+            // 6. Mabel bite fires hit FX / haptic ONCE and sets LastDamageSource == "BITE".
+            MobileHaptics.Enabled = true;
+            MobileHaptics.ResetMetricsForTest();
+            tavi.Simulation.PlaceForTest(400f, 40f, 100f, 0f, TaviRideMode.GroundedDune, 1);
+            Assert.IsTrue(tavi.Simulation.ApplyMabelBite(gm.Tuning));
+            Assert.AreEqual("BITE", tavi.Simulation.LastDamageSource);
+            Assert.AreEqual(1, MobileHaptics.TriggerCount, "Mabel bite must fire haptic exactly once.");
+
+            // 7. Toll Crab defeat animation finishes and transitions to Inactive + hides SpriteRenderer.
+            var terrain = Object.FindAnyObjectByType<DuneTerrainSystem>();
+            run.TollCrab.StartEncounter(tavi.WorldX, terrain.Heightfield);
+            for (int hit = 0; hit < 4; hit++)
+            {
+                run.TollCrab.Simulation.ForceOpenClawForTest();
+                run.TollCrab.Simulation.TryRegisterClawSlam();
+            }
+            Assert.AreEqual(TollCrabPhase.Defeated, run.TollCrab.Simulation.Phase);
+            for (int i = 0; i < 100; i++) run.StepFixed(1f / 60f);
+            Assert.AreEqual(TollCrabPhase.Inactive, run.TollCrab.Simulation.Phase);
+            Assert.IsFalse(run.TollCrab.GetComponent<SpriteRenderer>().enabled);
+        }
     }
 }

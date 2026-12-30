@@ -120,16 +120,21 @@ namespace WormWake
             PlaceParallaxPair(dustTiles, camXM, DustScrollFactor, camYM - 18f, 8f);
         }
 
+        public static void ComputeTileCenters(float camXM, float factor, float tileWidthM, out float x0, out float x1)
+        {
+            float offset = Mathf.Repeat(camXM * factor, tileWidthM);
+            x0 = camXM - offset;
+            x1 = x0 + tileWidthM;
+        }
+
         private static void PlaceParallaxPair(SpriteRenderer[] pair, float camXM, float factor, float worldYM, float z)
         {
             if (pair == null || pair.Length < 2 || pair[0] == null || pair[1] == null) return;
-            float offset = Mathf.Repeat(camXM * factor, TileWidthM);
-            float baseXM = camXM - TileWidthM * 0.5f - offset;
-            if (baseXM < camXM - TileWidthM) baseXM += TileWidthM;
+            ComputeTileCenters(camXM, factor, TileWidthM, out float x0, out float x1);
 
             float snapY = WorldScale.SnapMetersToPixel(worldYM);
-            pair[0].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(baseXM - TileWidthM), snapY, z);
-            pair[1].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(baseXM), snapY, z);
+            pair[0].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x0), snapY, z);
+            pair[1].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x1), snapY, z);
         }
     }
 }

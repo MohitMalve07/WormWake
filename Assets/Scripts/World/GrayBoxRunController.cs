@@ -207,6 +207,7 @@ namespace WormWake
             {
                 tavi.Simulation.OnLandingResolved += HandleLandingResolved;
                 tavi.Simulation.OnSlam += HandleSlam;
+                tavi.Simulation.OnGustTriggered += HandleGustTriggered;
                 tavi.Simulation.OnWormRideStarted += HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited += HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared += HandleExpressDuneCleared;
@@ -240,6 +241,7 @@ namespace WormWake
             {
                 tavi.Simulation.OnLandingResolved -= HandleLandingResolved;
                 tavi.Simulation.OnSlam -= HandleSlam;
+                tavi.Simulation.OnGustTriggered -= HandleGustTriggered;
                 tavi.Simulation.OnWormRideStarted -= HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited -= HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared -= HandleExpressDuneCleared;
@@ -341,6 +343,11 @@ namespace WormWake
 
             _runInitialized = true;
             stateManager.SetState(GameState.Playing);
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.SetMusicMode(AudioMusicMode.Gameplay);
+                AudioManager.Instance.SetAdaptiveState(WakeZone.Safe, FlowStage.Still, false);
+            }
             GameEvents.RaiseRunStarted(seed.HasValue);
             UpdateHudText();
         }
@@ -419,21 +426,19 @@ namespace WormWake
                     tavi.Simulation.ApplyFreeSneeze(tuning);
                     mabel.TriggerSneezeAnim();
                     mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
+                    AudioManager.Instance?.PlaySfx("mabel_sneeze");
                     ShowCallout("SNEEZED FREE!", 1.4f);
                 }
                 else if (tavi.Simulation.ApplyMabelBite(tuning))
                 {
-                    _deathCause = "BITE";
                     mabel.TriggerBiteAnim();
-                    _rewards.HandleHit(tuning);
                     mabel.Simulation.NotifyBiteCompleted(tavi.WorldX, tuning, _kiteMods);
                     if (vfxManager != null) vfxManager.PlayBite(tavi.WorldX, tavi.WorldY + 12f);
-                    if (cameraController != null) cameraController.AddShake(0.35f);
-                    MobileHaptics.Bite();
-                    TriggerHitFlashBorder();
+                    AudioManager.Instance?.PlaySfx("mabel_bite");
                     ShowCallout("CHOMP!", 1.1f);
                 }
             }
+            mabel.TickVisualTimers(dt);
             mabel.SyncVisual(terrain.Heightfield);
 
             // Pip ears mood + auto-combat.
@@ -527,22 +532,24 @@ namespace WormWake
             if (kiteOffers != null && kiteOffers.CheckSelection(tavi, out KiteType pickedKite))
             {
                 SelectKite(pickedKite);
+                AudioManager.Instance?.PlaySfx("pickup_kite");
                 if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
             }
 
-            // Boss 1: The Toll Crab.
-            if (tollCrab != null && tollCrab.Simulation.IsActive)
+            // Boss 1: The Toll Crab (keep stepping through Defeated so its defeat animation finishes cleanly).
+            if (tollCrab != null && tollCrab.Simulation.Phase != TollCrabPhase.Inactive)
             {
                 tollCrab.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
+                bool showBar = tollCrab.Simulation.IsActive;
                 if (hudPresenter != null)
                 {
-                    hudPresenter.UpdateBossBar(true, tollCrab.Simulation.HealthNormalized, "THE TOLL CRAB");
+                    hudPresenter.UpdateBossBar(showBar, tollCrab.Simulation.HealthNormalized, showBar ? "THE TOLL CRAB" : string.Empty);
                 }
                 else
                 {
-                    if (bossBarRoot != null) bossBarRoot.SetActive(true);
-                    if (bossBarFill != null) bossBarFill.fillAmount = tollCrab.Simulation.HealthNormalized;
-                    if (bossNameText != null) bossNameText.text = "THE TOLL CRAB";
+                    if (bossBarRoot != null) bossBarRoot.SetActive(showBar);
+                    if (showBar && bossBarFill != null) bossBarFill.fillAmount = tollCrab.Simulation.HealthNormalized;
+                    if (showBar && bossNameText != null) bossNameText.text = "THE TOLL CRAB";
                 }
             }
             else if (hudPresenter != null)
@@ -560,8 +567,14 @@ namespace WormWake
                 if (collectedBaseDew > 0)
                 {
                     _rewards.AwardPickupDew(collectedBaseDew, _kiteMods);
+                    AudioManager.Instance?.PlaySfx("pickup_dew");
                     if (vfxManager != null) vfxManager.PlayDew(tavi.WorldX, tavi.WorldY + 12f);
                 }
+            }
+
+            if (AudioManager.Instance != null)
+            {
+                AudioManager.Instance.SetAdaptiveState(currentZone, _rewards.Stage, tavi.Mode == TaviRideMode.WormRide);
             }
 
             if (scarfRenderer != null)
@@ -585,6 +598,7 @@ namespace WormWake
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.TollCrab && tollCrab != null)
                 {
                     tollCrab.StartEncounter(tavi.WorldX, terrain.Heightfield);
+                    AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
                     ShowCallout("THE TOLL CRAB!", 2.0f);
                 }
                 else
@@ -621,6 +635,7 @@ namespace WormWake
                 }
                 UpdateHudText();
                 OnRunSummaryReady?.Invoke(summary);
+                AudioManager.Instance?.PlaySfx("ui_results");
                 stateManager.SetState(GameState.Results);
                 GameEvents.RaiseRunEnded(distM, _rewards.RunDew, _rewards.SavedRunRelics.Count);
                 return;
@@ -663,6 +678,7 @@ namespace WormWake
             }
 
             bool healed = _rewards.TryOasisHeal(tavi.Simulation, tuning);
+            AudioManager.Instance?.PlaySfx("world_oasis");
             ShowCallout(healed ? "OASIS! +1 CANTEEN" : "OASIS", 1.5f);
         }
 
@@ -688,16 +704,20 @@ namespace WormWake
                     if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
                     if (cameraController != null) cameraController.PulseCleanStretch();
                     MobileHaptics.CleanLanding();
+                    AudioManager.Instance?.PlayCleanLanding(_rewards.CleanMoves);
                     if (floatingText != null) floatingText.Spawn("CLEAN!", new Vector2(-40f, 30f), MiragePalette.DewCyan, 16f, 0.55f, 30f);
                     break;
                 case LandingOutcome.Plain:
                     _rewards.HandlePlainLanding();
+                    AudioManager.Instance?.PlaySfx("surf_plain");
                     break;
                 case LandingOutcome.FacePlant:
                     _rewards.HandleFacePlant(tuning, _kiteMods);
                     if (vfxManager != null) vfxManager.PlayFacePlant(tavi.WorldX, tavi.WorldY);
                     if (cameraController != null) cameraController.AddShake(0.15f);
                     MobileHaptics.FacePlant();
+                    AudioManager.Instance?.PlaySfx("surf_faceplant");
+                    AudioManager.Instance?.TriggerFacePlantDuck(0.3f);
                     ShowCallout("FACE PLANT!", 0.9f);
                     break;
             }
@@ -711,6 +731,7 @@ namespace WormWake
             if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 6f);
             if (cameraController != null) cameraController.AddShake(tuning != null ? tuning.slamShakeStrength : 0.24f);
             MobileHaptics.Slam();
+            AudioManager.Instance?.PlaySlam(chainIndex);
             if (floatingText != null)
                 floatingText.Spawn(chainIndex > 1 ? $"SLAM X{chainIndex}!" : "SLAM!", new Vector2(0f, 52f), MiragePalette.DewGlint, 18f, 0.65f, 36f);
             _hitstopTimer = tuning != null ? tuning.slamHitstopSeconds : 0.05f;
@@ -731,12 +752,18 @@ namespace WormWake
             }
         }
 
+        private void HandleGustTriggered()
+        {
+            AudioManager.Instance?.PlaySfx("surf_gust");
+        }
+
         private void HandleWormRideStarted()
         {
             _rewards.BeginWormRide();
             mabel.SetVisibleRelicCount(0);
             if (vfxManager != null) vfxManager.PlayWormRide(tavi.WorldX, tavi.WorldY + 12f);
             MobileHaptics.WormRide();
+            AudioManager.Instance?.PlaySfx("mabel_wormride_start");
             ShowCallout("WORM RIDE!", 1.2f);
         }
 
@@ -748,7 +775,11 @@ namespace WormWake
                 int saved = _rewards.CompleteWormRideSafe(mabel.Simulation.RideTimeRemaining, tuning, _kiteMods);
                 _firstRunDirector.NotifyFirstWormRideCompleted();
                 tavi.TriggerCheer();
-                if (saved > 0) MobileHaptics.RelicSaved();
+                if (saved > 0)
+                {
+                    MobileHaptics.RelicSaved();
+                    AudioManager.Instance?.PlaySfx("pickup_relic", 0.92f + ((saved % 5) * 0.05f));
+                }
                 ShowCallout(saved > 0 ? $"SAVED {saved} RELIC{(saved == 1 ? "" : "S")}!" : "NICE JUMP!", 1.3f);
             }
             else
@@ -766,11 +797,14 @@ namespace WormWake
         {
             if (current < max && tavi != null && tavi.Simulation.InvulnerabilityTimer > 0f)
             {
-                _deathCause = "PRICKLER";
+                _deathCause = string.IsNullOrEmpty(tavi.Simulation.LastDamageSource)
+                    ? "PRICKLER"
+                    : tavi.Simulation.LastDamageSource;
                 _rewards.HandleHit(stateManager?.Tuning);
                 TriggerHitFlashBorder();
-                if (cameraController != null) cameraController.AddShake(0.28f);
+                if (cameraController != null) cameraController.AddShake(_deathCause == "BITE" ? 0.35f : 0.28f);
                 MobileHaptics.Bite();
+                if (_deathCause != "BITE") AudioManager.Instance?.PlaySfx("combat_prickler_hit");
             }
         }
 
@@ -780,18 +814,21 @@ namespace WormWake
         {
             _rewards.AwardPickupDew(2, _kiteMods);
             if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 10f);
+            AudioManager.Instance?.PlaySfx("combat_scarf_slice");
             ShowCallout("SLICE!", 0.7f);
         }
 
         private void HandleSnatcherStoleDew(int amount)
         {
             int stolen = _rewards.StealDew(amount);
+            AudioManager.Instance?.PlaySfx("combat_snatcher_steal");
             ShowCallout(stolen > 0 ? $"STOLEN -{stolen} DEW!" : "YOINK!", 1.0f);
         }
 
         private void HandleSnatcherSlammed(int rewardDew)
         {
             _rewards.AwardPickupDew(rewardDew, _kiteMods);
+            AudioManager.Instance?.PlaySfx("combat_snatcher_slam");
             ShowCallout($"+{rewardDew} DEW!", 1.1f);
         }
 
@@ -807,6 +844,8 @@ namespace WormWake
             tavi.TriggerCheer(1.4f);
             TriggerOasis(tavi.WorldX + 120f, stateManager?.Tuning);
             _scheduler.End(Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)));
+            AudioManager.Instance?.PlaySfx("boss_tollcrab_defeat");
+            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
             if (toastService != null) toastService.Enqueue("TOWER CRACKED!", "+1 CANTEEN", MiragePalette.SunCream, 2.0f);
             ShowCallout("TOWER CRACKED! +1 CANTEEN", 2.4f);
         }
@@ -826,6 +865,7 @@ namespace WormWake
         private void HandleTrickAwarded(TrickType trick, int dew)
         {
             if (trick == TrickType.AirMail) tavi.TriggerCheer();
+            AudioManager.Instance?.PlaySfx("world_trick");
             string title = $"{trick.ToString().ToUpperInvariant()}! +{dew}";
             if (toastService != null) toastService.Enqueue(title, string.Empty, MiragePalette.DewGlint, 1.15f);
             ShowCallout(title, 1.2f);
@@ -835,6 +875,7 @@ namespace WormWake
         private void HandleGoldenHourChanged(bool active)
         {
             if (goldenHourFlare != null) goldenHourFlare.enabled = active;
+            if (active) AudioManager.Instance?.PlaySfx("world_golden_hour");
             if (active && entitySpawner != null)
             {
                 entitySpawner.ConvertAheadPricklersToScuttles(tavi.WorldX, 220f);

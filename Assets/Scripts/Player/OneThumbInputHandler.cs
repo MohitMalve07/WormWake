@@ -107,6 +107,8 @@ namespace WormWake
         }
 
         private readonly System.Collections.Generic.List<RaycastResult> _uiHits = new System.Collections.Generic.List<RaycastResult>(8);
+        private PointerEventData _cachedPointerData;
+        private EventSystem _cachedEventSystem;
 
         private void SampleLiveInput()
         {
@@ -205,9 +207,14 @@ namespace WormWake
         {
             var es = EventSystem.current;
             if (es == null) return false;
-            var ped = new PointerEventData(es) { position = screenPos };
+            if (_cachedPointerData == null || _cachedEventSystem != es)
+            {
+                _cachedEventSystem = es;
+                _cachedPointerData = new PointerEventData(es);
+            }
+            _cachedPointerData.position = screenPos;
             _uiHits.Clear();
-            es.RaycastAll(ped, _uiHits);
+            es.RaycastAll(_cachedPointerData, _uiHits);
             for (int i = 0; i < _uiHits.Count; i++)
             {
                 var go = _uiHits[i].gameObject;

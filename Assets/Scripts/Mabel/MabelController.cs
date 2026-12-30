@@ -166,6 +166,13 @@ namespace WormWake
             SyncVisual(null);
         }
 
+        public void TickVisualTimers(float dt)
+        {
+            _headAnimClock += dt;
+            if (_biteAnimTimer > 0f) _biteAnimTimer = Mathf.Max(0f, _biteAnimTimer - dt);
+            if (_sneezeAnimTimer > 0f) _sneezeAnimTimer = Mathf.Max(0f, _sneezeAnimTimer - dt);
+        }
+
         public void StepSimulation(
             float dt,
             TaviController tavi,
@@ -175,9 +182,7 @@ namespace WormWake
             RunKiteModifiers kiteMods)
         {
             if (tavi == null) return;
-            _headAnimClock += dt;
-            if (_biteAnimTimer > 0f) _biteAnimTimer = Mathf.Max(0f, _biteAnimTimer - dt);
-            if (_sneezeAnimTimer > 0f) _sneezeAnimTimer = Mathf.Max(0f, _sneezeAnimTimer - dt);
+            TickVisualTimers(dt);
 
             _simulation.Step(dt, tavi.WorldX, tavi.Speed, terrain, tuning, progMods, kiteMods);
 

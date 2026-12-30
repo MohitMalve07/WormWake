@@ -67,6 +67,8 @@ namespace WormWake
         public void OnDespawned()
         {
             IsErupting = false;
+            var anim = GetComponent<PixelSpriteAnimator>();
+            if (anim != null) anim.Stop();
         }
     }
 }

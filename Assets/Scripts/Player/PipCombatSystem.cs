@@ -132,6 +132,7 @@ namespace WormWake
             }
 
             tavi.TriggerPipShoot();
+            AudioManager.Instance?.PlaySfx("combat_pip_shot");
             _fireCooldown = PipCombatMath.GetFireInterval(tavi.Mode == TaviRideMode.Airborne, kiteMods);
         }
 

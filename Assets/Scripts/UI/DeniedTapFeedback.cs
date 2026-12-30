@@ -59,6 +59,7 @@ namespace WormWake
         {
             TriggerCount++;
             MobileHaptics.UiDenied();
+            AudioManager.Instance?.PlaySfx("ui_denied");
             if (!isActiveAndEnabled || _rect == null) return;
 
             if (!_shaking)

@@ -257,7 +257,7 @@ namespace WormWake
                 {
                     entity.HitTavi = true;
                     entity.ThreaderChecked = true;
-                    if (tavi.Simulation.ApplyDamage(1, tuning) && tavi.IsAlive)
+                    if (tavi.Simulation.ApplyDamage(1, tuning, "PRICKLER") && tavi.IsAlive)
                     {
                         tavi.Simulation.PlaceForTest(
                             tavi.WorldX,
