@@ -39,7 +39,9 @@ namespace WormWake
         [SerializeField] private RewardedAdManager adManager;
 
         private RunSummaryData _currentSummary;
+        private const float CardDropPx = 40f;
         private Coroutine _animRoutine;
+        private Vector2? _cardHome;
 
         public Button RideAgainButton => rideAgainButton;
         public Button DoubleDewButton => doubleDewButton;
@@ -141,7 +143,7 @@ namespace WormWake
                 StopCoroutine(_animRoutine);
                 _animRoutine = null;
             }
-            if (cardTransform != null) cardTransform.localScale = Vector3.one;
+            if (cardTransform != null && _cardHome.HasValue) cardTransform.anchoredPosition = _cardHome.Value;
         }
 
         public void Show(in RunSummaryData summary)
@@ -357,17 +359,18 @@ namespace WormWake
             ApplyStatsAtProgress(0f);
             if (cardTransform != null)
             {
-                cardTransform.localScale = new Vector3(0.84f, 0.84f, 1f);
+                // Drops in by whole pixels: scaling the card would break the pixel grid.
+                Vector2 home = _cardHome ??= cardTransform.anchoredPosition;
+                cardTransform.anchoredPosition = home + new Vector2(0f, CardDropPx);
                 yield return JuiceEase.Tween(
                     0.32f,
                     k =>
                     {
-                        float s = Mathf.LerpUnclamped(0.84f, 1f, k);
-                        cardTransform.localScale = new Vector3(s, s, 1f);
+                        cardTransform.anchoredPosition = home + new Vector2(0f, PixelText.Snap(CardDropPx * (1f - k)));
                     },
                     JuiceEase.OutBack,
                     unscaled: true);
-                cardTransform.localScale = Vector3.one;
+                cardTransform.anchoredPosition = home;
             }
 
             yield return JuiceEase.Tween(0.50f, ApplyStatsAtProgress, JuiceEase.OutCubic, unscaled: true);

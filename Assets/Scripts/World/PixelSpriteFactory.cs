@@ -700,6 +700,7 @@ namespace WormWake
             tex.SetPixels32(grid);
             tex.Apply(false, false);
 
+            pivot = new Vector2(Mathf.Floor(pivot.x * w) / w, Mathf.Floor(pivot.y * h) / h); // whole pixels only
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, WorldScale.PixelsPerUnit, 0, SpriteMeshType.FullRect);
             sprite.name = name;
             return sprite;

@@ -48,6 +48,8 @@ namespace WormWake
         private void EnsurePool()
         {
             if (container == null || _pool.Count >= poolSize) return;
+            // The scene already holds a set with the pixel font on it.
+            if (_pool.Count == 0) container.GetComponentsInChildren(true, _pool);
             for (int i = _pool.Count; i < poolSize; i++)
             {
                 var go = new GameObject($"FloatText_{i}");

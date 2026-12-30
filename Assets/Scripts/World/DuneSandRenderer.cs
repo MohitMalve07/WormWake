@@ -4,16 +4,21 @@ namespace WormWake
 {
     /// <summary>
     /// Code-draws the dune surface directly from DuneTerrainSystem's height line using
-    /// the active RegionConfig's 5 flat Mirage 32 sand layers. Zero heap allocations per frame.
+    /// the active RegionConfig's 5 flat Mirage 32 sand layers. Every column is 1 art pixel wide with a flat top,
+    /// so the sand sits on the same grid as the sprites. Zero heap allocations per frame.
     /// </summary>
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class DuneSandRenderer : MonoBehaviour
     {
         private const int Columns = 240;
-        private const int Bands = 5;
         private const int VertsPerQuad = 4;
         private const int TrisPerQuad = 6;
         private const float RightFacingSlopeThreshold = -0.18f;
+        private const int DetailDepth = 72;
+        private const int MaxRunsPerColumn = 20;
+        // The light comes from the upper left, so the shaded face leans back under the crest.
+        private const float ShadeLean = 0.75f;
+        private const int ShadeHistory = 64;
 
         [SerializeField] private DuneTerrainSystem terrain;
         [SerializeField] private RegionConfig regionConfig;
@@ -25,10 +30,12 @@ namespace WormWake
         private MeshFilter _meshFilter;
         private MeshRenderer _meshRenderer;
         private Vector3[] _vertices;
-        private Color32[] _colors;
-        private Vector2[] _uvs;
+        private Color[] _colors;
         private int[] _triangles;
-        private readonly Color32[] _bandColors = new Color32[Bands + 1];
+        private readonly Color[] _bandColors = new Color[6];
+        private readonly bool[] _faceShaded = new bool[Columns + ShadeHistory];
+        private readonly int[] _tops = new int[Columns + 2];
+        private int _quadCount;
 
         private void Awake()
         {
@@ -63,7 +70,7 @@ namespace WormWake
         public void SetDiscreteTransitionBands(Color32[] bands)
         {
             if (bands == null || bands.Length < 6) return;
-            for (int i = 0; i < 6; i++) _bandColors[i] = bands[i];
+            for (int i = 0; i < 6; i++) _bandColors[i] = ((Color)bands[i]).linear;
         }
 
         private void EnsureInitialized()
@@ -73,10 +80,9 @@ namespace WormWake
 
             if (_mesh == null)
             {
-                int quadCount = Columns * Bands;
+                int quadCount = Columns * MaxRunsPerColumn;
                 _vertices = new Vector3[quadCount * VertsPerQuad];
-                _colors = new Color32[quadCount * VertsPerQuad];
-                _uvs = new Vector2[quadCount * VertsPerQuad];
+                _colors = new Color[quadCount * VertsPerQuad];
                 _triangles = new int[quadCount * TrisPerQuad];
 
                 for (int q = 0; q < quadCount; q++)
@@ -93,10 +99,6 @@ namespace WormWake
 
                 _mesh = new Mesh { name = "WormWake_DuneSandMesh" };
                 _mesh.MarkDynamic();
-                _mesh.vertices = _vertices;
-                _mesh.colors32 = _colors;
-                _mesh.uv = _uvs;
-                _mesh.triangles = _triangles;
                 _meshFilter.sharedMesh = _mesh;
             }
 
@@ -117,26 +119,14 @@ namespace WormWake
 
         private void RefreshPalette()
         {
-            if (regionConfig != null && regionConfig.sandLayers != null && regionConfig.sandLayers.Length >= 5)
-            {
-                for (int i = 0; i < 5; i++)
-                {
-                    _bandColors[i] = MiragePalette.GetColor32(regionConfig.sandLayers[i]);
-                }
-                _bandColors[5] = regionConfig.regionId == RegionId.GoldsandSea
-                    ? MiragePalette.GetColor32(MirageColor.S0)
-                    : _bandColors[4];
-            }
-            else
-            {
-                _bandColors[0] = MiragePalette.GetColor32(MirageColor.S5);
-                _bandColors[1] = MiragePalette.GetColor32(MirageColor.S4);
-                _bandColors[2] = MiragePalette.GetColor32(MirageColor.S3);
-                _bandColors[3] = MiragePalette.GetColor32(MirageColor.S2);
-                _bandColors[4] = MiragePalette.GetColor32(MirageColor.S1);
-                _bandColors[5] = MiragePalette.GetColor32(MirageColor.S0);
-            }
+            bool hasRegion = regionConfig != null && regionConfig.sandLayers != null && regionConfig.sandLayers.Length >= 5;
+            for (int i = 0; i < 5; i++)
+                _bandColors[i] = Band(hasRegion ? regionConfig.sandLayers[i] : (MirageColor)((int)MirageColor.S5 - i));
+            _bandColors[5] = !hasRegion || regionConfig.regionId == RegionId.GoldsandSea ? Band(MirageColor.S0) : _bandColors[4];
         }
+
+        // Unity does not convert mesh vertex colors, so in linear color space the sand came out washed out.
+        private static Color Band(MirageColor color) => ((Color)MiragePalette.GetColor32(color)).linear;
 
         private void LateUpdate()
         {
@@ -160,76 +150,71 @@ namespace WormWake
             float camBottomM = camCenterYM - (WorldScale.RefHeightMeters * 0.5f) - 180f;
             float startXM = Mathf.Floor(camLeftM) - 12f;
 
-            int quadIndex = 0;
+            int firstColumn = (int)startXM;
+            for (int i = 0; i < _faceShaded.Length; i++)
+                _faceShaded[i] = heightfield.GetSlope(firstColumn - ShadeHistory + i + 0.5f) < RightFacingSlopeThreshold;
+            for (int i = 0; i < _tops.Length; i++)
+                _tops[i] = Mathf.RoundToInt(heightfield.GetHeight(firstColumn + i - 0.5f));
+
+            _quadCount = 0;
             for (int i = 0; i < Columns; i++)
             {
-                float x0 = startXM + i;
-                float x1 = x0 + 1f;
-                float xSample = x0 + 0.5f;
+                int column = firstColumn + i;
+                int top = _tops[i + 1];
+                // Reach down to the lower neighbour, so the bright edge never breaks on steep sand.
+                int edge = 2 + Mathf.Max(0, top - Mathf.Min(_tops[i], _tops[i + 2]) - 1);
+                int waveA = Mathf.RoundToInt(Mathf.Sin(column * 0.045f) * 3f);
+                int waveB = Mathf.RoundToInt(Mathf.Sin(column * 0.028f + 1.7f) * 4f);
 
-                float top0 = Mathf.Round(heightfield.GetHeight(x0));
-                float top1 = Mathf.Round(heightfield.GetHeight(x1));
-                float slope = heightfield.GetSlope(xSample);
-                bool shadeShift = slope < RightFacingSlopeThreshold;
-
-                float w1_0 = Mathf.Round(Mathf.Sin(x0 * 0.045f) * 3f);
-                float w1_1 = Mathf.Round(Mathf.Sin(x1 * 0.045f) * 3f);
-                float w2_0 = Mathf.Round(Mathf.Sin(x0 * 0.028f + 1.7f) * 4f);
-                float w2_1 = Mathf.Round(Mathf.Sin(x1 * 0.028f + 1.7f) * 4f);
-
-                float u0 = x0 * WorldScale.UnitsPerMeter;
-                float u1 = x1 * WorldScale.UnitsPerMeter;
-
-                // Band 0: Sacred unbroken bright dune edge (2 px).
-                WriteQuad(quadIndex++, u0, u1, top0 - 2f, top0, top1 - 2f, top1, _bandColors[0]);
-
-                // Band 1: Sub-edge highlight (4 px), darkened 1 step on right-facing slopes.
-                Color32 c1 = shadeShift ? _bandColors[2] : _bandColors[1];
-                WriteQuad(quadIndex++, u0, u1, top0 - 6f, top0 - 2f, top1 - 6f, top1 - 2f, c1);
-
-                // Band 2: Wavy mid sand.
-                Color32 c2 = shadeShift ? _bandColors[3] : _bandColors[2];
-                WriteQuad(quadIndex++, u0, u1, top0 - 26f + w1_0, top0 - 6f, top1 - 26f + w1_1, top1 - 6f, c2);
-
-                // Band 3: Wavy shaded sand.
-                Color32 c3 = shadeShift ? _bandColors[4] : _bandColors[3];
-                WriteQuad(quadIndex++, u0, u1, top0 - 58f + w2_0, top0 - 26f + w1_0, top1 - 58f + w2_1, top1 - 26f + w1_1, c3);
-
-                // Band 4: Deep sand extending below the bottom of the portrait frame.
-                Color32 c4 = shadeShift ? _bandColors[5] : _bandColors[4];
-                WriteQuad(quadIndex++, u0, u1, camBottomM, top0 - 58f + w2_0, camBottomM, top1 - 58f + w2_1, c4);
+                WriteRun(column, top, top - edge, _bandColors[0]);
+                int runStart = edge, runColor = ColorIndexAt(i, column, edge, edge, waveA, waveB);
+                for (int depth = edge + 1; depth < DetailDepth; depth++)
+                {
+                    int color = ColorIndexAt(i, column, depth, edge, waveA, waveB);
+                    if (color == runColor) continue;
+                    WriteRun(column, top - runStart, top - depth, _bandColors[runColor]);
+                    runStart = depth;
+                    runColor = color;
+                }
+                WriteRun(column, top - runStart, camBottomM, _bandColors[runColor]);
             }
 
-            _mesh.SetVertices(_vertices);
-            _mesh.SetColors(_colors);
-            _mesh.RecalculateBounds();
+            // Last frame's triangles may point past this frame's shorter vertex list.
+            _mesh.Clear();
+            _mesh.SetVertices(_vertices, 0, _quadCount * VertsPerQuad);
+            _mesh.SetColors(_colors, 0, _quadCount * VertsPerQuad);
+            _mesh.SetIndices(_triangles, 0, _quadCount * TrisPerQuad, MeshTopology.Triangles, 0, true);
         }
 
-        private void WriteQuad(
-            int quadIndex,
-            float u0,
-            float u1,
-            float y0BottomM,
-            float y0TopM,
-            float y1BottomM,
-            float y1TopM,
-            Color32 color)
+        private int ColorIndexAt(int index, int column, int depth, int edge, int waveA, int waveB)
         {
-            float b0 = Mathf.Min(y0BottomM, y0TopM) * WorldScale.UnitsPerMeter;
-            float t0 = y0TopM * WorldScale.UnitsPerMeter;
-            float b1 = Mathf.Min(y1BottomM, y1TopM) * WorldScale.UnitsPerMeter;
-            float t1 = y1TopM * WorldScale.UnitsPerMeter;
+            int band = depth < edge + 4 ? 1 : depth < 26 - waveA ? 2 : depth < 58 - waveB ? 3 : 4;
+            if (band == 4) return 4;
 
-            int v = quadIndex * VertsPerQuad;
-            _vertices[v + 0] = new Vector3(u0, b0, 0f);
-            _vertices[v + 1] = new Vector3(u1, b1, 0f);
-            _vertices[v + 2] = new Vector3(u0, t0, 0f);
-            _vertices[v + 3] = new Vector3(u1, t1, 0f);
+            bool shaded = _faceShaded[index + ShadeHistory - Mathf.Min(ShadeHistory, (int)(depth * ShadeLean))];
+            if (shaded) return band + 1;
+            // Wind ripples: short dashes that run along the lit face.
+            if (band == 1) return band;
+            int row = depth / 7;
+            if (depth % 7 != 3) return band;
+            int cell = Mathf.FloorToInt((column + row * 11) / 26f);
+            int along = column + row * 11 - cell * 26;
+            int hash = (cell * 73856093) ^ (row * 19349663);
+            return (hash & 3) != 0 && along >= 4 && along < 9 + ((hash >> 3) & 7) ? band + 1 : band;
+        }
 
-            _colors[v + 0] = color;
-            _colors[v + 1] = color;
-            _colors[v + 2] = color;
-            _colors[v + 3] = color;
+        private void WriteRun(int column, float topM, float bottomM, Color color)
+        {
+            if ((_quadCount + 1) * VertsPerQuad > _vertices.Length) return;
+            float x0 = column * WorldScale.UnitsPerMeter, x1 = (column + 1) * WorldScale.UnitsPerMeter;
+            float y0 = Mathf.Min(bottomM, topM) * WorldScale.UnitsPerMeter, y1 = topM * WorldScale.UnitsPerMeter;
+
+            int v = _quadCount++ * VertsPerQuad;
+            _vertices[v + 0] = new Vector3(x0, y0, 0f);
+            _vertices[v + 1] = new Vector3(x1, y0, 0f);
+            _vertices[v + 2] = new Vector3(x0, y1, 0f);
+            _vertices[v + 3] = new Vector3(x1, y1, 0f);
+            _colors[v + 0] = _colors[v + 1] = _colors[v + 2] = _colors[v + 3] = color;
         }
     }
 }

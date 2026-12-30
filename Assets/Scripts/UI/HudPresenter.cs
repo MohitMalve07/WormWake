@@ -207,7 +207,7 @@ namespace WormWake
             }
             if (!active || wormRideBarFill == null) return;
 
-            wormRideBarFill.fillAmount = Mathf.Clamp01(normalizedRemaining);
+            SetFill(wormRideBarFill, normalizedRemaining);
             if (artLibrary != null && artLibrary.uiBarFill?.Length >= 2)
             {
                 wormRideBarFill.sprite = urgent ? artLibrary.uiBarFill[1] : artLibrary.uiBarFill[0];
@@ -219,6 +219,13 @@ namespace WormWake
             }
         }
 
+        // The bar's end moves in whole art pixels.
+        private static void SetFill(Image bar, float amount)
+        {
+            float width = Mathf.Max(PixelText.UnitsPerPixel, bar.rectTransform.rect.width);
+            bar.fillAmount = PixelText.Snap(Mathf.Clamp01(amount) * width) / width;
+        }
+
         public void UpdateBossBar(bool active, float healthNormalized, string bossName)
         {
             if (active != _lastBossVisible && bossBarRoot != null)
@@ -228,7 +235,7 @@ namespace WormWake
             }
             if (!active) return;
 
-            if (bossBarFill != null) bossBarFill.fillAmount = Mathf.Clamp01(healthNormalized);
+            if (bossBarFill != null) SetFill(bossBarFill, healthNormalized);
             if (bossNameText != null && bossName != _lastBossName)
             {
                 _lastBossName = bossName ?? string.Empty;

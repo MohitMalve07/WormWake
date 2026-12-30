@@ -298,7 +298,7 @@ namespace WormWake
             if (logoTransform != null && _logoBaseCaptured)
             {
                 float bobY = Mathf.Round(Mathf.Sin(t * 2.1f) * 3f);
-                logoTransform.anchoredPosition = new Vector2(_logoBasePos.x, _logoBasePos.y + bobY);
+                logoTransform.anchoredPosition = new Vector2(_logoBasePos.x, _logoBasePos.y + PixelText.Snap(bobY));
             }
 
             if (artLibrary != null && artLibrary.mabelHeadFrames != null && artLibrary.mabelHeadFrames.Length > _mabelBaseFrame + 1)

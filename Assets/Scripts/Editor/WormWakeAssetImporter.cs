@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEditor;
 using UnityEditor.U2D.Sprites;
 using UnityEngine;
@@ -100,8 +101,11 @@ namespace WormWake.Editor
             bool isRepeat = e.tileable == "horizontal" || e.tileable == "vertical";
             int ppu = e.ppu > 0 ? e.ppu : 16;
 
-            SpriteAlignment alignment = e.pivot == "bottom" ? SpriteAlignment.BottomCenter : SpriteAlignment.Center;
-            Vector2 pivot = e.pivot == "bottom" ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+            // The middle of an odd-sized frame is half a pixel off the grid, so put the pivot on a whole pixel.
+            const SpriteAlignment alignment = SpriteAlignment.Custom;
+            var pivot = new Vector2(
+                (e.frameWidth / 2) / (float)e.frameWidth,
+                e.pivot == "bottom" ? 0f : (e.frameHeight / 2) / (float)e.frameHeight);
             Vector4 borderVec = hasBorder
                 ? new Vector4(e.border[0], e.border[1], e.border[2], e.border[3])
                 : Vector4.zero;
@@ -238,7 +242,9 @@ namespace WormWake.Editor
             lib.pipIdle = LoadSheet("Assets/Art/Characters/pip_idle.png");
             lib.pipShooting = LoadSheet("Assets/Art/Characters/pip_shooting.png");
             lib.pipScared = LoadSheet("Assets/Art/Characters/pip_scared.png");
-            lib.boardTilts = LoadSheet("Assets/Art/Characters/board_mabels_scale.png");
+            // Five tilts per board, in BoardType order.
+            lib.boardTilts = new[] { "mabels_scale", "tea_tray", "church_door", "tuning_fork", "crocodile" }
+                .SelectMany(b => LoadSheet($"Assets/Art/Characters/board_{b}.png")).ToArray();
 
             // Mabel
             lib.mabelHeadFrames = LoadSheet("Assets/Art/Mabel/mabel_head.png");

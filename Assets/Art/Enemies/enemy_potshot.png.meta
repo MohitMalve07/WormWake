@@ -58,7 +58,7 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 0
   spriteMeshType: 0
-  alignment: 7
+  alignment: 9
   spritePivot: {x: 0.5, y: 0}
   spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
@@ -144,7 +144,7 @@ TextureImporter:
         y: 0
         width: 22
         height: 25
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -166,7 +166,7 @@ TextureImporter:
         y: 0
         width: 22
         height: 25
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -188,7 +188,7 @@ TextureImporter:
         y: 0
         width: 22
         height: 25
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -210,7 +210,7 @@ TextureImporter:
         y: 0
         width: 22
         height: 25
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -220,6 +220,50 @@ TextureImporter:
       bones: []
       spriteID: fba6a9c330e44104aa2ca07ee1127a8a
       internalID: 604389132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: enemy_potshot_05
+      rect:
+        serializedVersion: 2
+        x: 88
+        y: 0
+        width: 22
+        height: 25
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df0f45291bc512041a850e4253e20b55
+      internalID: 991905760
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: enemy_potshot_06
+      rect:
+        serializedVersion: 2
+        x: 110
+        y: 0
+        width: 22
+        height: 25
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e2c3107bbc7a6244faeb9759d94575e0
+      internalID: -250088381
       vertices: []
       indices: 
       edges: []
@@ -243,6 +287,8 @@ TextureImporter:
       enemy_potshot_02: 1068439384
       enemy_potshot_03: -1196986956
       enemy_potshot_04: 604389132
+      enemy_potshot_05: 991905760
+      enemy_potshot_06: -250088381
       enemy_potshot_1: 5026970102994914219
       enemy_potshot_2: 3595700804441899072
       enemy_potshot_3: 1199280118071809825

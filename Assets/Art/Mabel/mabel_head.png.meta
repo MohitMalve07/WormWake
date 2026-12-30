@@ -85,7 +85,7 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 0
   spriteMeshType: 0
-  alignment: 0
+  alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
@@ -167,11 +167,11 @@ TextureImporter:
       name: mabel_head_10
       rect:
         serializedVersion: 2
-        x: 576
+        x: 720
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -189,11 +189,11 @@ TextureImporter:
       name: mabel_head_11
       rect:
         serializedVersion: 2
-        x: 640
+        x: 800
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -211,11 +211,11 @@ TextureImporter:
       name: mabel_head_12
       rect:
         serializedVersion: 2
-        x: 704
+        x: 880
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -235,9 +235,9 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -255,11 +255,11 @@ TextureImporter:
       name: mabel_head_02
       rect:
         serializedVersion: 2
-        x: 64
+        x: 80
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -277,11 +277,11 @@ TextureImporter:
       name: mabel_head_03
       rect:
         serializedVersion: 2
-        x: 128
+        x: 160
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -299,11 +299,11 @@ TextureImporter:
       name: mabel_head_04
       rect:
         serializedVersion: 2
-        x: 192
+        x: 240
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -321,11 +321,11 @@ TextureImporter:
       name: mabel_head_05
       rect:
         serializedVersion: 2
-        x: 256
+        x: 320
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -343,11 +343,11 @@ TextureImporter:
       name: mabel_head_06
       rect:
         serializedVersion: 2
-        x: 320
+        x: 400
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -365,11 +365,11 @@ TextureImporter:
       name: mabel_head_07
       rect:
         serializedVersion: 2
-        x: 384
+        x: 480
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -387,11 +387,11 @@ TextureImporter:
       name: mabel_head_08
       rect:
         serializedVersion: 2
-        x: 448
+        x: 560
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -409,11 +409,11 @@ TextureImporter:
       name: mabel_head_09
       rect:
         serializedVersion: 2
-        x: 512
+        x: 640
         y: 0
-        width: 64
-        height: 64
-      alignment: 0
+        width: 80
+        height: 80
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 

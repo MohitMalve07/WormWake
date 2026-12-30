@@ -19,14 +19,14 @@ namespace WormWake.Tests
 
             var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
             Assert.IsNotNull(lib);
-            Assert.AreEqual(4, lib.enemyTumbler.Length);
-            Assert.AreEqual(4, lib.enemyFinback.Length);
-            Assert.AreEqual(4, lib.enemyPotshot.Length);
-            Assert.AreEqual(4, lib.enemySinker.Length);
+            Assert.AreEqual(6, lib.enemyTumbler.Length);
+            Assert.AreEqual(6, lib.enemyFinback.Length);
+            Assert.AreEqual(6, lib.enemyPotshot.Length);
+            Assert.AreEqual(6, lib.enemySinker.Length);
             Assert.AreEqual(2, lib.projPotshot.Length);
             Assert.AreEqual(4, lib.bossKiteBaronIdle.Length);
-            Assert.AreEqual(2, lib.bossKiteBaronWarn.Length);
-            Assert.AreEqual(4, lib.bossKiteBaronKnots.Length);
+            Assert.AreEqual(8, lib.bossKiteBaronWarn.Length);
+            Assert.AreEqual(12, lib.bossKiteBaronKnots.Length);
             Assert.AreEqual(2, lib.bossKiteBaronDefeat.Length);
             Assert.AreEqual(4, lib.bossMabelThorns.Length);
             Assert.AreEqual(4, lib.kiteBadgesPhase8.Length);

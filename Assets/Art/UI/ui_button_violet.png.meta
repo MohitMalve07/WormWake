@@ -52,10 +52,10 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 0
   spriteMeshType: 0
-  alignment: 0
+  alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 16
-  spriteBorder: {x: 8, y: 6, z: 8, w: 6}
+  spriteBorder: {x: 20, y: 6, z: 8, w: 26}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
   alphaIsTransparency: 1
@@ -138,9 +138,9 @@ TextureImporter:
         y: 0
         width: 64
         height: 36
-      alignment: 0
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 8, y: 6, z: 8, w: 6}
+      border: {x: 20, y: 6, z: 8, w: 26}
       customData: 
       outline: []
       physicsShape: []
@@ -160,9 +160,9 @@ TextureImporter:
         y: 0
         width: 64
         height: 36
-      alignment: 0
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
-      border: {x: 8, y: 6, z: 8, w: 6}
+      border: {x: 20, y: 6, z: 8, w: 26}
       customData: 
       outline: []
       physicsShape: []
@@ -170,6 +170,28 @@ TextureImporter:
       bones: []
       spriteID: d4c3b9b15c1f66849aa44e200e9a5358
       internalID: 625315697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_button_violet_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 20, y: 6, z: 8, w: 26}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 298e5aa3e60ff23429bf62f2d1fec538
+      internalID: 661743475
       vertices: []
       indices: 
       edges: []
@@ -191,6 +213,7 @@ TextureImporter:
       ui_button_violet_0: -354023075786938467
       ui_button_violet_01: 87633135
       ui_button_violet_02: 625315697
+      ui_button_violet_03: 661743475
       ui_button_violet_1: -7404429546874433422
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0

@@ -12,19 +12,16 @@ namespace WormWake
     /// </summary>
     public class UIButtonFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
-        [SerializeField] private float pressedScale = 0.93f;
-        [SerializeField] private float pressDuration = 0.06f;
-        [SerializeField] private float releaseDuration = 0.16f;
+        /// <summary>Two art pixels down while held. Scaling would break the pixel grid.</summary>
+        private const float PressPx = 2f * PixelText.UnitsPerPixel;
+
         [SerializeField] private Image targetImage;
         [SerializeField] private Sprite normalSprite;
         [SerializeField] private Sprite pressedSprite;
         [SerializeField] private bool playHaptic = true;
 
         private Selectable _selectable;
-        private Vector3 _baseScale = Vector3.one;
-        private bool _baseScaleCaptured;
         private bool _isPressed;
-        private Coroutine _animRoutine;
 
         public void ConfigureSprites(Image img, Sprite normal, Sprite pressed)
         {
@@ -41,30 +38,22 @@ namespace WormWake
         {
             _selectable = GetComponent<Selectable>();
             if (targetImage == null) targetImage = GetComponent<Image>();
-            CaptureBaseScale();
         }
 
         private void OnDisable()
         {
-            if (_animRoutine != null)
-            {
-                StopCoroutine(_animRoutine);
-                _animRoutine = null;
-            }
-            _isPressed = false;
-            if (_baseScaleCaptured) transform.localScale = _baseScale;
-            if (targetImage != null && normalSprite != null) targetImage.sprite = normalSprite;
+            if (_isPressed) Release();
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (_selectable != null && !_selectable.interactable) return;
-            CaptureBaseScale();
+            if (_isPressed) return;
             _isPressed = true;
             if (playHaptic) MobileHaptics.UiTap();
             AudioManager.Instance?.PlaySfx("ui_tap");
             if (targetImage != null && pressedSprite != null) targetImage.sprite = pressedSprite;
-            StartScaleAnim(pressedScale, pressDuration, JuiceEase.OutCubic);
+            Move(-PressPx);
         }
 
         public void OnPointerUp(PointerEventData eventData)
@@ -83,34 +72,9 @@ namespace WormWake
         {
             _isPressed = false;
             if (targetImage != null && normalSprite != null) targetImage.sprite = normalSprite;
-            StartScaleAnim(1f, releaseDuration, JuiceEase.OutBack);
+            Move(PressPx);
         }
 
-        private void CaptureBaseScale()
-        {
-            if (_baseScaleCaptured) return;
-            _baseScale = transform.localScale;
-            _baseScaleCaptured = true;
-        }
-
-        private void StartScaleAnim(float targetMultiplier, float duration, System.Func<float, float> ease)
-        {
-            if (!isActiveAndEnabled) return;
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            Vector3 from = transform.localScale;
-            Vector3 to = _baseScale * targetMultiplier;
-            _animRoutine = StartCoroutine(RunScale(from, to, duration, ease));
-        }
-
-        private IEnumerator RunScale(Vector3 from, Vector3 to, float duration, System.Func<float, float> ease)
-        {
-            yield return JuiceEase.Tween(
-                duration,
-                k => transform.localScale = Vector3.LerpUnclamped(from, to, k),
-                ease,
-                unscaled: true);
-            transform.localScale = to;
-            _animRoutine = null;
-        }
+        private void Move(float y) => ((RectTransform)transform).anchoredPosition += new Vector2(0f, y);
     }
 }

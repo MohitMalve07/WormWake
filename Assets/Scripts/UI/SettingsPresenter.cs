@@ -147,6 +147,9 @@ namespace WormWake
             slider.onValueChanged.RemoveAllListeners();
             slider.onValueChanged.AddListener(v =>
             {
+                // The bar is 100 art pixels long: whole percents keep its end on the pixel grid.
+                v = Mathf.Round(v * 100f) / 100f;
+                slider.SetValueWithoutNotify(v);
                 if (_suppressCallbacks || profileService == null) return;
                 profileService.SetBusVolume(bus, v);
                 releaser?.NotifyDirty();

@@ -80,7 +80,7 @@ namespace WormWake
             px[4 * w + 2] = ink;
             tex.SetPixels32(px);
             tex.Apply(false, false);
-            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), WorldScale.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(2f / w, 2f / h), WorldScale.PixelsPerUnit, 0, SpriteMeshType.FullRect);
         }
     }
 }

@@ -31,16 +31,18 @@ namespace WormWake
         private MeshFilter _meshFilter;
         private MeshRenderer _meshRenderer;
         private Vector3[] _vertices;
-        private Color32[] _colors;
-        private Vector2[] _uvs;
+        private Color[] _colors;
         private int[] _triangles;
 
-        private static readonly Color32 OutlineColor = MiragePalette.GetColor32(MirageColor.I0);
-        private static readonly Color32 ColorGlint = MiragePalette.GetColor32(MirageColor.W3);
-        private static readonly Color32 ColorCyan = MiragePalette.GetColor32(MirageColor.W2);
-        private static readonly Color32 ColorBlue = MiragePalette.GetColor32(MirageColor.W1);
-        private static readonly Color32 ColorShadow = MiragePalette.GetColor32(MirageColor.W0);
-        private static readonly Color32 ColorLilac = MiragePalette.GetColor32(MirageColor.V2);
+        private static readonly Color OutlineColor = Linear(MirageColor.I0);
+        private static readonly Color ColorGlint = Linear(MirageColor.W3);
+        private static readonly Color ColorCyan = Linear(MirageColor.W2);
+        private static readonly Color ColorBlue = Linear(MirageColor.W1);
+        private static readonly Color ColorShadow = Linear(MirageColor.W0);
+        private static readonly Color ColorLilac = Linear(MirageColor.V2);
+
+        // Unity does not convert mesh vertex colors to linear space by itself.
+        private static Color Linear(MirageColor color) => ((Color)MiragePalette.GetColor32(color)).linear;
 
         public int ActiveBlockCount => _activeBlockCount;
 
@@ -180,7 +182,7 @@ namespace WormWake
                 }
 
                 Vector2 p = _blockPositions[i];
-                Color32 fillColor = i < lit ? GetBlockColor(i, active, _currentStage) : ColorShadow;
+                Color fillColor = i < lit ? GetBlockColor(i, active, _currentStage) : ColorShadow;
                 WriteCenteredQuad(outlineQuad, p.x, p.y, 5f, OutlineColor);
                 WriteCenteredQuad(fillQuad, p.x, p.y, 3f, fillColor);
             }
@@ -199,8 +201,7 @@ namespace WormWake
             {
                 int quadCount = MaxBlocks * QuadsPerBlock;
                 _vertices = new Vector3[quadCount * VertsPerQuad];
-                _colors = new Color32[quadCount * VertsPerQuad];
-                _uvs = new Vector2[quadCount * VertsPerQuad];
+                _colors = new Color[quadCount * VertsPerQuad];
                 _triangles = new int[quadCount * TrisPerQuad];
 
                 for (int q = 0; q < quadCount; q++)
@@ -218,8 +219,7 @@ namespace WormWake
                 _mesh = new Mesh { name = "WormWake_FlowScarfMesh" };
                 _mesh.MarkDynamic();
                 _mesh.vertices = _vertices;
-                _mesh.colors32 = _colors;
-                _mesh.uv = _uvs;
+                _mesh.colors = _colors;
                 _mesh.triangles = _triangles;
                 _meshFilter.sharedMesh = _mesh;
             }
@@ -244,8 +244,11 @@ namespace WormWake
             if (_historyCount < HistoryCapacity) _historyCount++;
         }
 
-        private void WriteCenteredQuad(int quadIndex, float cxM, float cyM, float sizeM, Color32 color)
+        private void WriteCenteredQuad(int quadIndex, float cxM, float cyM, float sizeM, Color color)
         {
+            // Blocks are an odd number of pixels wide, so their center is the middle of a pixel.
+            cxM += 0.5f;
+            cyM += 0.5f;
             float half = sizeM * 0.5f;
             float ox = transform.position.x;
             float oy = transform.position.y;
@@ -286,7 +289,7 @@ namespace WormWake
             }
         }
 
-        private static Color32 GetBlockColor(int index, int count, FlowStage stage)
+        private static Color GetBlockColor(int index, int count, FlowStage stage)
         {
             float t = count > 1 ? index / (float)(count - 1) : 0f;
             switch (stage)

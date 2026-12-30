@@ -141,17 +141,16 @@ namespace WormWake
             }
             else if (_simulation.Phase == TollCrabPhase.HitStagger && _simulation.HitsTaken > 0 && artLibrary.bossTollCrabCracks?.Length > 0)
             {
-                int idx = Mathf.Clamp(_simulation.HitsTaken - 1, 0, artLibrary.bossTollCrabCracks.Length - 1);
-                _sr.sprite = artLibrary.bossTollCrabCracks[idx];
+                // Three frames per damage step: two moving, then the bright hit frame.
+                _sr.sprite = artLibrary.bossTollCrabCracks[(_simulation.HitsTaken - 1) * 3 + (_simulation.PhaseTimer > 0.3f ? 2 : toggle & 1)];
             }
             else if (_simulation.IsClawVulnerable && artLibrary.bossTollCrabClaw?.Length > 0)
             {
-                _sr.sprite = artLibrary.bossTollCrabClaw[toggle % artLibrary.bossTollCrabClaw.Length];
+                _sr.sprite = artLibrary.bossTollCrabClaw[_simulation.HitsTaken * 2 + (toggle & 1)];
             }
             else if (_simulation.HitsTaken > 0 && artLibrary.bossTollCrabCracks?.Length > 0)
             {
-                int idx = Mathf.Clamp(_simulation.HitsTaken - 1, 0, artLibrary.bossTollCrabCracks.Length - 1);
-                _sr.sprite = artLibrary.bossTollCrabCracks[idx];
+                _sr.sprite = artLibrary.bossTollCrabCracks[(_simulation.HitsTaken - 1) * 3 + (toggle & 1)];
             }
             else if (artLibrary.bossTollCrabIdle?.Length > 0)
             {

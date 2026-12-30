@@ -82,7 +82,7 @@ namespace WormWake
                 float t = Mathf.Clamp01(elapsed / shakeDuration);
                 float damp = 1f - t;
                 float offsetX = Mathf.Sin(t * Mathf.PI * 6f) * shakeDistance * damp;
-                _rect.anchoredPosition = new Vector2(_restPosition.x + offsetX, _restPosition.y);
+                _rect.anchoredPosition = new Vector2(_restPosition.x + PixelText.Snap(offsetX), _restPosition.y);
 
                 if (tintGraphic != null)
                 {

@@ -201,7 +201,7 @@ namespace WormWake
             }
 
             PlaceParallaxPair(farMesaTiles, camXM, FarScrollFactor, camYM - 64f, 10f);
-            PlaceParallaxPair(nearMesaTiles, camXM, NearScrollFactor, camYM - 84f, 9f);
+            PlaceParallaxPair(nearMesaTiles, camXM, NearScrollFactor, camYM - 156f, 9f);
             PlaceParallaxPair(dustTiles, camXM, DustScrollFactor, camYM - 18f, 8f);
         }
 

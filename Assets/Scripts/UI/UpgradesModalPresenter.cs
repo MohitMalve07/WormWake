@@ -46,7 +46,14 @@ namespace WormWake
             Wire();
         }
 
-        private void Awake() => Wire();
+        private void Awake()
+        {
+            Wire();
+            var scroll = GetComponentInChildren<ScrollRect>(true);
+            // The list may only rest on whole art pixels, or its letters break up.
+            if (scroll != null) scroll.onValueChanged.AddListener(_ =>
+                scroll.content.anchoredPosition = new Vector2(scroll.content.anchoredPosition.x, PixelText.Snap(scroll.content.anchoredPosition.y)));
+        }
 
         private void Wire()
         {

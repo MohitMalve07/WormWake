@@ -52,7 +52,7 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 0
   spriteMeshType: 0
-  alignment: 0
+  alignment: 9
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 16
   spriteBorder: {x: 8, y: 6, z: 8, w: 6}
@@ -138,7 +138,7 @@ TextureImporter:
         y: 0
         width: 64
         height: 36
-      alignment: 0
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 8, y: 6, z: 8, w: 6}
       customData: 
@@ -160,7 +160,7 @@ TextureImporter:
         y: 0
         width: 64
         height: 36
-      alignment: 0
+      alignment: 9
       pivot: {x: 0.5, y: 0.5}
       border: {x: 8, y: 6, z: 8, w: 6}
       customData: 
@@ -170,6 +170,28 @@ TextureImporter:
       bones: []
       spriteID: 4818d8bb439058b4480decbb766accc1
       internalID: -1234668973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ui_button_cyan_03
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 64
+        height: 36
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 8, y: 6, z: 8, w: 6}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01c27411aa82a4945a8941188fd17c25
+      internalID: 229169875
       vertices: []
       indices: 
       edges: []
@@ -191,6 +213,7 @@ TextureImporter:
       ui_button_cyan_0: -7786300407991287475
       ui_button_cyan_01: -1954926685
       ui_button_cyan_02: -1234668973
+      ui_button_cyan_03: 229169875
       ui_button_cyan_1: 4984300037824337815
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0

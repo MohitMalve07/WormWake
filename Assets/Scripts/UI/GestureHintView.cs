@@ -28,7 +28,9 @@ namespace WormWake
             rect.anchorMax = signPill.anchorMax;
             var view = go.AddComponent<GestureHintView>();
             view._rect = rect;
-            view._home = signPill.anchoredPosition + new Vector2(0f, -170f);
+            // Pinned by its corner: the hand is an odd number of pixels tall.
+            rect.pivot = Vector2.zero;
+            view._home = signPill.anchoredPosition + new Vector2(-14f, -184f);
             view._image = go.AddComponent<Image>();
             view._image.raycastTarget = false;
             view.Show(GestureHint.None);
