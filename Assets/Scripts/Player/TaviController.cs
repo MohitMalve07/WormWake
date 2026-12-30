@@ -37,6 +37,7 @@ namespace WormWake
         public float Speed => _simulation.Speed;
         public bool IsAlive => _simulation.IsAlive;
         public TaviRideMode Mode => _simulation.Mode;
+        public float LastLean { get; private set; }
 
         private void Awake()
         {
@@ -169,6 +170,7 @@ namespace WormWake
             if (_pipShootTimer > 0f) _pipShootTimer = Mathf.Max(0f, _pipShootTimer - dt);
 
             InputFrame input = inputHandler != null ? inputHandler.ConsumeFixedFrame() : default;
+            LastLean = input.SlideX;
             _simulation.Step(dt, input, terrain, mabelArch, tuning, progMods, kiteMods);
             SyncVisual();
         }
@@ -232,7 +234,7 @@ namespace WormWake
             if (stuck && artLibrary.taviStuck?.Length > 0) return artLibrary.taviStuck;
             if (_hurtTimer > 0f && artLibrary.taviHurt?.Length > 0) return artLibrary.taviHurt;
             if (_cheerTimer > 0f && artLibrary.taviCheering?.Length > 0) return artLibrary.taviCheering;
-            if (_simulation.Mode == TaviRideMode.Airborne && _simulation.Vy < -15f && artLibrary.taviDiving?.Length > 0)
+            if ((_simulation.IsDiving || _simulation.IsTucked) && artLibrary.taviDiving?.Length > 0)
                 return artLibrary.taviDiving;
             return artLibrary.taviRiding;
         }

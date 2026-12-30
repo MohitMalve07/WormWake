@@ -102,8 +102,9 @@ namespace WormWake.Tests
             tavi.InputHandler.SetSimulatedInput(true, true, 0f);
             tavi.Simulation.PlaceForTest(midX, archY + 1f, 110f, -20f, TaviRideMode.Airborne, 1);
             run.StepFixed(1f / 60f);
-            tavi.InputHandler.SetSimulatedInput(true, false, 0f);
             for (int i = 0; i < 16; i++) run.StepFixed(1f / 60f);
+            tavi.InputHandler.SetSimulatedInput(true, false, 0f, triggerGustFlick: true);
+            run.StepFixed(1f / 60f);
             tavi.InputHandler.SetSimulatedInput(false, false, 0f);
 
             // Finish run cleanly.

@@ -7,41 +7,37 @@ namespace WormWake
 {
     public struct InputFrame
     {
+        /// <summary>Thumb is down. A new press means "down": dive in the air, tuck on a downhill.</summary>
         public bool IsHolding;
+        /// <summary>Sideways drag, -1 back to 1 forward: steers a dive, brakes on sand.</summary>
         public float SlideX;
+        /// <summary>Swipe up means "up": hop, Gust, or jump off Mabel.</summary>
         public bool GustFlickTriggered;
     }
 
     /// <summary>
-    /// New Input System one-thumb input reader supporting Touch, Pointer/Mouse, and Keyboard debug parity.
-    /// Zero legacy UnityEngine.Input usage and zero per-frame allocations.
+    /// New Input System one-thumb reader for touch, mouse and keyboard. The newest finger is in charge.
+    /// Taps and swipes are kept until the next fixed step takes them, so none are lost between frames.
     /// </summary>
     public class OneThumbInputHandler : MonoBehaviour
     {
-        private const int SampleCapacity = 16;
-        private const float SlideFullRangeVirtualPx = 40f;
-
-        private struct TouchSample
-        {
-            public float Time;
-            public float VirtualY;
-        }
+        private const int NoTouch = 0;
+        private const int MouseId = -1;
 
         [SerializeField] private GameTuningConfig tuning;
 
-        private readonly TouchSample[] _samples = new TouchSample[SampleCapacity];
-        private int _sampleHead;
-        private int _sampleCount;
-        private bool _wasPointerDown;
-        private float _anchorVirtualX;
-        private bool _gustLatched;
+        private readonly ThumbGestureReader _thumb = new ThumbGestureReader();
+        private int _activeId = NoTouch;
+        private bool _pressWaiting;
+        private bool _swipeWaiting;
+        private bool _lastHolding;
+        private bool _keyHold;
+        private float _keyLean;
 
         private bool _useSimulatedInput;
         private bool _simHolding;
         private float _simSlideX;
         private bool _simGustLatched;
-
-        private InputFrame _currentFrame;
 
         public void SetTuning(GameTuningConfig config)
         {
@@ -58,18 +54,29 @@ namespace WormWake
 
         public void ResetInput()
         {
-            _sampleHead = 0;
-            _sampleCount = 0;
-            _wasPointerDown = false;
-            _gustLatched = false;
+            _thumb.Reset();
+            _activeId = NoTouch;
+            _pressWaiting = false;
+            _swipeWaiting = false;
+            _lastHolding = false;
+            _keyHold = false;
+            _keyLean = 0f;
             _simGustLatched = false;
-            _currentFrame = default;
         }
 
         private void Update()
         {
             if (_useSimulatedInput) return;
-            SampleLiveInput();
+            // A finger still down from PLAY or RESUME is dropped here and must lift before it can steer.
+            if (GameStateManager.Instance != null && GameStateManager.Instance.CurrentState != GameState.Playing)
+            {
+                ResetInput();
+                return;
+            }
+            SamplePointers();
+            SampleKeyboard();
+            _pressWaiting |= _thumb.TakePress();
+            _swipeWaiting |= _thumb.TakeSwipeUp();
         }
 
         public InputFrame ConsumeFixedFrame()
@@ -86,122 +93,101 @@ namespace WormWake
                 return frame;
             }
 
-            // Re-sample keyboard/pointer safely in case FixedUpdate ticks multiple times per frame.
-            if (!_gustLatched)
+            bool holding = _thumb.IsPressing || _keyHold;
+            if (_pressWaiting)
             {
-                var kb = Keyboard.current;
-                if (kb != null && (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame))
-                {
-                    _gustLatched = true;
-                }
+                // Tapped again before the last press was seen to end: show the gap first, then the new press.
+                holding = !_lastHolding;
+                if (holding) _pressWaiting = false;
             }
+            _lastHolding = holding;
 
             var outFrame = new InputFrame
             {
-                IsHolding = _currentFrame.IsHolding,
-                SlideX = _currentFrame.SlideX,
-                GustFlickTriggered = _gustLatched
+                IsHolding = holding,
+                SlideX = _keyLean != 0f ? _keyLean : _thumb.Lean,
+                GustFlickTriggered = _swipeWaiting
             };
-            _gustLatched = false;
+            _swipeWaiting = false;
             return outFrame;
+        }
+
+        private void SamplePointers()
+        {
+            var screen = Touchscreen.current;
+            if (screen != null)
+            {
+                var touches = screen.touches;
+                for (int i = 0; i < touches.Count; i++)
+                {
+                    if (touches[i].press.wasPressedThisFrame)
+                        BeginPointer(touches[i].touchId.ReadValue(), touches[i].startPosition.ReadValue());
+                }
+                if (_activeId > 0)
+                {
+                    bool found = false;
+                    for (int i = 0; i < touches.Count; i++)
+                    {
+                        if (touches[i].touchId.ReadValue() != _activeId) continue;
+                        found = true;
+                        MovePointer(touches[i].position.ReadValue(), touches[i].press.isPressed);
+                        break;
+                    }
+                    if (!found) EndPointer();
+                    return;
+                }
+            }
+
+            // Mouse or stylus.
+            var pointer = Pointer.current;
+            if (pointer == null || pointer is Touchscreen) return;
+            if (pointer.press.wasPressedThisFrame) BeginPointer(MouseId, pointer.position.ReadValue());
+            if (_activeId == MouseId) MovePointer(pointer.position.ReadValue(), pointer.press.isPressed);
+        }
+
+        private void BeginPointer(int id, Vector2 pos)
+        {
+            if (IsScreenPointOverUiButton(pos)) return;
+            _activeId = id;
+            _thumb.Begin(pos);
+        }
+
+        private void MovePointer(Vector2 pos, bool stillDown)
+        {
+            // Read the last position too, so a flick that ends within one frame still counts.
+            float pxPerMm = ThumbGestureReader.PixelsPerMm(Screen.dpi, Screen.width, Screen.height);
+            _thumb.Move(
+                pos,
+                Time.unscaledDeltaTime,
+                pxPerMm,
+                tuning != null ? tuning.swipeUpMm : 4f,
+                tuning != null ? tuning.leanDeadMm : 2.5f,
+                tuning != null ? tuning.leanFullMm : 12f);
+            if (!stillDown) EndPointer();
+        }
+
+        private void EndPointer()
+        {
+            _activeId = NoTouch;
+            _thumb.End();
+        }
+
+        private void SampleKeyboard()
+        {
+            _keyHold = false;
+            _keyLean = 0f;
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            _keyHold = kb.spaceKey.isPressed || kb.sKey.isPressed || kb.downArrowKey.isPressed;
+            _pressWaiting |= kb.spaceKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame;
+            _swipeWaiting |= kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame;
+            if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) _keyLean -= 1f;
+            if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) _keyLean += 1f;
         }
 
         private readonly System.Collections.Generic.List<RaycastResult> _uiHits = new System.Collections.Generic.List<RaycastResult>(8);
         private PointerEventData _cachedPointerData;
         private EventSystem _cachedEventSystem;
-
-        private void SampleLiveInput()
-        {
-            if (GameStateManager.Instance != null && GameStateManager.Instance.CurrentState != GameState.Playing)
-            {
-                _wasPointerDown = false;
-                _currentFrame = default;
-                return;
-            }
-
-            float refHeight = tuning != null ? tuning.refResolutionY : WorldScale.RefHeightMeters;
-            float flickMinPx = tuning != null ? tuning.flickMinPixels : 12f;
-            float flickMaxSec = tuning != null ? tuning.flickMaxSeconds : 0.10f;
-            float virtualScale = Mathf.Max(1f, Screen.height / Mathf.Max(1f, refHeight));
-
-            bool pointerDown = false;
-            Vector2 pointerScreenPos = Vector2.zero;
-
-            var touch = Touchscreen.current;
-            if (touch != null && touch.primaryTouch.press.isPressed)
-            {
-                Vector2 pos = touch.primaryTouch.position.ReadValue();
-                if (_wasPointerDown || !IsScreenPointOverUiButton(pos))
-                {
-                    pointerDown = true;
-                    pointerScreenPos = pos;
-                }
-            }
-            else
-            {
-                var pointer = Pointer.current;
-                if (pointer != null && pointer.press.isPressed)
-                {
-                    Vector2 pos = pointer.position.ReadValue();
-                    if (_wasPointerDown || !IsScreenPointOverUiButton(pos))
-                    {
-                        pointerDown = true;
-                        pointerScreenPos = pos;
-                    }
-                }
-            }
-
-            bool keyHold = false;
-            float keySlide = 0f;
-            var kb = Keyboard.current;
-            if (kb != null)
-            {
-                keyHold = kb.spaceKey.isPressed || kb.sKey.isPressed || kb.downArrowKey.isPressed;
-                if (kb.aKey.isPressed || kb.leftArrowKey.isPressed) keySlide -= 1f;
-                if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) keySlide += 1f;
-                if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame)
-                {
-                    _gustLatched = true;
-                }
-            }
-
-            float slideX = keySlide;
-            if (pointerDown)
-            {
-                float vx = pointerScreenPos.x / virtualScale;
-                float vy = pointerScreenPos.y / virtualScale;
-                float now = Time.unscaledTime;
-
-                if (!_wasPointerDown)
-                {
-                    _anchorVirtualX = vx;
-                    _sampleHead = 0;
-                    _sampleCount = 0;
-                }
-                else
-                {
-                    float dx = vx - _anchorVirtualX;
-                    slideX = Mathf.Clamp(dx / SlideFullRangeVirtualPx, -1f, 1f);
-                }
-
-                PushSample(now, vy);
-                if (CheckUpwardFlick(now, vy, flickMinPx, flickMaxSec))
-                {
-                    _gustLatched = true;
-                    _sampleHead = 0;
-                    _sampleCount = 0;
-                }
-            }
-            else if (_wasPointerDown)
-            {
-                _sampleHead = 0;
-                _sampleCount = 0;
-            }
-
-            _wasPointerDown = pointerDown;
-            _currentFrame.IsHolding = pointerDown || keyHold;
-            _currentFrame.SlideX = Mathf.Clamp(slideX, -1f, 1f);
-        }
 
         private bool IsScreenPointOverUiButton(Vector2 screenPos)
         {
@@ -219,29 +205,6 @@ namespace WormWake
             {
                 var go = _uiHits[i].gameObject;
                 if (go != null && go.GetComponentInParent<Selectable>() != null)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private void PushSample(float time, float virtualY)
-        {
-            _samples[_sampleHead] = new TouchSample { Time = time, VirtualY = virtualY };
-            _sampleHead = (_sampleHead + 1) % SampleCapacity;
-            if (_sampleCount < SampleCapacity) _sampleCount++;
-        }
-
-        private bool CheckUpwardFlick(float now, float currentVirtualY, float flickMinPx, float flickMaxSec)
-        {
-            for (int i = 0; i < _sampleCount; i++)
-            {
-                int idx = (_sampleHead - 1 - i + SampleCapacity) % SampleCapacity;
-                var sample = _samples[idx];
-                float dt = now - sample.Time;
-                if (dt > flickMaxSec) break;
-                if (currentVirtualY - sample.VirtualY >= flickMinPx)
                 {
                     return true;
                 }

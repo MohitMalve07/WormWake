@@ -359,7 +359,7 @@ namespace WormWake
                     }
                     else if (tavi.Simulation.ApplyDamage(1, tuning, "TUMBLER") && tavi.IsAlive)
                     {
-                        tavi.Simulation.PlaceForTest(tavi.WorldX, Mathf.Max(tavi.WorldY, entity.WorldY + 8f), Mathf.Max(tavi.Simulation.Vx, tuning.minSpeed), 105f, TaviRideMode.Airborne, kiteMods.MaxGustsPerFlight);
+                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning, kiteMods);
                     }
                 }
                 else if (entity.Type == EnemyType.Snatcher)
@@ -393,13 +393,7 @@ namespace WormWake
                     entity.ThreaderChecked = true;
                     if (tavi.Simulation.ApplyDamage(1, tuning, "PRICKLER") && tavi.IsAlive)
                     {
-                        tavi.Simulation.PlaceForTest(
-                            tavi.WorldX,
-                            Mathf.Max(tavi.WorldY, entity.WorldY + 8f),
-                            Mathf.Max(tavi.Simulation.Vx, tuning.minSpeed),
-                            105f,
-                            TaviRideMode.Airborne,
-                            kiteMods.MaxGustsPerFlight);
+                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning, kiteMods);
                     }
                 }
             }

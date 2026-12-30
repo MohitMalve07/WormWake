@@ -175,8 +175,8 @@ namespace WormWake
                     break;
 
                 case MabelState.Arching:
-                    // The scripted first arch always drifts slower than Tavi, or a slow new player never catches it.
-                    float archDrift = _isEasyArch ? taviSpeed * 0.72f : Mathf.Max(baseSpeed, taviSpeed * 0.72f);
+                    // Her back always drifts slower than Tavi, or nobody could land on it. The scripted first one is slowest.
+                    float archDrift = _isEasyArch ? taviSpeed * 0.72f : Mathf.Clamp(baseSpeed, taviSpeed * 0.72f, taviSpeed * 0.8f);
                     ArchStartX += archDrift * dt;
                     if (terrain != null)
                     {

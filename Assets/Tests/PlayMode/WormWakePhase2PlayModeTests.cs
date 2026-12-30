@@ -153,7 +153,7 @@ namespace WormWake.Tests
             for (int i = 0; i < 45; i++) run.StepFixed(1f / 60f);
             Assert.GreaterOrEqual(run.Rewards.UnsavedWormRideRelics.Count, 1);
 
-            tavi.InputHandler.SetSimulatedInput(true, false, 0f);
+            tavi.InputHandler.SetSimulatedInput(true, false, 0f, triggerGustFlick: true);
             run.StepFixed(1f / 60f);
             Assert.GreaterOrEqual(run.Rewards.SavedRunRelics.Count, 1);
             Assert.IsFalse(run.FirstRunDirector.IsFirstRunProtected);

@@ -38,6 +38,8 @@ namespace WormWake.Tests
             Assert.AreEqual(0f, noInput.TollCrabRate, "NoInput bot must never reach Toll Crab.");
             Assert.AreEqual(0f, alwaysHold.TollCrabRate, "AlwaysHold bot must never reach Toll Crab.");
             Assert.AreEqual(0f, fixedRhythm.TollCrabRate, "FixedRhythm bot must never reach Toll Crab.");
+            foreach (var mash in new[] { BotPolicy.TapMash, BotPolicy.SwipeMash, BotPolicy.MixedMash })
+                Assert.AreEqual(0f, BalanceBotSimulator.SimulateBatch(mash, 40, 4000, tuning, chunks).TollCrabRate, $"{mash} must never reach Toll Crab.");
         }
 
         [Test]

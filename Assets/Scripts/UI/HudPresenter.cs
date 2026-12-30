@@ -48,6 +48,9 @@ namespace WormWake
             ? onboardingText.text
             : string.Empty;
         public Button PauseButton => pauseButton;
+        public GestureHint ActiveGestureHint => _gestureHint != null ? _gestureHint.Current : GestureHint.None;
+
+        private GestureHintView _gestureHint;
 
         public void Configure(
             ArtLibrary art,
@@ -244,7 +247,7 @@ namespace WormWake
             }
         }
 
-        public void ShowOnboardingCue(string message)
+        public void ShowOnboardingCue(string message, GestureHint hint = GestureHint.None)
         {
             if (onboardingPill == null || onboardingText == null) return;
             if (string.IsNullOrEmpty(message))
@@ -254,11 +257,14 @@ namespace WormWake
             }
             onboardingText.text = message.ToUpperInvariant();
             onboardingPill.SetActive(true);
+            if (_gestureHint == null) _gestureHint = GestureHintView.Create((RectTransform)onboardingPill.transform);
+            _gestureHint.Show(hint);
         }
 
         public void ClearOnboardingCue()
         {
             if (onboardingPill != null) onboardingPill.SetActive(false);
+            if (_gestureHint != null) _gestureHint.Show(GestureHint.None);
             if (onboardingText != null) onboardingText.text = string.Empty;
         }
 

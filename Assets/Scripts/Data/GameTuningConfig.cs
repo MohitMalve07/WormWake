@@ -22,13 +22,24 @@ namespace WormWake
         public float maxSpeed = 190f;
         public float lightGravity = 210f;
         public float heavyGravity = 640f;
-        public float cleanLandingAngleDeg = 22f;
-        public float cleanLandingSpeedBoost = 14f;
+        public float cleanLandingAngleDeg = 45f;
+        public float cleanLandingSpeedBoost = 8f;
         public float slamBounceUp = 175f;
         public float slamBounceForward = 16f;
         public float gustUpSpeed = 120f;
-        public float flickMinPixels = 12f;
-        public float flickMaxSeconds = 0.10f;
+        /// <summary>Gravity while crouched on a downhill.</summary>
+        public float tuckGravity = 300f;
+        /// <summary>Speed kept after a dive that lands neither clean nor in a face plant.</summary>
+        public float blindDiveSpeedKeep = 0.7f;
+        /// <summary>Speed kept when swiping up: height is bought with speed.</summary>
+        public float swipeUpSpeedKeep = 0.9f;
+        /// <summary>Each swipe up in a row is this much weaker, down to the floor. A clean landing, a slam or a rest on sand restores it.</summary>
+        public float swipeUpTireStep = 0.35f;
+        public float swipeUpTireFloor = 0.3f;
+        public float swipeUpRestSeconds = 1.5f;
+        public float swipeUpMm = 4f;
+        public float leanDeadMm = 2.5f;
+        public float leanFullMm = 12f;
         public float facePlantStuckSeconds = 0.35f;
 
         [Header("Dunes")]
@@ -38,8 +49,8 @@ namespace WormWake
 
         [Header("Mabel & The Wake")]
         public float mabelStartSpeed = 96f;
-        public float mabelMaxSpeed = 132f;
-        public float mabelSpeedRampDistance = 9000f;
+        public float mabelMaxSpeed = 163f;
+        public float mabelSpeedRampDistance = 5000f;
         public float mabelLungeSpeedBonus = 34f;
         public float mabelLungeDuration = 4f;
         public float mabelLungeInterval = 18f;

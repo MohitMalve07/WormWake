@@ -9,7 +9,15 @@ namespace WormWake
         NoInput,
         AlwaysHold,
         FixedRhythm,
-        LookAheadSkilled
+        LookAheadSkilled,
+        /// <summary>Dives at every downhill and never looks further.</summary>
+        Beginner,
+        /// <summary>Taps as fast as a thumb can, without looking.</summary>
+        TapMash,
+        /// <summary>Swipes up over and over, without looking.</summary>
+        SwipeMash,
+        /// <summary>Swipes and taps by turns, without looking.</summary>
+        MixedMash
     }
 
     public struct BotRunResult
@@ -70,7 +78,8 @@ namespace WormWake
             int seed,
             GameTuningConfig tuning,
             DuneChunkConfig[] chunks,
-            float maxSeconds = 180f)
+            float maxSeconds = 180f,
+            float timingErrorSeconds = 0f)
         {
             if (tuning == null || chunks == null || chunks.Length == 0)
             {
@@ -134,6 +143,7 @@ namespace WormWake
             rewards.Reset(tuning);
 
             float elapsed = 0f;
+            var thumb = new LateThumb(seed, timingErrorSeconds);
             float secSafe = 0f;
             float secRumble = 0f;
             float secTeeth = 0f;
@@ -148,7 +158,7 @@ namespace WormWake
                 terrain.EnsureGeneratedAhead(tavi.X, 520f);
                 terrain.PruneBehind(tavi.X - 320f);
 
-                InputFrame input = EvaluatePolicy(policy, elapsed, tavi, mabel, terrain, hazards, tuning);
+                InputFrame input = thumb.Apply(EvaluatePolicy(policy, elapsed, tavi, mabel, terrain, hazards, tuning), elapsed);
                 tavi.Step(FixedDt, input, terrain, mabel, tuning, prog, kites);
                 mabel.Step(FixedDt, tavi.X, tavi.Speed, terrain, tuning, prog, kites);
 
@@ -226,6 +236,47 @@ namespace WormWake
             };
         }
 
+        /// <summary>Carries out every decision late by a random 0 to 2x the given error, like a real thumb.</summary>
+        private sealed class LateThumb
+        {
+            private readonly System.Random _random;
+            private readonly float _error;
+            private bool _hold, _holdPending, _nextHold, _flickPending;
+            private float _holdAt, _flickAt, _slide;
+
+            public LateThumb(int seed, float error)
+            {
+                _random = new System.Random(seed * 7 + 1);
+                _error = error;
+            }
+
+            public InputFrame Apply(InputFrame want, float now)
+            {
+                if (_error <= 0f) return want;
+                if (!_holdPending && want.IsHolding != _hold)
+                {
+                    _holdPending = true;
+                    _nextHold = want.IsHolding;
+                    _holdAt = now + (float)_random.NextDouble() * 2f * _error;
+                }
+                if (want.GustFlickTriggered && !_flickPending)
+                {
+                    _flickPending = true;
+                    _flickAt = now + (float)_random.NextDouble() * 2f * _error;
+                }
+                _slide += (want.SlideX - _slide) * Mathf.Min(1f, FixedDt / _error);
+
+                bool flick = _flickPending && now >= _flickAt;
+                if (flick) _flickPending = false;
+                if (_holdPending && now >= _holdAt)
+                {
+                    _hold = _nextHold;
+                    _holdPending = false;
+                }
+                return new InputFrame { IsHolding = _hold, SlideX = _hold ? _slide : 0f, GustFlickTriggered = flick };
+            }
+        }
+
         private static InputFrame EvaluatePolicy(
             BotPolicy policy,
             float elapsed,
@@ -246,6 +297,18 @@ namespace WormWake
                 case BotPolicy.FixedRhythm:
                     return new InputFrame { IsHolding = (((int)(elapsed / 0.8f)) % 2) == 0 };
 
+                case BotPolicy.TapMash:
+                    return new InputFrame { IsHolding = Every(elapsed, 0.2f) };
+
+                case BotPolicy.SwipeMash:
+                    return new InputFrame { GustFlickTriggered = Every(elapsed, 0.4f) };
+
+                case BotPolicy.MixedMash:
+                    return new InputFrame { GustFlickTriggered = Every(elapsed, 0.8f), IsHolding = Every(elapsed + 0.4f, 0.8f) };
+
+                case BotPolicy.Beginner:
+                    return new InputFrame { IsHolding = terrain.GetSlope(tavi.X + tavi.Vx * 0.1f) < -0.12f };
+
                 case BotPolicy.LookAheadSkilled:
                     return EvaluateLookAhead(tavi, mabel, terrain, hazards, tuning);
 
@@ -253,6 +316,9 @@ namespace WormWake
                     return default;
             }
         }
+
+        /// <summary>True for one step each period.</summary>
+        private static bool Every(float elapsed, float period) => (int)(elapsed / period) != (int)((elapsed - FixedDt) / period);
 
         private struct PredictedLanding
         {
@@ -279,26 +345,9 @@ namespace WormWake
             float vx = tavi.Vx;
             float vy = tavi.Vy;
 
-            float baseG = hold ? tuning.heavyGravity : tuning.lightGravity;
             for (int step = 1; step <= 36; step++)
             {
-                float g = baseG;
-                if (hold)
-                {
-                    if (Mathf.Abs(slideX) > 0.1f)
-                    {
-                        float targetVx = Mathf.Lerp(tuning.minSpeed * 0.72f, tuning.maxSpeed, (slideX + 1f) * 0.5f);
-                        vx = Mathf.MoveTowards(vx, targetVx, 240f * stepDt);
-                    }
-                    if (slideX < -0.15f)
-                        g *= Mathf.Lerp(1f, 1.25f, Mathf.InverseLerp(-0.15f, -1f, slideX));
-                    else if (slideX > 0.15f)
-                        g *= Mathf.Lerp(1f, 0.78f, Mathf.InverseLerp(0.15f, 1f, slideX));
-                }
-
-                vy -= g * stepDt;
-                x += vx * stepDt;
-                y += vy * stepDt;
+                TaviSurfSimulation.StepFlight(ref x, ref y, ref vx, ref vy, hold, slideX, 1f, stepDt, tuning);
 
                 float groundY = terrain.GetHeight(x);
                 if (y <= groundY)
@@ -306,8 +355,9 @@ namespace WormWake
                     float landSlopeDeg = terrain.GetSlopeAngleDeg(x);
                     float landVelDeg = Mathf.Atan2(vy, Mathf.Max(1f, vx)) * Mathf.Rad2Deg;
                     float angleErr = Mathf.Abs(landVelDeg - landSlopeDeg);
-                    bool isFacePlant = (hold && landSlopeDeg > 6f) || (landSlopeDeg > 10f && landVelDeg < -20f);
-                    bool isClean = hold && !isFacePlant && landSlopeDeg < -4f && angleErr <= tuning.cleanLandingAngleDeg;
+                    var outcome = TaviSurfSimulation.ClassifyLanding(vx, vy, landSlopeDeg, hold, step * stepDt, tuning.cleanLandingAngleDeg);
+                    bool isFacePlant = outcome == LandingOutcome.FacePlant;
+                    bool isClean = outcome == LandingOutcome.Clean;
                     bool hitsHazard = false;
                     for (int i = 0; i < hazards.Count; i++)
                     {
@@ -343,15 +393,20 @@ namespace WormWake
         {
             if (tavi.Mode == TaviRideMode.WormRide)
             {
-                return new InputFrame { IsHolding = mabel.RideTimeRemaining > 1.2f };
+                return new InputFrame { GustFlickTriggered = mabel.RideTimeRemaining <= 1.2f };
             }
 
             float slopeNow = terrain.GetSlope(tavi.X);
 
             if (tavi.Mode == TaviRideMode.GroundedDune)
             {
-                // Hold on downhills for heavyGravity acceleration; release on uphills to preserve speed and launch off crests.
-                return new InputFrame { IsHolding = slopeNow < -0.02f };
+                // Hop a Prickler that stands in the way; otherwise tap once per downhill to tuck.
+                for (int i = 0; i < hazards.Count; i++)
+                {
+                    float ahead = hazards[i].X - tavi.X;
+                    if (!hazards[i].Triggered && ahead > 25f && ahead < 60f) return new InputFrame { GustFlickTriggered = true };
+                }
+                return new InputFrame { IsHolding = slopeNow < -0.02f && !tavi.IsTucked };
             }
 
             if (tavi.Mode == TaviRideMode.Airborne)
@@ -373,7 +428,8 @@ namespace WormWake
                 float bestSafeSlope = float.MaxValue;
                 bool imminentThreat = false;
 
-                for (int i = 0; i < 4; i++)
+                // A dive cannot be taken back, only steered or cancelled with a swipe up.
+                for (int i = tavi.IsDiving ? 1 : 0; i < 4; i++)
                 {
                     var p = PredictAirborneOutcome(tavi, terrain, hazards, tuning, holds[i], slides[i]);
                     preds[i] = p;
@@ -393,7 +449,8 @@ namespace WormWake
                     }
                 }
 
-                if (bestCleanIdx >= 0)
+                // Diving on the way up throws height away, so wait for the top.
+                if (bestCleanIdx >= 0 && (tavi.IsDiving || tavi.Vy <= 15f))
                 {
                     return new InputFrame { IsHolding = holds[bestCleanIdx], SlideX = slides[bestCleanIdx] };
                 }
@@ -402,6 +459,9 @@ namespace WormWake
                 {
                     return new InputFrame { IsHolding = false, GustFlickTriggered = true };
                 }
+
+                // Nothing clean yet: keep floating and wait, unless floating itself ends on a Prickler.
+                if (!tavi.IsDiving && !preds[0].HitsHazard) return default;
 
                 if (bestSafeIdx >= 0)
                 {

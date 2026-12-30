@@ -23,6 +23,8 @@ namespace WormWake
         private static Sprite _bestRunFlagSprite;
         private static Sprite _bestRunFlagPassedSprite;
         private static Sprite _townFountainSprite;
+        private static readonly Sprite[] _landingMarkers = new Sprite[3];
+        private static readonly Sprite[] _hands = new Sprite[2];
         private static Sprite _townBannerSprite;
 
         public static Sprite[] GetTaviTiltSprites()
@@ -428,6 +430,96 @@ namespace WormWake
             if (passed) _bestRunFlagPassedSprite = sp;
             else _bestRunFlagSprite = sp;
             return sp;
+        }
+
+        private static readonly string[] CleanMarkerRows =
+        {
+            "....###....",
+            "....###....",
+            "....###....",
+            ".#########.",
+            "..#######..",
+            "...#####...",
+            "....###....",
+            ".....#....."
+        };
+        private static readonly string[] PlainMarkerRows = { ".........", ".#######.", ".#######." };
+        private static readonly string[] BadMarkerRows =
+        {
+            "##.....##",
+            "###...###",
+            ".###.###.",
+            "..#####..",
+            "...###...",
+            "..#####..",
+            ".###.###.",
+            "###...###",
+            "##.....##"
+        };
+        private static readonly string[] HandUpRows =
+        {
+            "..............",
+            "..............",
+            "....###.......",
+            "....###.......",
+            "....###.......",
+            "....###.......",
+            "....######....",
+            "....#########.",
+            "##..##########",
+            "###.##########",
+            "##############",
+            ".#############",
+            "..############",
+            "...##########.",
+            "....########.."
+        };
+        private static readonly string[] HandDownRows =
+        {
+            "...*****......",
+            "..*.....*.....",
+            "..*.###.*.....",
+            "..*.###.*.....",
+            "...*###*......",
+            "....###.......",
+            "....######....",
+            "....#########.",
+            "##..##########",
+            "###.##########",
+            "##############",
+            ".#############",
+            "..############",
+            "...##########.",
+            "....########.."
+        };
+
+        /// <summary>Cyan arrow, cream dash or magenta cross: color and shape both tell how a dive ends.</summary>
+        public static Sprite GetLandingMarkerSprite(LandingOutcome outcome)
+        {
+            int i = outcome == LandingOutcome.Clean ? 0 : outcome == LandingOutcome.Plain ? 1 : 2;
+            if (_landingMarkers[i] != null) return _landingMarkers[i];
+            string[] rows = i == 0 ? CleanMarkerRows : i == 1 ? PlainMarkerRows : BadMarkerRows;
+            var color = MiragePalette.GetColor32(i == 0 ? MirageColor.W2 : i == 1 ? MirageColor.S5 : MirageColor.D2);
+            return _landingMarkers[i] = FromRows(rows, color, new Vector2(0.5f, 0f), "GB_LandingMarker_" + outcome);
+        }
+
+        /// <summary>Ghost hand for the control signs, with a cyan ring at the fingertip while it presses.</summary>
+        public static Sprite GetHandSprite(bool pressing)
+        {
+            int i = pressing ? 1 : 0;
+            if (_hands[i] != null) return _hands[i];
+            return _hands[i] = FromRows(pressing ? HandDownRows : HandUpRows, MiragePalette.GetColor32(MirageColor.N2), new Vector2(0.5f, 0.5f), "GB_Hand_" + i);
+        }
+
+        private static Sprite FromRows(string[] rows, Color32 color, Vector2 pivot, string name)
+        {
+            int w = rows[0].Length + 2, h = rows.Length + 2;
+            var grid = NewGrid(w, h);
+            for (int y = 0; y < rows.Length; y++)
+                for (int x = 0; x < rows[y].Length; x++)
+                    if (rows[y][x] != '.') SetPx(grid, w, h, x + 1, h - 2 - y, rows[y][x] == '#' ? color : MiragePalette.GetColor32(MirageColor.W2));
+            ApplyOutline(grid, w, h, MiragePalette.GetColor32(MirageColor.I0));
+            return ToSprite(grid, w, h, pivot, name);
         }
 
         public static Sprite GetTownFountainSprite()

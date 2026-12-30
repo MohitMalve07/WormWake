@@ -224,7 +224,7 @@ namespace WormWake
             if (hud != null) hud.ResetForNewRun();
             if (toastService != null) toastService.ClearQueue();
 
-            bool firstRun = profileService != null && !profileService.Data.tutorialCompleted;
+            bool firstRun = profileService != null && profileService.NeedsTutorial;
             if (runController != null)
             {
                 runController.StartNewRun(null, enableFirstRunOnboarding: firstRun);

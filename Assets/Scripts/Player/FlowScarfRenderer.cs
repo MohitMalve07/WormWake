@@ -123,6 +123,11 @@ namespace WormWake
             if (_historyCount == 0) return;
 
             int active = Mathf.Clamp(_activeBlockCount, 1, MaxBlocks);
+            // The lit part of the scarf is the lift left in the next swipe up. All dark = none until Tavi lands or slams.
+            float lift = tavi == null ? 1f
+                : tavi.Mode == TaviRideMode.Airborne && tavi.Simulation.GustsRemaining <= 0 ? 0f
+                : tavi.Simulation.SwipeStrength;
+            int lit = Mathf.CeilToInt(active * lift);
             Vector2 prevPos = _history[(_historyHead - 1 + HistoryCapacity) % HistoryCapacity];
             float accumulatedDist = 0f;
             int blockIdx = 0;
@@ -175,7 +180,7 @@ namespace WormWake
                 }
 
                 Vector2 p = _blockPositions[i];
-                Color32 fillColor = GetBlockColor(i, active, _currentStage);
+                Color32 fillColor = i < lit ? GetBlockColor(i, active, _currentStage) : ColorShadow;
                 WriteCenteredQuad(outlineQuad, p.x, p.y, 5f, OutlineColor);
                 WriteCenteredQuad(fillQuad, p.x, p.y, 3f, fillColor);
             }

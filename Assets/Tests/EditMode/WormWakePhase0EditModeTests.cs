@@ -206,13 +206,13 @@ namespace WormWake.Tests
             Assert.AreEqual(190f, tuning.maxSpeed);
             Assert.AreEqual(210f, tuning.lightGravity);
             Assert.AreEqual(640f, tuning.heavyGravity);
-            Assert.AreEqual(22f, tuning.cleanLandingAngleDeg);
-            Assert.AreEqual(14f, tuning.cleanLandingSpeedBoost);
+            Assert.AreEqual(45f, tuning.cleanLandingAngleDeg);
+            Assert.AreEqual(8f, tuning.cleanLandingSpeedBoost);
             Assert.AreEqual(175f, tuning.slamBounceUp);
             Assert.AreEqual(16f, tuning.slamBounceForward);
             Assert.AreEqual(120f, tuning.gustUpSpeed);
             Assert.AreEqual(96f, tuning.mabelStartSpeed);
-            Assert.AreEqual(132f, tuning.mabelMaxSpeed);
+            Assert.AreEqual(163f, tuning.mabelMaxSpeed);
             Assert.AreEqual(18f, tuning.mabelLungeInterval);
             Assert.AreEqual(200f, tuning.mabelMaxLagMeters);
             Assert.AreEqual(130f, tuning.wakeRumbleDistance);

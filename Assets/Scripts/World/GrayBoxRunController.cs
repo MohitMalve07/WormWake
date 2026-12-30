@@ -102,6 +102,9 @@ namespace WormWake
         private int _scheduleStartMeters;
         private bool _tickleOfferedThisRun;
         private bool _awaitingTickleDecision;
+        private LandingMarker _landingMarker;
+        private float _brakeDustTimer;
+        private bool _rideWarned;
         private RegionId _activeRegion = RegionId.GoldsandSea;
         private RegionId _transitionFromRegion = RegionId.GoldsandSea;
         private float _regionTransitionTimer;
@@ -329,6 +332,7 @@ namespace WormWake
                 tavi.Simulation.OnLandingResolved += HandleLandingResolved;
                 tavi.Simulation.OnSlam += HandleSlam;
                 tavi.Simulation.OnGustTriggered += HandleGustTriggered;
+                tavi.Simulation.OnDiveStarted += HandleDiveStarted;
                 tavi.Simulation.OnWormRideStarted += HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited += HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared += HandleExpressDuneCleared;
@@ -374,6 +378,7 @@ namespace WormWake
                 tavi.Simulation.OnLandingResolved -= HandleLandingResolved;
                 tavi.Simulation.OnSlam -= HandleSlam;
                 tavi.Simulation.OnGustTriggered -= HandleGustTriggered;
+                tavi.Simulation.OnDiveStarted -= HandleDiveStarted;
                 tavi.Simulation.OnWormRideStarted -= HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited -= HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared -= HandleExpressDuneCleared;
@@ -644,6 +649,7 @@ namespace WormWake
             terrain.PruneBehind(tavi.WorldX - 320f);
 
             _firstRunDirector.Step(dt);
+            tavi.Simulation.NeverTires = _firstRunDirector.IsActive;
 
             _rewards.StepGoldenHour(dt, tuning);
             mabel.Simulation.IsGoldenHourWatching = _rewards.IsGoldenHourActive;
@@ -685,6 +691,16 @@ namespace WormWake
             }
 
             tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods, _kiteMods);
+
+            if (tavi.Simulation.IsBraking && vfxManager != null)
+            {
+                _brakeDustTimer -= dt;
+                if (_brakeDustTimer <= 0f)
+                {
+                    _brakeDustTimer = 0.1f;
+                    vfxManager.PlayFacePlant(tavi.WorldX + 10f, tavi.WorldY);
+                }
+            }
 
             // Mabel step with First-Run free sneeze protection before first Worm Ride.
             mabel.Simulation.HoldLunges = _firstRunDirector.IsFirstRunProtected;
@@ -773,15 +789,16 @@ namespace WormWake
             // Worm Ride relics & countdown bar.
             if (tavi.Mode == TaviRideMode.WormRide)
             {
-                bool newRelic = _rewards.StepWormRideRelics(dt, tuning);
+                _rewards.StepWormRideRelics(dt, tuning);
                 mabel.SetVisibleRelicCount(_rewards.UnsavedWormRideRelics.Count);
-                if (newRelic && _rewards.UnsavedWormRideRelics.Count == 2 && _firstRunDirector.IsFirstRunProtected)
-                {
-                    tavi.Simulation.KeepOnMabelUntilHeld = false;
-                    if (hudPresenter != null) hudPresenter.ShowOnboardingCue("LET GO TO JUMP OFF!");
-                }
                 float frac = Mathf.Clamp01(mabel.Simulation.RideTimeRemaining / Mathf.Max(0.1f, mabel.Simulation.RideDuration));
                 bool urgent = mabel.Simulation.RideTimeRemaining <= 1.5f;
+                // First ride: show the way off once two relics are in. Later rides: only when time runs out.
+                if (!_rideWarned && (urgent || (_firstRunDirector.IsFirstRunProtected && _rewards.UnsavedWormRideRelics.Count >= 2)))
+                {
+                    _rideWarned = true;
+                    if (hudPresenter != null) hudPresenter.ShowOnboardingCue("SWIPE UP TO JUMP OFF!", GestureHint.SwipeUp);
+                }
                 if (hudPresenter != null)
                 {
                     hudPresenter.UpdateWormRideBar(true, frac, urgent);
@@ -818,6 +835,10 @@ namespace WormWake
                 if (hudPresenter != null) hudPresenter.SetDangerMarkVisible(warn, _runTime);
                 else if (dangerEdgeMark != null) dangerEdgeMark.enabled = warn;
             }
+
+            if (tavi.Simulation.IsCommittedDive) PraiseLesson(OnboardingTask.Dive);
+            if (_landingMarker == null) _landingMarker = new GameObject("LandingMarker").AddComponent<LandingMarker>();
+            _landingMarker.Sync(tavi.Simulation, terrain.Heightfield, entitySpawner, tuning, _progMods, tavi.LastLean);
 
             // Zero-pause kite fly-through selection.
             if (kiteOffers != null && kiteOffers.CheckSelection(tavi, out KiteType pickedKite))
@@ -1098,6 +1119,7 @@ namespace WormWake
             UpdateHudText();
             OnRunSummaryReady?.Invoke(summary);
             AudioManager.Instance?.PlaySfx("ui_results");
+            if (_landingMarker != null) _landingMarker.Hide();
             stateManager.SetState(GameState.Results);
             GameEvents.RaiseRunEnded(distM, _rewards.RunDew, _rewards.SavedRunRelics.Count);
         }
@@ -1147,6 +1169,7 @@ namespace WormWake
             {
                 case LandingOutcome.Clean:
                     _rewards.RegisterCleanMove(tuning);
+                    PraiseLesson(OnboardingTask.CleanLanding);
                     if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
                     if (cameraController != null) cameraController.PulseCleanStretch();
                     MobileHaptics.CleanLanding();
@@ -1211,9 +1234,24 @@ namespace WormWake
             }
         }
 
+        private void HandleDiveStarted()
+        {
+            MobileHaptics.UiTap();
+        }
+
+        private void PraiseLesson(OnboardingTask done)
+        {
+            if (!_firstRunDirector.NotifyDid(done)) return;
+            if (hudPresenter != null) hudPresenter.ClearOnboardingCue();
+            ShowCallout("NICE!", 0.8f);
+        }
+
         private void HandleGustTriggered()
         {
             AudioManager.Instance?.PlaySfx("surf_gust");
+            MobileHaptics.UiTap();
+            if (vfxManager != null) vfxManager.PlayFacePlant(tavi.WorldX, tavi.WorldY); // Only a puff of sand.
+            PraiseLesson(OnboardingTask.SwipeUp);
             if (entitySpawner != null && tavi != null)
             {
                 var enemies = entitySpawner.ActiveEntities;
@@ -1235,8 +1273,9 @@ namespace WormWake
             _rewards.BeginWormRide();
             _mabelBoss.NotifyWormRideStarted();
             mabel.SetVisibleRelicCount(0);
-            tavi.Simulation.KeepOnMabelUntilHeld = _firstRunDirector.IsFirstRunProtected;
-            if (_firstRunDirector.IsFirstRunProtected && hudPresenter != null) hudPresenter.ShowOnboardingCue("HOLD TO RIDE!");
+            _rideWarned = false;
+            tavi.Simulation.ThrowClearOnMabelDive = _firstRunDirector.IsFirstRunProtected;
+            if (_firstRunDirector.IsFirstRunProtected && hudPresenter != null) hudPresenter.ShowOnboardingCue("GRAB HER RELICS!");
             if (vfxManager != null) vfxManager.PlayWormRide(tavi.WorldX, tavi.WorldY + 12f);
             MobileHaptics.WormRide();
             AudioManager.Instance?.PlaySfx("mabel_wormride_start");
@@ -1246,7 +1285,7 @@ namespace WormWake
         private void HandleWormRideExited(bool safe)
         {
             var tuning = stateManager != null ? stateManager.Tuning : null;
-            if (_firstRunDirector.IsFirstRunProtected && hudPresenter != null) hudPresenter.ClearOnboardingCue();
+            if (hudPresenter != null) hudPresenter.ClearOnboardingCue();
             if (safe)
             {
                 _wormRidesSafe++;
@@ -1425,7 +1464,7 @@ namespace WormWake
             if (kind == OnboardingBeatKind.TriggerEasyWormRide && mabel != null && mabel.Simulation.IsArchRideable) return;
             if (!string.IsNullOrEmpty(message))
             {
-                if (hudPresenter != null) hudPresenter.ShowOnboardingCue(message);
+                if (hudPresenter != null) hudPresenter.ShowOnboardingCue(message, _firstRunDirector.CurrentHint);
                 else ShowCallout(message, 2.2f);
             }
             if (terrain == null || tavi == null || tuning == null) return;

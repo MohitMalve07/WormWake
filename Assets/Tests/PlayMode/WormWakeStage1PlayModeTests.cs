@@ -33,14 +33,17 @@ namespace WormWake.Tests
             int total = run.Scheduler.RemainingCount;
             var fired = new List<EncounterEvent>();
             float seconds = 0f;
+            var next = run.Scheduler.Next;
+            int before = total;
 
             while (seconds < 600f && !run.MabelBoss.IsActive)
             {
-                var next = run.Scheduler.HasNext ? run.Scheduler.Next : default;
-                int before = run.Scheduler.RemainingCount;
                 run.StepFixed(Dt);
                 tavi.Simulation.RefillCanteen(3);
+                // Compared with the last step, not with before StepFixed: the game also runs by itself during a yield.
                 if (run.Scheduler.RemainingCount < before) fired.Add(next);
+                next = run.Scheduler.HasNext ? run.Scheduler.Next : default;
+                before = run.Scheduler.RemainingCount;
                 seconds += Dt;
                 if (Mathf.RoundToInt(seconds * 60f) % 600 == 0) yield return null;
             }
