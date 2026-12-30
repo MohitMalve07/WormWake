@@ -1,0 +1,396 @@
+using UnityEngine;
+
+namespace WormWake
+{
+    /// <summary>
+    /// Procedural Mirage 32 gray-box sprite factory for Phase 1 prototyping.
+    /// Every sprite is Point-filtered, 16 PPU, strictly Mirage 32 palette, with 1 px Night Ink
+    /// outlines on touchable subjects and zero outlines on sky backgrounds.
+    /// Replaced in Phase 3/4 by Pixel-Core exported assets.
+    /// </summary>
+    public static class PixelSpriteFactory
+    {
+        private static Sprite[] _taviTiltSprites;
+        private static Sprite _scuttleSprite;
+        private static Sprite _pricklerSprite;
+        private static Sprite _mabelHeadSprite;
+        private static Sprite _mabelRingSprite;
+        private static Sprite _skySprite;
+
+        public static Sprite[] GetTaviTiltSprites()
+        {
+            if (_taviTiltSprites != null && _taviTiltSprites.Length == 5 && _taviTiltSprites[0] != null)
+                return _taviTiltSprites;
+
+            // Five discrete board tilt steps (steep up -> flat -> steep down), upright Tavi.
+            int[] boardSlopes = { -6, -3, 0, 3, 6 };
+            _taviTiltSprites = new Sprite[5];
+            for (int i = 0; i < 5; i++)
+            {
+                _taviTiltSprites[i] = BuildTaviTiltSprite(boardSlopes[i], $"GB_Tavi_Tilt_{i}");
+            }
+            return _taviTiltSprites;
+        }
+
+        public static Sprite GetScuttleSprite()
+        {
+            if (_scuttleSprite != null) return _scuttleSprite;
+            const int w = 23, h = 17;
+            var grid = NewGrid(w, h);
+            Color32 violet = MiragePalette.GetColor32(MirageColor.V1);
+            Color32 lilac = MiragePalette.GetColor32(MirageColor.V2);
+            Color32 night = MiragePalette.GetColor32(MirageColor.V0);
+
+            for (int y = 2; y < h - 1; y++)
+            {
+                for (int x = 1; x < w - 1; x++)
+                {
+                    float dx = (x - 11f) / 9.5f;
+                    float dy = (y - 3f) / 11f;
+                    if (dx * dx + dy * dy <= 1f && y >= 3)
+                    {
+                        Color32 c = violet;
+                        if (x < 10 && y > 8) c = lilac;
+                        else if (y < 5 || x > 16) c = night;
+                        grid[y * w + x] = c;
+                    }
+                }
+            }
+
+            // Two little eyes on upper-right side looking ahead.
+            SetPx(grid, w, h, 14, 7, MiragePalette.GetColor32(MirageColor.N2));
+            SetPx(grid, w, h, 15, 7, MiragePalette.GetColor32(MirageColor.I0));
+            SetPx(grid, w, h, 17, 7, MiragePalette.GetColor32(MirageColor.N2));
+            SetPx(grid, w, h, 18, 7, MiragePalette.GetColor32(MirageColor.I0));
+
+            ApplyOutline(grid, w, h, MiragePalette.GetColor32(MirageColor.I0));
+            _scuttleSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.12f), "GB_Scuttle");
+            return _scuttleSprite;
+        }
+
+        public static Sprite GetPricklerSprite()
+        {
+            if (_pricklerSprite != null) return _pricklerSprite;
+            const int w = 32, h = 29;
+            var grid = NewGrid(w, h);
+            Color32 green = MiragePalette.GetColor32(MirageColor.G1);
+            Color32 shade = MiragePalette.GetColor32(MirageColor.G0);
+            Color32 lime = MiragePalette.GetColor32(MirageColor.G2);
+            Color32 magenta = MiragePalette.GetColor32(MirageColor.D2);
+            Color32 tip = MiragePalette.GetColor32(MirageColor.D3);
+
+            // Round cactus body.
+            for (int y = 2; y < 22; y++)
+            {
+                for (int x = 6; x < 26; x++)
+                {
+                    float dx = (x - 16f) / 8.5f;
+                    float dy = (y - 11f) / 9f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        Color32 c = green;
+                        if (x < 12 && y > 13) c = lime;
+                        else if (x > 19 || y < 6) c = shade;
+                        grid[y * w + x] = c;
+                    }
+                }
+            }
+
+            // Sharp magenta spikes on top and sides (unmistakable danger shape).
+            DrawSpike(grid, w, h, 11, 19, -1, 1, 6, magenta, tip);
+            DrawSpike(grid, w, h, 16, 20, 0, 1, 7, magenta, tip);
+            DrawSpike(grid, w, h, 21, 19, 1, 1, 6, magenta, tip);
+            DrawSpike(grid, w, h, 7, 13, -1, 0, 5, magenta, tip);
+            DrawSpike(grid, w, h, 24, 13, 1, 0, 5, magenta, tip);
+
+            // Square eyes.
+            FillRect(grid, w, h, 12, 12, 3, 3, MiragePalette.GetColor32(MirageColor.N2));
+            FillRect(grid, w, h, 18, 12, 3, 3, MiragePalette.GetColor32(MirageColor.N2));
+            SetPx(grid, w, h, 13, 13, MiragePalette.GetColor32(MirageColor.I0));
+            SetPx(grid, w, h, 19, 13, MiragePalette.GetColor32(MirageColor.I0));
+
+            ApplyOutline(grid, w, h, MiragePalette.GetColor32(MirageColor.I0));
+            _pricklerSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.08f), "GB_Prickler");
+            return _pricklerSprite;
+        }
+
+        public static Sprite GetMabelHeadSprite()
+        {
+            if (_mabelHeadSprite != null) return _mabelHeadSprite;
+            const int w = 48, h = 48;
+            var grid = NewGrid(w, h);
+            Color32 violet = MiragePalette.GetColor32(MirageColor.V1);
+            Color32 lilac = MiragePalette.GetColor32(MirageColor.V2);
+            Color32 night = MiragePalette.GetColor32(MirageColor.V0);
+            Color32 mouth = MiragePalette.GetColor32(MirageColor.D0);
+            Color32 gum = MiragePalette.GetColor32(MirageColor.D1);
+            Color32 white = MiragePalette.GetColor32(MirageColor.N2);
+            Color32 ink = MiragePalette.GetColor32(MirageColor.I0);
+            Color32 thorn = MiragePalette.GetColor32(MirageColor.D2);
+
+            for (int y = 2; y < h - 2; y++)
+            {
+                for (int x = 2; x < w - 2; x++)
+                {
+                    float dx = (x - 24f) / 20f;
+                    float dy = (y - 23f) / 19f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        Color32 c = violet;
+                        if (x < 20 && y > 26) c = lilac;
+                        else if (y < 14 || x > 36) c = night;
+                        grid[y * w + x] = c;
+                    }
+                }
+            }
+
+            // Three magenta thorns behind her head (early foreshadowing).
+            DrawSpike(grid, w, h, 10, 39, -1, 1, 6, thorn, MiragePalette.GetColor32(MirageColor.D3));
+            DrawSpike(grid, w, h, 15, 41, 0, 1, 6, thorn, MiragePalette.GetColor32(MirageColor.D3));
+            DrawSpike(grid, w, h, 20, 41, 0, 1, 5, thorn, MiragePalette.GetColor32(MirageColor.D3));
+
+            // Round mouth facing right with chunky teeth.
+            for (int y = 10; y <= 30; y++)
+            {
+                for (int x = 22; x <= 42; x++)
+                {
+                    float dx = (x - 32f) / 9f;
+                    float dy = (y - 20f) / 9.5f;
+                    float d2 = dx * dx + dy * dy;
+                    if (d2 <= 0.72f) grid[y * w + x] = mouth;
+                    else if (d2 <= 1f) grid[y * w + x] = gum;
+                }
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = (i / 6f) * Mathf.PI * 2f;
+                int tx = Mathf.RoundToInt(32f + Mathf.Cos(ang) * 7.2f);
+                int ty = Mathf.RoundToInt(20f + Mathf.Sin(ang) * 7.2f);
+                FillRect(grid, w, h, tx - 1, ty - 1, 3, 3, white);
+            }
+
+            // Two funny heavy-lidded eyes on top looking forward.
+            FillRect(grid, w, h, 16, 31, 6, 6, white);
+            FillRect(grid, w, h, 25, 31, 6, 6, white);
+            FillRect(grid, w, h, 16, 35, 6, 2, violet);
+            FillRect(grid, w, h, 25, 35, 6, 2, violet);
+            FillRect(grid, w, h, 19, 32, 2, 2, ink);
+            FillRect(grid, w, h, 28, 32, 2, 2, ink);
+
+            ApplyOutline(grid, w, h, ink);
+            _mabelHeadSprite = ToSprite(grid, w, h, new Vector2(0.85f, 0.35f), "GB_Mabel_Head");
+            return _mabelHeadSprite;
+        }
+
+        public static Sprite GetMabelRingSprite()
+        {
+            if (_mabelRingSprite != null) return _mabelRingSprite;
+            const int w = 24, h = 24;
+            var grid = NewGrid(w, h);
+            Color32 violet = MiragePalette.GetColor32(MirageColor.V1);
+            Color32 lilac = MiragePalette.GetColor32(MirageColor.V2);
+            Color32 night = MiragePalette.GetColor32(MirageColor.V0);
+
+            for (int y = 2; y < h - 2; y++)
+            {
+                for (int x = 2; x < w - 2; x++)
+                {
+                    float dx = (x - 12f) / 9.5f;
+                    float dy = (y - 12f) / 9.5f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        Color32 c = violet;
+                        if (y > 15) c = lilac;
+                        else if (y < 8 || x % 6 == 0) c = night;
+                        grid[y * w + x] = c;
+                    }
+                }
+            }
+
+            ApplyOutline(grid, w, h, MiragePalette.GetColor32(MirageColor.I0));
+            _mabelRingSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_Mabel_Ring");
+            return _mabelRingSprite;
+        }
+
+        public static Sprite GetSkyBackdropSprite()
+        {
+            if (_skySprite != null) return _skySprite;
+            const int w = 216, h = 384;
+            var grid = NewGrid(w, h);
+
+            Color32 k0 = MiragePalette.GetColor32(MirageColor.K0);
+            Color32 k1 = MiragePalette.GetColor32(MirageColor.K1);
+            Color32 k2 = MiragePalette.GetColor32(MirageColor.K2);
+            Color32 k3 = MiragePalette.GetColor32(MirageColor.K3);
+            Color32 s5 = MiragePalette.GetColor32(MirageColor.S5);
+
+            // Flat sky bands with broken 3 px brush-stroke transition bars (no outlines, no gradients).
+            for (int y = 0; y < h; y++)
+            {
+                Color32 band = y < 130 ? k3 : y < 210 ? k2 : y < 295 ? k1 : k0;
+                for (int x = 0; x < w; x++)
+                {
+                    grid[y * w + x] = band;
+                }
+            }
+
+            DrawBrokenBar(grid, w, 130, 3, 28, k2);
+            DrawBrokenBar(grid, w, 210, 3, 34, k1);
+            DrawBrokenBar(grid, w, 295, 3, 26, k0);
+
+            // Simple sun disc in upper-right sky (lighting still obeys upper-left Art Bible rule).
+            const int sunX = 162, sunY = 236, sunR = 20;
+            for (int y = sunY - sunR; y <= sunY + sunR; y++)
+            {
+                for (int x = sunX - sunR; x <= sunX + sunR; x++)
+                {
+                    if ((x - sunX) * (x - sunX) + (y - sunY) * (y - sunY) <= sunR * sunR)
+                    {
+                        SetPx(grid, w, h, x, y, s5);
+                    }
+                }
+            }
+
+            _skySprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_Sky_GoldsandSea");
+            return _skySprite;
+        }
+
+        private static Sprite BuildTaviTiltSprite(int deltaY, string name)
+        {
+            const int w = 34, h = 29;
+            var grid = NewGrid(w, h);
+            Color32 white = MiragePalette.GetColor32(MirageColor.N2);
+            Color32 linen = MiragePalette.GetColor32(MirageColor.N1);
+            Color32 cyan = MiragePalette.GetColor32(MirageColor.W2);
+            Color32 wellBlue = MiragePalette.GetColor32(MirageColor.W1);
+            Color32 teal = MiragePalette.GetColor32(MirageColor.K1);
+            Color32 skin = MiragePalette.GetColor32(MirageColor.S1);
+            Color32 violet = MiragePalette.GetColor32(MirageColor.V1);
+            Color32 lilac = MiragePalette.GetColor32(MirageColor.V2);
+            Color32 ink = MiragePalette.GetColor32(MirageColor.I0);
+            Color32 glint = MiragePalette.GetColor32(MirageColor.W3);
+
+            // Board tilted in discrete drawn step (never rotated in Transform).
+            for (int x = 3; x <= 30; x++)
+            {
+                float t = (x - 3f) / 27f;
+                int y = Mathf.RoundToInt(7f + Mathf.Lerp(deltaY * 0.5f, -deltaY * 0.5f, t));
+                SetPx(grid, w, h, x, y, lilac);
+                SetPx(grid, w, h, x, y - 1, violet);
+                SetPx(grid, w, h, x, y - 2, violet);
+            }
+
+            // Upright teal tunic & skin.
+            FillRect(grid, w, h, 14, 9, 6, 7, teal);
+            FillRect(grid, w, h, 17, 13, 3, 2, skin);
+
+            // Signature Dew Cyan scarf stub (code-driven scarf extends behind in Phase 2).
+            FillRect(grid, w, h, 10, 15, 6, 2, cyan);
+            FillRect(grid, w, h, 7, 14, 4, 2, wellBlue);
+
+            // Round Bone White hood + dark goggles looking forward.
+            for (int y = 15; y <= 24; y++)
+            {
+                for (int x = 13; x <= 22; x++)
+                {
+                    float dx = (x - 17.5f) / 4.8f;
+                    float dy = (y - 19.5f) / 4.8f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        grid[y * w + x] = y < 17 ? linen : white;
+                    }
+                }
+            }
+
+            FillRect(grid, w, h, 18, 19, 4, 2, ink);
+            SetPx(grid, w, h, 19, 20, glint);
+            SetPx(grid, w, h, 21, 20, glint);
+
+            // Little Pip silhouette ears on the back of the board.
+            FillRect(grid, w, h, 6, 9, 4, 4, MiragePalette.GetColor32(MirageColor.S4));
+            SetPx(grid, w, h, 6, 13, MiragePalette.GetColor32(MirageColor.S4));
+            SetPx(grid, w, h, 9, 13, MiragePalette.GetColor32(MirageColor.S4));
+
+            ApplyOutline(grid, w, h, ink);
+            return ToSprite(grid, w, h, new Vector2(0.5f, 0.22f), name);
+        }
+
+        private static void DrawSpike(Color32[] grid, int w, int h, int bx, int by, int dx, int dy, int len, Color32 body, Color32 tip)
+        {
+            for (int i = 0; i < len; i++)
+            {
+                Color32 c = i >= len - 2 ? tip : body;
+                SetPx(grid, w, h, bx + dx * i, by + dy * i, c);
+                if (i < len - 2)
+                {
+                    if (dx == 0) SetPx(grid, w, h, bx + 1, by + dy * i, body);
+                    else SetPx(grid, w, h, bx + dx * i, by + 1, body);
+                }
+            }
+        }
+
+        private static void DrawBrokenBar(Color32[] grid, int w, int startY, int thickness, int segLen, Color32 color)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                if (((x / segLen) % 2) == 0)
+                {
+                    for (int y = startY; y < startY + thickness; y++)
+                    {
+                        grid[y * w + x] = color;
+                    }
+                }
+            }
+        }
+
+        private static Color32[] NewGrid(int w, int h) => new Color32[w * h];
+
+        private static void SetPx(Color32[] grid, int w, int h, int x, int y, Color32 color)
+        {
+            if (x < 0 || x >= w || y < 0 || y >= h) return;
+            grid[y * w + x] = color;
+        }
+
+        private static void FillRect(Color32[] grid, int w, int h, int x0, int y0, int rw, int rh, Color32 color)
+        {
+            for (int y = y0; y < y0 + rh; y++)
+                for (int x = x0; x < x0 + rw; x++)
+                    SetPx(grid, w, h, x, y, color);
+        }
+
+        private static void ApplyOutline(Color32[] grid, int w, int h, Color32 outlineColor)
+        {
+            var copy = (Color32[])grid.Clone();
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    if (copy[y * w + x].a != 0) continue;
+                    bool touch =
+                        (x > 0 && copy[y * w + (x - 1)].a > 0) ||
+                        (x < w - 1 && copy[y * w + (x + 1)].a > 0) ||
+                        (y > 0 && copy[(y - 1) * w + x].a > 0) ||
+                        (y < h - 1 && copy[(y + 1) * w + x].a > 0);
+                    if (touch) grid[y * w + x] = outlineColor;
+                }
+            }
+        }
+
+        private static Sprite ToSprite(Color32[] grid, int w, int h, Vector2 pivot, string name)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = name + "_Tex",
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+            tex.SetPixels32(grid);
+            tex.Apply(false, false);
+
+            var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), pivot, WorldScale.PixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = name;
+            return sprite;
+        }
+    }
+}

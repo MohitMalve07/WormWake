@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -9,6 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace WormWake.Editor
 {
@@ -23,9 +25,14 @@ namespace WormWake.Editor
         private const string DataRoot = "Assets/Data";
         private const string PaletteDir = "Assets/Data/Palette";
         private const string RegionsDir = "Assets/Data/Regions";
+        private const string ChunksDir = "Assets/Data/Chunks";
+        private const string PrefabsDir = "Assets/Prefabs";
         private const string TuningPath = "Assets/Data/GameTuningConfig.asset";
         private const string ArtLibraryPath = "Assets/Data/ArtLibrary.asset";
         private const string AudioLibraryPath = "Assets/Data/AudioLibrary.asset";
+        private const string GoldsandRegionPath = "Assets/Data/Regions/Region_01_GoldsandSea.asset";
+        private const string ScuttlePrefabPath = "Assets/Prefabs/GrayBox_Scuttle.prefab";
+        private const string PricklerPrefabPath = "Assets/Prefabs/GrayBox_Prickler.prefab";
         private const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
 
         [MenuItem("WormWake/Build Phase 0 Foundation")]
@@ -49,11 +56,39 @@ namespace WormWake.Editor
             Debug.Log($"[WormWake] Phase 0 foundation built. spritePackerMode={EditorSettings.spritePackerMode}, fixedDeltaTime={Time.fixedDeltaTime}");
         }
 
+        [MenuItem("WormWake/Build Phase 1 Gray Box")]
+        public static void BuildPhase1GrayBox()
+        {
+            EnsureDirectories();
+            ConfigureProjectSettings();
+            GenerateMiragePaletteAssets();
+
+            var tuning = CreateOrUpdateTuningAsset();
+            CreateAssetIfMissing<ArtLibrary>(ArtLibraryPath);
+            CreateAssetIfMissing<AudioLibrary>(AudioLibraryPath);
+            CreateOrUpdateRegionAssets();
+
+            var chunks = CreateOrUpdateDuneChunks();
+            var goldsand = AssetDatabase.LoadAssetAtPath<RegionConfig>(GoldsandRegionPath);
+            var scuttlePrefab = CreateOrUpdateEnemyPrefab(ScuttlePrefabPath, EnemyType.Scuttle, 12f);
+            var pricklerPrefab = CreateOrUpdateEnemyPrefab(PricklerPrefabPath, EnemyType.Prickler, 13f);
+
+            BuildPhase1GrayBoxScene(tuning, goldsand, chunks, scuttlePrefab, pricklerPrefab);
+            UpdateBuildSettings();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[WormWake] Phase 1 gray box built. chunks={chunks.Length}, spritePackerMode={EditorSettings.spritePackerMode}, fixedDeltaTime={Time.fixedDeltaTime}");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);
             Directory.CreateDirectory(PaletteDir);
             Directory.CreateDirectory(RegionsDir);
+            Directory.CreateDirectory(ChunksDir);
+            Directory.CreateDirectory(PrefabsDir);
             Directory.CreateDirectory("Assets/Scenes");
         }
 
@@ -329,6 +364,187 @@ namespace WormWake.Editor
             EditorUtility.SetDirty(stateManager);
 
             systemsGo.AddComponent<PoolManager>();
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        private static DuneChunkConfig[] CreateOrUpdateDuneChunks()
+        {
+            // 8 hand-authored non-mirrored chunks: 3-5 dunes each, widths 100-175 m,
+            // heights 20-44 m, no two adjacent dunes sharing the same width (GDD pp. 3-4, 10).
+            var specs = new[]
+            {
+                ("Chunk_01", new[] { D(128, 30, 0), D(154, 38, 4), D(112, 26, -2) }),
+                ("Chunk_02", new[] { D(116, 28, 2), D(168, 42, -4), D(134, 32, 0), D(108, 24, 2) }),
+                ("Chunk_03", new[] { D(148, 36, -2), D(104, 22, 4), D(162, 44, -4) }),
+                ("Chunk_04", new[] { D(120, 26, 0), D(138, 34, 6), D(114, 28, 0), D(172, 42, -6), D(126, 30, 0) }),
+                ("Chunk_05", new[] { D(164, 40, -4), D(122, 30, 2), D(146, 36, 0), D(106, 22, -2) }),
+                ("Chunk_06", new[] { D(102, 24, 2), D(130, 32, 6), D(158, 44, 0) }),
+                ("Chunk_07", new[] { D(140, 34, -2), D(174, 40, -6), D(118, 26, 2), D(150, 38, 0) }),
+                ("Chunk_08", new[] { D(110, 28, 0), D(144, 34, 4), D(126, 24, -2), D(166, 42, -4), D(132, 32, 0) })
+            };
+
+            var result = new DuneChunkConfig[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                string path = $"{ChunksDir}/{specs[i].Item1}.asset";
+                var chunk = CreateAssetIfMissing<DuneChunkConfig>(path);
+                chunk.chunkId = specs[i].Item1;
+                chunk.dunes = specs[i].Item2;
+                EditorUtility.SetDirty(chunk);
+                result[i] = chunk;
+            }
+            return result;
+        }
+
+        private static DuneSpec D(float width, float height, float valleyOffset, bool cracked = false)
+        {
+            return new DuneSpec
+            {
+                widthMeters = width,
+                heightMeters = height,
+                valleyOffsetMeters = valleyOffset,
+                isCrackedRoofEligible = cracked
+            };
+        }
+
+        private static GameObject CreateOrUpdateEnemyPrefab(string prefabPath, EnemyType type, float radius)
+        {
+            var tempGo = new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
+            var sr = tempGo.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = type == EnemyType.Scuttle ? 12 : 11;
+            var entity = tempGo.AddComponent<GrayBoxEntity>();
+            entity.Configure(type, 0f, 0f, radius);
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(tempGo, prefabPath);
+            UnityEngine.Object.DestroyImmediate(tempGo);
+            return prefab;
+        }
+
+        private static void BuildPhase1GrayBoxScene(
+            GameTuningConfig tuning,
+            RegionConfig goldsand,
+            DuneChunkConfig[] chunks,
+            GameObject scuttlePrefab,
+            GameObject pricklerPrefab)
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Main Camera with URP PixelPerfectCamera at 216x384, 16 PPU.
+            var cameraGo = new GameObject("Main Camera");
+            cameraGo.tag = "MainCamera";
+            cameraGo.transform.position = new Vector3(0f, 0f, -10f);
+
+            var cam = cameraGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = (tuning.refResolutionY / 2f) / tuning.pixelsPerUnit;
+            cam.allowHDR = false;
+            cam.allowMSAA = false;
+            cam.allowDynamicResolution = false;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = MiragePalette.HighBlue;
+
+            cameraGo.AddComponent<AudioListener>();
+
+            var pp = cameraGo.AddComponent<PixelPerfectCamera>();
+            pp.assetsPPU = tuning.pixelsPerUnit;
+            pp.refResolutionX = tuning.refResolutionX;
+            pp.refResolutionY = tuning.refResolutionY;
+            pp.gridSnapping = PixelPerfectCamera.GridSnapping.PixelSnapping;
+            pp.cropFrame = PixelPerfectCamera.CropFrame.Pillarbox;
+
+            var surfCam = cameraGo.AddComponent<SurfCameraController>();
+
+            // Single EventSystem using New Input System UI module.
+            var eventSystemGo = new GameObject("EventSystem");
+            eventSystemGo.AddComponent<EventSystem>();
+            eventSystemGo.AddComponent<InputSystemUIInputModule>();
+
+            // Core systems root.
+            var systemsGo = new GameObject("Systems");
+            var stateManager = systemsGo.AddComponent<GameStateManager>();
+            stateManager.SetTuning(tuning);
+            EditorUtility.SetDirty(stateManager);
+
+            var poolManager = systemsGo.AddComponent<PoolManager>();
+
+            // Flat Goldsand Sea sky backdrop (no outlines).
+            var skyGo = new GameObject("SkyBackdrop");
+            var skySr = skyGo.AddComponent<SpriteRenderer>();
+            skySr.sortingOrder = -50;
+            skySr.sprite = PixelSpriteFactory.GetSkyBackdropSprite();
+
+            // Procedural C1 dune terrain + 5-band Mirage 32 sand mesh.
+            var terrainGo = new GameObject("DuneTerrain");
+            var terrainSys = terrainGo.AddComponent<DuneTerrainSystem>();
+            terrainSys.SetChunks(chunks);
+            terrainGo.AddComponent<MeshFilter>();
+            terrainGo.AddComponent<MeshRenderer>();
+            var sandRenderer = terrainGo.AddComponent<DuneSandRenderer>();
+            sandRenderer.Configure(terrainSys, goldsand, cam);
+
+            // Tavi & one-thumb input.
+            var taviGo = new GameObject("Tavi");
+            var inputHandler = taviGo.AddComponent<OneThumbInputHandler>();
+            inputHandler.SetTuning(tuning);
+            taviGo.AddComponent<SpriteRenderer>();
+            var tavi = taviGo.AddComponent<TaviController>();
+            tavi.SetInputHandler(inputHandler);
+
+            // Mabel chase & rideable moving arch.
+            var mabelGo = new GameObject("Mabel");
+            var mabel = mabelGo.AddComponent<MabelController>();
+
+            // Pooled Scuttle & Prickler spawner.
+            var spawnerGo = new GameObject("EntitySpawner");
+            var spawner = spawnerGo.AddComponent<GrayBoxEntitySpawner>();
+            spawner.Configure(terrainSys, poolManager, scuttlePrefab, pricklerPrefab);
+
+            surfCam.Configure(tavi, mabel, tuning, skyGo.transform);
+
+            // Minimal top-strip Screen Space - Overlay gray-box HUD (bottom quarter kept clear).
+            var canvasGo = new GameObject("GrayBoxHudCanvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(tuning.refResolutionX * 2f, tuning.refResolutionY * 2f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            var topTextGo = new GameObject("HudTopText");
+            topTextGo.transform.SetParent(canvasGo.transform, false);
+            var topText = topTextGo.AddComponent<TextMeshProUGUI>();
+            topText.fontSize = 18;
+            topText.color = MiragePalette.BoneWhite;
+            topText.alignment = TextAlignmentOptions.TopLeft;
+            topText.raycastTarget = false;
+            var topRt = topText.rectTransform;
+            topRt.anchorMin = new Vector2(0f, 1f);
+            topRt.anchorMax = new Vector2(1f, 1f);
+            topRt.pivot = new Vector2(0.5f, 1f);
+            topRt.anchoredPosition = new Vector2(0f, -14f);
+            topRt.sizeDelta = new Vector2(-28f, 70f);
+
+            var bannerGo = new GameObject("HudBannerText");
+            bannerGo.transform.SetParent(canvasGo.transform, false);
+            var bannerText = bannerGo.AddComponent<TextMeshProUGUI>();
+            bannerText.fontSize = 24;
+            bannerText.color = MiragePalette.HotTip;
+            bannerText.alignment = TextAlignmentOptions.Center;
+            bannerText.raycastTarget = false;
+            bannerText.text = string.Empty;
+            var bannerRt = bannerText.rectTransform;
+            bannerRt.anchorMin = new Vector2(0.5f, 0.5f);
+            bannerRt.anchorMax = new Vector2(0.5f, 0.5f);
+            bannerRt.pivot = new Vector2(0.5f, 0.5f);
+            bannerRt.anchoredPosition = new Vector2(0f, 40f);
+            bannerRt.sizeDelta = new Vector2(360f, 120f);
+
+            // Run coordinator.
+            var runGo = new GameObject("RunController");
+            var runController = runGo.AddComponent<GrayBoxRunController>();
+            runController.Configure(stateManager, terrainSys, sandRenderer, tavi, mabel, spawner, surfCam, topText, bannerText);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
         }

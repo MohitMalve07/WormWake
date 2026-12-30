@@ -1,0 +1,445 @@
+using System;
+using UnityEngine;
+
+namespace WormWake
+{
+    public enum TaviRideMode
+    {
+        GroundedDune,
+        Airborne,
+        FacePlantStuck,
+        WormRide
+    }
+
+    /// <summary>
+    /// Pure C# deterministic surfing physics for Tavi. Runs strictly in meters
+    /// (1 m = 1 virtual px on 216x384). Testable directly in EditMode and wrapped by TaviController.
+    /// </summary>
+    public class TaviSurfSimulation
+    {
+        private const float MinimumWormRideLatchSeconds = 0.18f;
+
+        public float X { get; private set; }
+        public float Y { get; private set; }
+        public float Vx { get; private set; }
+        public float Vy { get; private set; }
+        public float Speed { get; private set; }
+        public TaviRideMode Mode { get; private set; }
+        public int BoardTiltIndex { get; private set; } = 2;
+        public int GustsRemaining { get; private set; }
+        public int SlamChainCount { get; private set; }
+        public int Canteens { get; private set; }
+        public int MaxCanteens { get; private set; }
+        public float FacePlantTimer { get; private set; }
+        public float InvulnerabilityTimer { get; private set; }
+        public float WormRideElapsed { get; private set; }
+
+        public int CleanLandingCount { get; private set; }
+        public int PlainLandingCount { get; private set; }
+        public int FacePlantCount { get; private set; }
+        public int SlamCount { get; private set; }
+
+        public bool IsAlive => Canteens > 0;
+
+        public event Action<LandingOutcome> OnLandingResolved;
+        public event Action<int> OnSlam;
+        public event Action OnGustTriggered;
+        public event Action<int, int> OnCanteensChanged;
+        public event Action OnWormRideStarted;
+        public event Action<bool> OnWormRideExited;
+
+        public void Reset(
+            float startX,
+            float startY,
+            GameTuningConfig tuning,
+            RunProgressionModifiers progMods,
+            RunKiteModifiers kiteMods)
+        {
+            X = startX;
+            Y = startY;
+            float baseSpeed = tuning != null ? tuning.minSpeed + 22f : 92f;
+            Speed = baseSpeed;
+            Vx = baseSpeed;
+            Vy = 0f;
+            Mode = TaviRideMode.GroundedDune;
+            BoardTiltIndex = 2;
+            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            SlamChainCount = 0;
+
+            int maxCanteens = Mathf.Max(1, (progMods.MaxCanteens > 0 ? progMods.MaxCanteens : 3) + kiteMods.CanteenDelta);
+            MaxCanteens = maxCanteens;
+            Canteens = maxCanteens;
+
+            FacePlantTimer = 0f;
+            InvulnerabilityTimer = 0f;
+            WormRideElapsed = 0f;
+
+            CleanLandingCount = 0;
+            PlainLandingCount = 0;
+            FacePlantCount = 0;
+            SlamCount = 0;
+        }
+
+        public void PlaceForTest(
+            float x,
+            float y,
+            float vx,
+            float vy,
+            TaviRideMode mode,
+            int maxGusts = 1)
+        {
+            X = x;
+            Y = y;
+            Vx = vx;
+            Vy = vy;
+            Speed = Mathf.Max(1f, Mathf.Sqrt(vx * vx + vy * vy));
+            Mode = mode;
+            GustsRemaining = maxGusts;
+            FacePlantTimer = 0f;
+            WormRideElapsed = 0f;
+        }
+
+        public void Step(
+            float dt,
+            InputFrame input,
+            DuneHeightfield terrain,
+            IMabelArchSurface mabelArch,
+            GameTuningConfig tuning,
+            RunProgressionModifiers progMods,
+            RunKiteModifiers kiteMods)
+        {
+            if (tuning == null || terrain == null || !IsAlive) return;
+
+            if (InvulnerabilityTimer > 0f)
+            {
+                InvulnerabilityTimer = Mathf.Max(0f, InvulnerabilityTimer - dt);
+            }
+
+            float gravScale = progMods.GravityScale > 0f ? progMods.GravityScale : 1f;
+            float accelScale = progMods.SpeedAccelScale > 0f ? progMods.SpeedAccelScale : 1f;
+
+            switch (Mode)
+            {
+                case TaviRideMode.FacePlantStuck:
+                    StepFacePlant(dt, terrain, tuning);
+                    break;
+                case TaviRideMode.GroundedDune:
+                    StepGrounded(dt, input, terrain, tuning, gravScale, accelScale, kiteMods);
+                    break;
+                case TaviRideMode.Airborne:
+                    StepAirborne(dt, input, terrain, mabelArch, tuning, progMods, kiteMods, gravScale);
+                    break;
+                case TaviRideMode.WormRide:
+                    StepWormRide(dt, input, mabelArch, tuning);
+                    break;
+            }
+        }
+
+        public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        {
+            Mode = TaviRideMode.Airborne;
+            SlamChainCount++;
+            SlamCount++;
+            Vy = tuning.slamBounceUp;
+            Vx = Mathf.Min(tuning.maxSpeed, Mathf.Max(Vx, tuning.minSpeed) + tuning.slamBounceForward);
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            UpdateBoardTiltFromVelocity();
+            OnSlam?.Invoke(SlamChainCount);
+            return SlamChainCount;
+        }
+
+        public bool ApplyDamage(int canteensLost, GameTuningConfig tuning)
+        {
+            if (canteensLost <= 0 || InvulnerabilityTimer > 0f || !IsAlive) return false;
+
+            Canteens = Mathf.Max(0, Canteens - canteensLost);
+            InvulnerabilityTimer = tuning.invulnerabilitySeconds;
+            OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
+            return true;
+        }
+
+        public bool ApplyMabelBite(GameTuningConfig tuning)
+        {
+            bool damaged = ApplyDamage(1, tuning);
+            if (!damaged) return false;
+
+            if (IsAlive)
+            {
+                Mode = TaviRideMode.Airborne;
+                Vy = 115f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 35f);
+                Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+                UpdateBoardTiltFromVelocity();
+            }
+            return true;
+        }
+
+        private void StepFacePlant(float dt, DuneHeightfield terrain, GameTuningConfig tuning)
+        {
+            FacePlantTimer -= dt;
+            Y = terrain.GetHeight(X);
+            Vx = 0f;
+            Vy = 0f;
+            BoardTiltIndex = 4;
+
+            if (FacePlantTimer <= 0f)
+            {
+                FacePlantTimer = 0f;
+                Mode = TaviRideMode.GroundedDune;
+                Speed = tuning.minSpeed;
+                Vx = Speed;
+            }
+        }
+
+        private void StepGrounded(
+            float dt,
+            InputFrame input,
+            DuneHeightfield terrain,
+            GameTuningConfig tuning,
+            float gravScale,
+            float accelScale,
+            RunKiteModifiers kiteMods)
+        {
+            float slope = terrain.GetSlope(X);
+            float theta = Mathf.Atan(slope);
+            float g = (input.IsHolding ? tuning.heavyGravity : tuning.lightGravity) * gravScale;
+
+            // Downhill (negative slope) accelerates; uphill decelerates.
+            float slopeAccel = -g * Mathf.Sin(theta) * accelScale;
+            Speed += slopeAccel * dt;
+
+            // Deliberate braking when holding and sliding back on sand so player can invite Mabel closer.
+            if (input.IsHolding && input.SlideX < -0.25f)
+            {
+                float brakeStrength = Mathf.InverseLerp(-0.25f, -1f, input.SlideX);
+                Speed -= 190f * brakeStrength * dt;
+            }
+            else if (Speed < tuning.minSpeed + 14f)
+            {
+                // Gentle baseline push keeps endless surfing lively even on gentle rises.
+                Speed += 18f * dt;
+            }
+
+            // Light surface drag at extreme top speeds.
+            Speed -= Speed * 0.06f * dt;
+            Speed = Mathf.Clamp(Speed, tuning.minSpeed, tuning.maxSpeed);
+
+            float vx = Speed * Mathf.Cos(theta);
+            float vy = Speed * Mathf.Sin(theta);
+            float nextX = X + vx * dt;
+            float groundNextY = terrain.GetHeight(nextX);
+
+            if (!input.IsHolding)
+            {
+                float ballisticY = Y + vy * dt - 0.5f * g * dt * dt;
+                if (ballisticY > groundNextY + 0.08f)
+                {
+                    X = nextX;
+                    Y = ballisticY;
+                    Vx = vx;
+                    Vy = vy - g * dt;
+                    Mode = TaviRideMode.Airborne;
+                    GustsRemaining = kiteMods.MaxGustsPerFlight;
+                    SlamChainCount = 0;
+                    UpdateBoardTiltFromVelocity();
+                    return;
+                }
+            }
+
+            X = nextX;
+            Y = groundNextY;
+            Vx = vx;
+            Vy = vy;
+            BoardTiltIndex = AngleToTiltIndex(theta * Mathf.Rad2Deg);
+        }
+
+        private void StepAirborne(
+            float dt,
+            InputFrame input,
+            DuneHeightfield terrain,
+            IMabelArchSurface mabelArch,
+            GameTuningConfig tuning,
+            RunProgressionModifiers progMods,
+            RunKiteModifiers kiteMods,
+            float gravScale)
+        {
+            if (input.GustFlickTriggered && GustsRemaining > 0)
+            {
+                float gustLift = progMods.GustLiftMultiplier > 0f ? progMods.GustLiftMultiplier : 1f;
+                Vy = Mathf.Max(Vy, tuning.gustUpSpeed * gustLift);
+                GustsRemaining--;
+                OnGustTriggered?.Invoke();
+            }
+
+            float g = (input.IsHolding ? tuning.heavyGravity : tuning.lightGravity) * gravScale;
+
+            // Steerable dive: slide forward to stretch dive across crests, back to drop sharply.
+            if (input.IsHolding)
+            {
+                if (Mathf.Abs(input.SlideX) > 0.1f)
+                {
+                    float targetVx = Mathf.Lerp(tuning.minSpeed * 0.72f, tuning.maxSpeed, (input.SlideX + 1f) * 0.5f);
+                    Vx = Mathf.MoveTowards(Vx, targetVx, 240f * dt);
+                }
+
+                if (input.SlideX < -0.15f)
+                {
+                    float steepFactor = Mathf.Lerp(1f, 1.25f, Mathf.InverseLerp(-0.15f, -1f, input.SlideX));
+                    g *= steepFactor;
+                }
+                else if (input.SlideX > 0.15f)
+                {
+                    float stretchFactor = Mathf.Lerp(1f, 0.78f, Mathf.InverseLerp(0.15f, 1f, input.SlideX));
+                    g *= stretchFactor;
+                }
+            }
+
+            float prevY = Y;
+            Vy -= g * dt;
+            X += Vx * dt;
+            Y += Vy * dt;
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+            UpdateBoardTiltFromVelocity();
+
+            // Check Mabel moving arch attachment before dune terrain.
+            if (mabelArch != null && mabelArch.IsArchRideable && Vy <= 25f)
+            {
+                if (mabelArch.TrySampleArch(X, out float archY, out _)
+                    && prevY >= archY - 8f
+                    && Y <= archY + 2f)
+                {
+                    Y = archY;
+                    Vy = 0f;
+                    Mode = TaviRideMode.WormRide;
+                    WormRideElapsed = 0f;
+                    GustsRemaining = kiteMods.MaxGustsPerFlight;
+                    SlamChainCount = 0;
+                    mabelArch.NotifyTaviLandedOnArch();
+                    OnWormRideStarted?.Invoke();
+                    return;
+                }
+            }
+
+            float groundY = terrain.GetHeight(X);
+            if (Y <= groundY)
+            {
+                Y = groundY;
+                ResolveLanding(input.IsHolding, terrain, tuning, progMods, kiteMods);
+            }
+        }
+
+        private void ResolveLanding(
+            bool isHolding,
+            DuneHeightfield terrain,
+            GameTuningConfig tuning,
+            RunProgressionModifiers progMods,
+            RunKiteModifiers kiteMods)
+        {
+            float velAngleDeg = Mathf.Atan2(Vy, Mathf.Max(1f, Vx)) * Mathf.Rad2Deg;
+            float slopeAngleDeg = terrain.GetSlopeAngleDeg(X);
+            float angleDiff = Mathf.Abs(velAngleDeg - slopeAngleDeg);
+            float cleanTolerance = tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg;
+            float cleanBonusMult = progMods.CleanLandingBonusMultiplier > 0f ? progMods.CleanLandingBonusMultiplier : 1f;
+
+            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            SlamChainCount = 0;
+
+            if ((isHolding && slopeAngleDeg > 6f) || (slopeAngleDeg > 10f && velAngleDeg < -20f))
+            {
+                Mode = TaviRideMode.FacePlantStuck;
+                FacePlantTimer = tuning.facePlantStuckSeconds;
+                Speed = tuning.minSpeed;
+                Vx = 0f;
+                Vy = 0f;
+                BoardTiltIndex = 4;
+                FacePlantCount++;
+                OnLandingResolved?.Invoke(LandingOutcome.FacePlant);
+                return;
+            }
+
+            if (isHolding && slopeAngleDeg < -4f && angleDiff <= cleanTolerance)
+            {
+                Mode = TaviRideMode.GroundedDune;
+                Speed = Mathf.Clamp(Speed + tuning.cleanLandingSpeedBoost * cleanBonusMult, tuning.minSpeed, tuning.maxSpeed);
+                float slopeRad = slopeAngleDeg * Mathf.Deg2Rad;
+                Vx = Speed * Mathf.Cos(slopeRad);
+                Vy = Speed * Mathf.Sin(slopeRad);
+                BoardTiltIndex = AngleToTiltIndex(slopeAngleDeg);
+                CleanLandingCount++;
+                OnLandingResolved?.Invoke(LandingOutcome.Clean);
+                return;
+            }
+
+            Mode = TaviRideMode.GroundedDune;
+            Speed = Mathf.Clamp(Speed * 0.94f, tuning.minSpeed, tuning.maxSpeed);
+            float plainRad = slopeAngleDeg * Mathf.Deg2Rad;
+            Vx = Speed * Mathf.Cos(plainRad);
+            Vy = Speed * Mathf.Sin(plainRad);
+            BoardTiltIndex = AngleToTiltIndex(slopeAngleDeg);
+            PlainLandingCount++;
+            OnLandingResolved?.Invoke(LandingOutcome.Plain);
+        }
+
+        private void StepWormRide(
+            float dt,
+            InputFrame input,
+            IMabelArchSurface mabelArch,
+            GameTuningConfig tuning)
+        {
+            if (mabelArch == null || !mabelArch.IsArchRideable)
+            {
+                Mode = TaviRideMode.Airborne;
+                Vy = Mathf.Max(Vy, 80f);
+                return;
+            }
+
+            if (mabelArch.HasDiveTimerExpired)
+            {
+                Mode = TaviRideMode.Airborne;
+                Vy = 95f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 20f);
+                ApplyDamage(1, tuning);
+                mabelArch.NotifyTaviFailedDive();
+                OnWormRideExited?.Invoke(false);
+                return;
+            }
+
+            WormRideElapsed += dt;
+            Speed = Mathf.Clamp(Speed + 18f * dt, tuning.minSpeed + 25f, tuning.maxSpeed);
+            X += Speed * dt;
+
+            bool stillOnArch = mabelArch.TrySampleArch(X, out float archY, out float archSlope);
+            if (!stillOnArch || (!input.IsHolding && WormRideElapsed >= MinimumWormRideLatchSeconds))
+            {
+                Mode = TaviRideMode.Airborne;
+                Vx = Speed;
+                Vy = Mathf.Max(110f, archSlope * Speed + 85f);
+                mabelArch.NotifyTaviExitedSafely();
+                UpdateBoardTiltFromVelocity();
+                OnWormRideExited?.Invoke(true);
+                return;
+            }
+
+            Y = archY;
+            Vx = Speed;
+            Vy = archSlope * Speed;
+            BoardTiltIndex = AngleToTiltIndex(Mathf.Atan(archSlope) * Mathf.Rad2Deg);
+        }
+
+        private void UpdateBoardTiltFromVelocity()
+        {
+            float angleDeg = Mathf.Atan2(Vy, Mathf.Max(1f, Vx)) * Mathf.Rad2Deg;
+            BoardTiltIndex = AngleToTiltIndex(angleDeg);
+        }
+
+        private static int AngleToTiltIndex(float angleDeg)
+        {
+            if (angleDeg >= 20f) return 0;
+            if (angleDeg >= 6f) return 1;
+            if (angleDeg > -6f) return 2;
+            if (angleDeg > -20f) return 3;
+            return 4;
+        }
+    }
+}
