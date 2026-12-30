@@ -137,6 +137,7 @@ namespace WormWake
 
         private void Update()
         {
+            if (runController != null && runController.AwaitingTickleDecision) return;
             var kb = Keyboard.current;
             if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
 
@@ -262,6 +263,7 @@ namespace WormWake
 
         public void RequestPause()
         {
+            if (runController != null && runController.AwaitingTickleDecision) return;
             if (stateManager == null || stateManager.CurrentState != GameState.Playing) return;
             AudioManager.Instance?.PlaySfx("ui_pause");
             stateManager.SetState(GameState.Paused);

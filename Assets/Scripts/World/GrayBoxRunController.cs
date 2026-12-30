@@ -54,6 +54,26 @@ namespace WormWake
         [SerializeField] private RegionConfig[] regionConfigs;
         [SerializeField] private bool autoStartRun = true;
 
+        private static readonly string[] MabelThornBarLabels =
+        {
+            "MABEL THORNS (0)",
+            "MABEL THORNS (1)",
+            "MABEL THORNS (2)",
+            "MABEL THORNS (3)"
+        };
+        private static readonly string[] SlamChainLabels =
+        {
+            "SLAM!",
+            "SLAM!",
+            "SLAM X2!",
+            "SLAM X3!",
+            "SLAM X4!",
+            "SLAM X5!",
+            "SLAM X6!",
+            "SLAM X7!",
+            "SLAM X8!"
+        };
+
         private readonly FlowAndRewardSimulation _rewards = new FlowAndRewardSimulation();
         private readonly EncounterScheduler _scheduler = new EncounterScheduler();
         private readonly FirstRunDirector _firstRunDirector = new FirstRunDirector();
@@ -237,6 +257,7 @@ namespace WormWake
             {
                 var targetCfg = FindRegionConfig(targetRegion);
                 tavi.Simulation.IsSlickSaltSurface = targetCfg != null && targetCfg.isSlickSalt;
+                tavi.Simulation.IsDualRoadRegion = targetCfg != null && targetCfg.hasDualRoads;
                 tavi.Simulation.IsOnUpperRooftop = targetCfg != null && targetCfg.hasDualRoads;
             }
 
@@ -472,6 +493,8 @@ namespace WormWake
             tavi.SetBoardStyle(equippedBoard != null ? equippedBoard.boardType : BoardType.MabelsScale);
             tavi.ResetForRun(startX, terrain.Heightfield, tuning, _progMods, _kiteMods);
             mabel.ResetForRun(startX, tuning, _progMods, _kiteMods);
+            mabel.Simulation.SetBossLungeCadence(false);
+            tavi.Simulation.IsDualRoadRegion = false;
             if (_isDailyRoute)
             {
                 if (dailySpec.Twist == DailyTwistType.TeethDoubleDew) mabel.Simulation.ApplyDailyHeadOffset(45f);
@@ -775,7 +798,10 @@ namespace WormWake
             {
                 showingBoss = true;
                 if (hudPresenter != null)
-                    hudPresenter.UpdateBossBar(true, _mabelBoss.HealthNormalized, $"MABEL THORNS ({_mabelBoss.ThornsRemaining})");
+                {
+                    int rem = Mathf.Clamp(_mabelBoss.ThornsRemaining, 0, MabelThornBarLabels.Length - 1);
+                    hudPresenter.UpdateBossBar(true, _mabelBoss.HealthNormalized, MabelThornBarLabels[rem]);
+                }
             }
 
             if (!showingBoss)
@@ -841,19 +867,23 @@ namespace WormWake
                 }
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.TollCrab && tollCrab != null)
                 {
+                    toastService?.ClearQueue();
                     tollCrab.StartEncounter(tavi.WorldX, terrain.Heightfield);
                     AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
                     ShowCallout("THE TOLL CRAB!", 2.0f);
                 }
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.KiteBaron && kiteBaron != null)
                 {
+                    toastService?.ClearQueue();
                     kiteBaron.StartEncounter(tavi.WorldX, terrain.Heightfield);
                     AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
                     ShowCallout("THE KITE BARON!", 2.0f);
                 }
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.Mabel)
                 {
+                    toastService?.ClearQueue();
                     _mabelBoss.StartEncounter();
+                    mabel.Simulation.SetBossLungeCadence(true);
                     AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
                     ShowCallout("RIDE MABEL! PULL 3 THORNS!", 2.4f);
                 }
@@ -1065,7 +1095,12 @@ namespace WormWake
             MobileHaptics.Slam();
             AudioManager.Instance?.PlaySlam(chainIndex);
             if (floatingText != null)
-                floatingText.Spawn(chainIndex > 1 ? $"SLAM X{chainIndex}!" : "SLAM!", new Vector2(0f, 52f), MiragePalette.DewGlint, 18f, 0.65f, 36f);
+            {
+                string slamLabel = chainIndex >= 0 && chainIndex < SlamChainLabels.Length
+                    ? SlamChainLabels[chainIndex]
+                    : $"SLAM X{chainIndex}!";
+                floatingText.Spawn(slamLabel, new Vector2(0f, 52f), MiragePalette.DewGlint, 18f, 0.65f, 36f);
+            }
             _hitstopTimer = tuning != null ? tuning.slamHitstopSeconds : 0.05f;
 
             if (entitySpawner != null)
@@ -1220,23 +1255,23 @@ namespace WormWake
         {
             _mabelBefriendedThisRun = true;
             _regionLoopCount++;
-            if (mabel != null) mabel.IsFriendMood = true;
+            if (mabel != null)
+            {
+                mabel.IsFriendMood = true;
+                mabel.Simulation.SetBossLungeCadence(false);
+            }
             if (parallaxBackdrop != null) parallaxBackdrop.SetSunriseMode(true);
             tavi.Simulation.RefillCanteen(1);
             tavi.TriggerCheer(2.2f);
             TriggerOasis(tavi.WorldX + 140f, stateManager?.Tuning);
-            _scheduler.End(Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)));
+            int distM = Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX));
+            _scheduler.ScheduleNextLoop(distM, stateManager?.Tuning);
             AudioManager.Instance?.PlaySfx("world_golden_hour");
             AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
 
             if (profileService != null)
             {
-                var save = profileService.Data;
-                save.mabelBefriended = true;
-                if (_regionLoopCount > save.bestRegionLoop) save.bestRegionLoop = _regionLoopCount;
-                foreach (var tid in new[] { "thorn_01", "thorn_02", "thorn_03" })
-                    if (!save.unlockedThornIds.Contains(tid)) save.unlockedThornIds.Add(tid);
-                profileService.SaveSystem.Save();
+                profileService.RecordMabelBefriended(_regionLoopCount);
             }
 
             if (entitySpawner != null) entitySpawner.RegionLoopCount = _regionLoopCount;

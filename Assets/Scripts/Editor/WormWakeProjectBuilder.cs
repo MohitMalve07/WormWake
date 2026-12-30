@@ -214,6 +214,13 @@ namespace WormWake.Editor
             Debug.Log("[WormWake] Phase 8 Full Expansion built (4 regions, 7 enemies, 3 bosses, 10 kites, 60 relics, 5 atlases).");
         }
 
+        [MenuItem("WormWake/Build Phase 9 Mobile Optimization")]
+        public static void BuildPhase9MobileOptimization()
+        {
+            BuildPhase8FullExpansion();
+            WormWakePhase9Builder.ConfigureMobileBuildAndVerify();
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);
@@ -506,14 +513,14 @@ namespace WormWake.Editor
             // heights 20-44 m, no two adjacent dunes sharing the same width (GDD pp. 3-4, 10).
             var specs = new[]
             {
-                ("Chunk_01", new[] { D(128, 30, 0), D(154, 38, 4), D(112, 26, -2) }),
-                ("Chunk_02", new[] { D(116, 28, 2), D(168, 42, -4), D(134, 32, 0), D(108, 24, 2) }),
-                ("Chunk_03", new[] { D(148, 36, -2), D(104, 22, 4), D(162, 44, -4) }),
-                ("Chunk_04", new[] { D(120, 26, 0), D(138, 34, 6), D(114, 28, 0), D(172, 42, -6), D(126, 30, 0) }),
-                ("Chunk_05", new[] { D(164, 40, -4), D(122, 30, 2), D(146, 36, 0), D(106, 22, -2) }),
-                ("Chunk_06", new[] { D(102, 24, 2), D(130, 32, 6), D(158, 44, 0) }),
-                ("Chunk_07", new[] { D(140, 34, -2), D(174, 40, -6), D(118, 26, 2), D(150, 38, 0) }),
-                ("Chunk_08", new[] { D(110, 28, 0), D(144, 34, 4), D(126, 24, -2), D(166, 42, -4), D(132, 32, 0) })
+                ("Chunk_01", new[] { D(128, 30, 0), D(154, 38, 4, true), D(112, 26, -2) }),
+                ("Chunk_02", new[] { D(116, 28, 2), D(168, 42, -4, true), D(134, 32, 0), D(108, 24, 2) }),
+                ("Chunk_03", new[] { D(148, 36, -2, true), D(104, 22, 4), D(162, 44, -4) }),
+                ("Chunk_04", new[] { D(120, 26, 0), D(138, 34, 6, true), D(114, 28, 0), D(172, 42, -6, true), D(126, 30, 0) }),
+                ("Chunk_05", new[] { D(164, 40, -4, true), D(122, 30, 2), D(146, 36, 0), D(106, 22, -2) }),
+                ("Chunk_06", new[] { D(102, 24, 2), D(130, 32, 6, true), D(158, 44, 0) }),
+                ("Chunk_07", new[] { D(140, 34, -2), D(174, 40, -6, true), D(118, 26, 2), D(150, 38, 0) }),
+                ("Chunk_08", new[] { D(110, 28, 0), D(144, 34, 4, true), D(126, 24, -2), D(166, 42, -4, true), D(132, 32, 0) })
             };
 
             var result = new DuneChunkConfig[specs.Length];

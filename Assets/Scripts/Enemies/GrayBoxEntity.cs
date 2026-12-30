@@ -91,7 +91,11 @@ namespace WormWake
             if (WarningTimer > 0f) WarningTimer = Mathf.Max(0f, WarningTimer - dt);
             if (HitSquashTimer > 0f) HitSquashTimer = Mathf.Max(0f, HitSquashTimer - dt);
 
-            if (_frames != null && _frames.Length >= 4 && _spriteRenderer != null)
+            if (IsProjectile && _frames != null && _frames.Length >= 2 && _spriteRenderer != null)
+            {
+                _spriteRenderer.sprite = _frames[(Mathf.FloorToInt(_animClock * 10f)) % _frames.Length];
+            }
+            else if (_frames != null && _frames.Length >= 4 && _spriteRenderer != null)
             {
                 int idx = HitSquashTimer > 0f
                     ? 3

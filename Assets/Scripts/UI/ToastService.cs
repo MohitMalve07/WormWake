@@ -122,10 +122,22 @@ namespace WormWake
                     unscaled: true);
 
                 float hold = entry.Duration;
+                bool abortedByBlock = false;
                 while (hold > 0f)
                 {
+                    if (IsBlocked != null && IsBlocked())
+                    {
+                        abortedByBlock = true;
+                        break;
+                    }
                     hold -= Mathf.Min(Time.unscaledDeltaTime, 0.05f);
                     yield return null;
+                }
+
+                if (abortedByBlock)
+                {
+                    toastCard.gameObject.SetActive(false);
+                    continue;
                 }
 
                 yield return JuiceEase.Tween(

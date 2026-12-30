@@ -90,8 +90,30 @@ namespace WormWake
             return sr;
         }
 
+        public Color GetActiveTopSkyColor()
+        {
+            if (_sunriseMode) return MiragePalette.HighBlue;
+            switch (_activeRegion)
+            {
+                case RegionId.SaltMirror: return MiragePalette.DuskTeal;
+                case RegionId.SunkenCity: return MiragePalette.MesaShade;
+                case RegionId.BlackGlass: return MiragePalette.NightInk;
+                default: return MiragePalette.HighBlue;
+            }
+        }
+
+        private void SyncCameraBackground()
+        {
+            if (targetCamera == null) targetCamera = Camera.main;
+            if (targetCamera != null)
+            {
+                targetCamera.backgroundColor = GetActiveTopSkyColor();
+            }
+        }
+
         private void ApplyArt()
         {
+            SyncCameraBackground();
             if (artLibrary == null) return;
             if (artLibrary.envGoldsandSun != null) sunRenderer.sprite = artLibrary.envGoldsandSun;
             if (goldenHourFlare != null)
@@ -155,7 +177,11 @@ namespace WormWake
 
         private void LateUpdate()
         {
-            if (targetCamera == null) targetCamera = Camera.main;
+            if (targetCamera == null)
+            {
+                targetCamera = Camera.main;
+                SyncCameraBackground();
+            }
             if (targetCamera == null) return;
 
             float camXM = WorldScale.UnitsToMeters(targetCamera.transform.position.x);

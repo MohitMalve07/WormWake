@@ -32,6 +32,8 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI onboardingText;
         [SerializeField] private TextMeshProUGUI calloutText;
 
+        private static readonly string[] MultiplierLabels = { "X1", "X2", "X3", "X4" };
+
         private int _lastCanteens = -1;
         private int _lastMaxCanteens = -1;
         private int _lastDew = -1;
@@ -136,13 +138,13 @@ namespace WormWake
             if (dew != _lastDew)
             {
                 _lastDew = dew;
-                if (dewText != null) dewText.text = dew.ToString();
+                if (dewText != null) dewText.SetText("{0}", dew);
             }
 
             if (distM != _lastDist)
             {
                 _lastDist = distM;
-                if (distanceText != null) distanceText.text = distM + "M";
+                if (distanceText != null) distanceText.SetText("{0}M", distM);
             }
 
             if (flow != _lastFlow)
@@ -150,8 +152,8 @@ namespace WormWake
                 _lastFlow = flow;
                 if (flowMultText != null)
                 {
-                    int mult = (int)flow + 1;
-                    flowMultText.text = "X" + mult;
+                    int idx = Mathf.Clamp((int)flow, 0, MultiplierLabels.Length - 1);
+                    flowMultText.text = MultiplierLabels[idx];
                     flowMultText.color = flow == FlowStage.Storm
                         ? MiragePalette.DewGlint
                         : (flow >= FlowStage.Breeze ? MiragePalette.DewCyan : MiragePalette.BoneWhite);

@@ -57,8 +57,41 @@ namespace WormWake
             }
 
             var list = new List<EncounterEvent>(16);
+            AppendLoopEvents(list, 0, tuning, includeReturnToGoldsand: false);
+            Reset(list, tuning.minEncounterGapMeters);
+        }
+
+        public void ScheduleNextLoop(int baseDistanceMeters, GameTuningConfig tuning)
+        {
+            End(baseDistanceMeters);
+            if (tuning == null) return;
+
+            int newStartIndex = _events.Count;
+            var loopEvents = new List<EncounterEvent>(16);
+            AppendLoopEvents(loopEvents, baseDistanceMeters, tuning, includeReturnToGoldsand: true);
+            loopEvents.Sort(CompareEvents);
+
+            _events.AddRange(loopEvents);
+            if (_next >= newStartIndex)
+            {
+                _next = newStartIndex;
+            }
+        }
+
+        private static void AppendLoopEvents(List<EncounterEvent> list, int baseDistanceMeters, GameTuningConfig tuning, bool includeReturnToGoldsand)
+        {
             int oasisStep = Mathf.Max(100, tuning.oasisIntervalMeters);
             int maxScheduledDistance = Mathf.Max(oasisStep, tuning.mabelBossDistance);
+
+            if (includeReturnToGoldsand)
+            {
+                list.Add(new EncounterEvent
+                {
+                    Type = EncounterType.RegionTransition,
+                    TriggerDistanceMeters = baseDistanceMeters + Mathf.Max(200, tuning.minEncounterGapMeters),
+                    Region = RegionId.GoldsandSea
+                });
+            }
 
             int oasisIndex = 0;
             for (int d = oasisStep; d <= maxScheduledDistance; d += oasisStep)
@@ -68,49 +101,47 @@ namespace WormWake
                 list.Add(new EncounterEvent
                 {
                     Type = hasKites ? EncounterType.KiteOasis : EncounterType.Oasis,
-                    TriggerDistanceMeters = d
+                    TriggerDistanceMeters = baseDistanceMeters + d
                 });
             }
 
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.RegionTransition,
-                TriggerDistanceMeters = tuning.saltMirrorDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.saltMirrorDistance,
                 Region = RegionId.SaltMirror
             });
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.RegionTransition,
-                TriggerDistanceMeters = tuning.sunkenCityDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.sunkenCityDistance,
                 Region = RegionId.SunkenCity
             });
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.RegionTransition,
-                TriggerDistanceMeters = tuning.blackGlassDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.blackGlassDistance,
                 Region = RegionId.BlackGlass
             });
 
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.Boss,
-                TriggerDistanceMeters = tuning.tollCrabDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.tollCrabDistance,
                 Boss = BossType.TollCrab
             });
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.Boss,
-                TriggerDistanceMeters = tuning.kiteBaronDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.kiteBaronDistance,
                 Boss = BossType.KiteBaron
             });
             list.Add(new EncounterEvent
             {
                 Type = EncounterType.Boss,
-                TriggerDistanceMeters = tuning.mabelBossDistance,
+                TriggerDistanceMeters = baseDistanceMeters + tuning.mabelBossDistance,
                 Boss = BossType.Mabel
             });
-
-            Reset(list, tuning.minEncounterGapMeters);
         }
 
         public bool IsDue(int currentDistanceMeters)

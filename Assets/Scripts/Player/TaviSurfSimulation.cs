@@ -48,6 +48,7 @@ namespace WormWake
         public int LastLandingDuneIndex { get; private set; } = -1;
         public bool IsSlickSaltSurface { get; set; }
         public bool IsOnUpperRooftop { get; set; }
+        public bool IsDualRoadRegion { get; set; }
         public float SinkerHoldTimer { get; private set; }
         public bool IsTrappedInSinker => SinkerHoldTimer > 0f;
 
@@ -102,6 +103,7 @@ namespace WormWake
             LastLandingDuneIndex = -1;
             IsSlickSaltSurface = false;
             IsOnUpperRooftop = false;
+            IsDualRoadRegion = false;
             SinkerHoldTimer = 0f;
         }
 
@@ -304,6 +306,17 @@ namespace WormWake
             // Salt Mirror is slick: brakes barely work (25% effectiveness) and surface drag is much lower.
             if (SinkerHoldTimer > 0f)
             {
+                if (input.GustFlickTriggered && GustsRemaining > 0)
+                {
+                    SinkerHoldTimer = 0f;
+                    Mode = TaviRideMode.Airborne;
+                    Vy = Mathf.Max(Vy, tuning.gustUpSpeed);
+                    GustsRemaining--;
+                    GustsUsedThisFlight++;
+                    UpdateBoardTiltFromVelocity();
+                    OnGustTriggered?.Invoke();
+                    return;
+                }
                 SinkerHoldTimer = Mathf.Max(0f, SinkerHoldTimer - dt);
                 Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 120f * dt);
             }
@@ -426,6 +439,10 @@ namespace WormWake
             }
 
             float groundY = terrain.GetHeight(X);
+            if (IsDualRoadRegion && !IsOnUpperRooftop && Y > groundY + 42f)
+            {
+                IsOnUpperRooftop = true;
+            }
             if (Y <= groundY)
             {
                 Y = groundY;

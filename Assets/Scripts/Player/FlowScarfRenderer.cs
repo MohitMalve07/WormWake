@@ -180,8 +180,8 @@ namespace WormWake
                 WriteCenteredQuad(fillQuad, p.x, p.y, 3f, fillColor);
             }
 
-            _mesh.vertices = _vertices;
-            _mesh.colors32 = _colors;
+            _mesh.SetVertices(_vertices);
+            _mesh.SetColors(_colors);
             _mesh.RecalculateBounds();
         }
 

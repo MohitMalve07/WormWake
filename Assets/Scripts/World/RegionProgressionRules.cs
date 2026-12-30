@@ -19,8 +19,12 @@ namespace WormWake
             return Mathf.Clamp(Mathf.FloorToInt(t * TransitionStepCount), 0, TransitionStepCount);
         }
 
+        private static readonly Color32[] ScratchFrom = new Color32[6];
+        private static readonly Color32[] ScratchTo = new Color32[6];
+
         /// <summary>
         /// Discrete 4-step band swap (never smooth linear blending per Art Bible rule 3).
+        /// Zero heap allocations.
         /// </summary>
         public static void ComputeDiscreteSandBands(
             RegionConfig fromRegion,
@@ -29,8 +33,8 @@ namespace WormWake
             Color32[] outBands)
         {
             if (outBands == null || outBands.Length < 6) return;
-            Color32[] from = ExtractBands(fromRegion);
-            Color32[] to = ExtractBands(toRegion);
+            ExtractBandsNonAlloc(fromRegion, ScratchFrom);
+            ExtractBandsNonAlloc(toRegion, ScratchTo);
 
             int clampedStep = Mathf.Clamp(step, 0, TransitionStepCount);
             // Reveal bottom deep bands -> top edge cleanly across 4 discrete steps.
@@ -45,13 +49,13 @@ namespace WormWake
                     case 3: useTarget = i >= 1; break;
                     default: useTarget = true; break;
                 }
-                outBands[i] = useTarget ? to[i] : from[i];
+                outBands[i] = useTarget ? ScratchTo[i] : ScratchFrom[i];
             }
         }
 
-        public static Color32[] ExtractBands(RegionConfig region)
+        public static void ExtractBandsNonAlloc(RegionConfig region, Color32[] bands)
         {
-            var bands = new Color32[6];
+            if (bands == null || bands.Length < 6) return;
             if (region != null && region.sandLayers != null && region.sandLayers.Length >= 5)
             {
                 for (int i = 0; i < 5; i++)
@@ -69,6 +73,12 @@ namespace WormWake
                 bands[4] = MiragePalette.GetColor32(MirageColor.S1);
                 bands[5] = MiragePalette.GetColor32(MirageColor.S0);
             }
+        }
+
+        public static Color32[] ExtractBands(RegionConfig region)
+        {
+            var bands = new Color32[6];
+            ExtractBandsNonAlloc(region, bands);
             return bands;
         }
 

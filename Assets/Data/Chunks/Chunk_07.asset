@@ -21,7 +21,7 @@ MonoBehaviour:
   - widthMeters: 174
     heightMeters: 40
     valleyOffsetMeters: -6
-    isCrackedRoofEligible: 0
+    isCrackedRoofEligible: 1
   - widthMeters: 118
     heightMeters: 26
     valleyOffsetMeters: 2

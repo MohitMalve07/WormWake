@@ -329,7 +329,11 @@ namespace WormWake
                 }
                 else if (entity.Type == EnemyType.Sinker)
                 {
-                    tavi.Simulation.TriggerSinkerTrap(0.65f);
+                    if (tavi.Mode == TaviRideMode.GroundedDune && !entity.HitTavi)
+                    {
+                        entity.HitTavi = true;
+                        tavi.Simulation.TriggerSinkerTrap(0.65f);
+                    }
                 }
                 else if (entity.Type == EnemyType.Tumbler)
                 {

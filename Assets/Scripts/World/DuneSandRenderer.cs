@@ -200,8 +200,8 @@ namespace WormWake
                 WriteQuad(quadIndex++, u0, u1, camBottomM, top0 - 58f + w2_0, camBottomM, top1 - 58f + w2_1, c4);
             }
 
-            _mesh.vertices = _vertices;
-            _mesh.colors32 = _colors;
+            _mesh.SetVertices(_vertices);
+            _mesh.SetColors(_colors);
             _mesh.RecalculateBounds();
         }
 

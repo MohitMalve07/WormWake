@@ -25,7 +25,19 @@ namespace WormWake
 
             Instance = this;
             CurrentState = initialState;
+            ApplyMobileRuntimeSettings();
             Time.timeScale = CurrentState == GameState.Paused ? 0f : 1f;
+        }
+
+        private void ApplyMobileRuntimeSettings()
+        {
+            Application.targetFrameRate = 60;
+            QualitySettings.vSyncCount = 0;
+            QualitySettings.antiAliasing = 0;
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.Disable;
+            Screen.sleepTimeout = CurrentState == GameState.Playing
+                ? SleepTimeout.NeverSleep
+                : SleepTimeout.SystemSetting;
         }
 
         private void OnDestroy()
@@ -47,6 +59,9 @@ namespace WormWake
             if (CurrentState == newState) return;
             CurrentState = newState;
             Time.timeScale = newState == GameState.Paused ? 0f : 1f;
+            Screen.sleepTimeout = newState == GameState.Playing
+                ? SleepTimeout.NeverSleep
+                : SleepTimeout.SystemSetting;
             GameEvents.RaiseGameStateChanged(newState);
         }
     }

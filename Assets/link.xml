@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="WormWake.Runtime" preserve="all" />
+  <assembly fullname="Unity.TextMeshPro" preserve="nothing">
+    <type fullname="TMPro.TMP_FontAsset" preserve="all" />
+    <type fullname="TMPro.TextMeshProUGUI" preserve="all" />
+  </assembly>
+</linker>

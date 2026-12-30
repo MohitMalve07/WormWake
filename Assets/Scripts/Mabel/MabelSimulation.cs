@@ -47,6 +47,16 @@ namespace WormWake
         public bool IsGoldenHourWatching { get; set; }
         public bool IsDormantForOnboarding { get; set; }
         public float DailySpeedBonus { get; set; }
+        public bool IsBossLungeCadence { get; private set; }
+
+        public void SetBossLungeCadence(bool active)
+        {
+            IsBossLungeCadence = active;
+            if (active)
+            {
+                LungeCooldownTimer = Mathf.Min(LungeCooldownTimer, 3.5f);
+            }
+        }
 
         public event Action<WakeZone> OnWakeZoneChanged;
 
@@ -58,6 +68,7 @@ namespace WormWake
             IsGoldenHourWatching = false;
             IsDormantForOnboarding = false;
             DailySpeedBonus = 0f;
+            IsBossLungeCadence = false;
             CurrentWakeZone = EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
             float lungeInterval = tuning != null ? tuning.mabelLungeInterval : 18f;
@@ -275,6 +286,7 @@ namespace WormWake
             HasDiveTimerExpired = false;
             RideElapsed = 0f;
             float interval = tuning != null ? tuning.mabelLungeInterval : 18f;
+            if (IsBossLungeCadence) interval = Mathf.Min(interval, 6f);
             LungeCooldownTimer = interval * kiteMods.LungeIntervalMultiplier;
         }
 

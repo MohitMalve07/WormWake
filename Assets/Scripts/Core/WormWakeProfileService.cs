@@ -17,6 +17,8 @@ namespace WormWake
         [SerializeField] private RelicConfig[] allRelics;
         [SerializeField] private BountyConfig[] bounties;
 
+        private static readonly string[] ThornIds = { "thorn_01", "thorn_02", "thorn_03" };
+
         private SaveSystem _saveSystem;
         private bool _volumesDirty;
 
@@ -164,6 +166,20 @@ namespace WormWake
         {
             if (Data.tutorialCompleted) return;
             Data.tutorialCompleted = true;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+        }
+
+        public void RecordMabelBefriended(int loopCount)
+        {
+            var d = Data;
+            d.mabelBefriended = true;
+            if (loopCount > d.bestRegionLoop) d.bestRegionLoop = loopCount;
+            for (int i = 0; i < ThornIds.Length; i++)
+            {
+                string tid = ThornIds[i];
+                if (!d.unlockedThornIds.Contains(tid)) d.unlockedThornIds.Add(tid);
+            }
             SaveSystem.Save();
             OnProfileChanged?.Invoke();
         }

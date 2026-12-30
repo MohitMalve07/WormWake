@@ -26,6 +26,8 @@ namespace WormWake
         public const float StaggerSeconds = 0.45f;
         public const float BirdSupplyInterval = 2.2f;
 
+        private float _hoverClock;
+
         public KiteBaronPhase Phase { get; private set; } = KiteBaronPhase.Inactive;
         public float WorldX { get; private set; }
         public float WorldY { get; private set; }
@@ -46,6 +48,7 @@ namespace WormWake
             KnotsPopped = 0;
             PhaseTimer = 0f;
             BirdSupplyTimer = BirdSupplyInterval;
+            _hoverClock = 0f;
         }
 
         public void FinishDefeatTransition()
@@ -59,6 +62,7 @@ namespace WormWake
             Phase = KiteBaronPhase.Hovering;
             PhaseTimer = HoverSeconds;
             BirdSupplyTimer = 1.0f;
+            _hoverClock = 0f;
             WorldX = taviX + 98f;
             float gy = terrain != null ? terrain.GetHeight(WorldX) : 0f;
             WorldY = gy + 66f;
@@ -76,10 +80,11 @@ namespace WormWake
             requestBird = false;
             if (!IsActive) return;
 
+            _hoverClock += dt;
             float targetX = taviX + 96f;
             WorldX = Mathf.Lerp(WorldX, targetX, Mathf.Min(1f, 5.5f * dt));
             float gy = terrain != null ? terrain.GetHeight(WorldX) : 0f;
-            WorldY = gy + 62f + Mathf.Sin(Time.time * 2.2f) * 8f;
+            WorldY = gy + 62f + Mathf.Sin(_hoverClock * 2.2f) * 8f;
 
             BirdSupplyTimer -= dt;
             if (BirdSupplyTimer <= 0f)
