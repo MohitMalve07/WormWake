@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_02_Kitchen
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_kitchen
+  title: Kitchen
+  relics:
+  - {fileID: 11400000, guid: a10858acadfd69c48a2a1a0bf3ab33e7, type: 2}
+  - {fileID: 11400000, guid: 033a1e4775ac9a542b25cb70a07b601f, type: 2}
+  - {fileID: 11400000, guid: 62e9ba6b4a4e1404c9c544c95c1625ab, type: 2}
+  - {fileID: 11400000, guid: fa8d550582ccb7541877979bd7b108a0, type: 2}
+  - {fileID: 11400000, guid: f78eac9dee910304b9e1d11284c133b8, type: 2}
+  - {fileID: 11400000, guid: 37d13134f1f126f4ebea8cf9baf11ca8, type: 2}
+  rewardDescription: Tea Tray Board
+  townPropId: kitchen_stall

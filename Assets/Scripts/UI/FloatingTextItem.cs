@@ -1,0 +1,71 @@
+using TMPro;
+using UnityEngine;
+
+namespace WormWake
+{
+    /// <summary>
+    /// Single pooled floating text label. Audit fix: Deactivate() explicitly clears IsActive.
+    /// </summary>
+    public class FloatingTextItem : MonoBehaviour
+    {
+        [SerializeField] private TextMeshProUGUI label;
+        [SerializeField] private RectTransform rectTransform;
+
+        private float _elapsed;
+        private float _duration;
+        private Vector2 _startPos;
+        private float _risePx;
+
+        public bool IsActive { get; private set; }
+
+        public void Setup(TextMeshProUGUI tmp, RectTransform rt)
+        {
+            label = tmp;
+            rectTransform = rt;
+        }
+
+        public void Show(string text, Vector2 anchoredPos, Color color, float fontSize, float duration, float risePx)
+        {
+            if (label == null) label = GetComponent<TextMeshProUGUI>();
+            if (rectTransform == null) rectTransform = GetComponent<RectTransform>();
+
+            label.text = text;
+            label.color = color;
+            label.fontSize = fontSize;
+            label.raycastTarget = false;
+
+            _startPos = anchoredPos;
+            _elapsed = 0f;
+            _duration = Mathf.Max(0.1f, duration);
+            _risePx = risePx;
+            rectTransform.anchoredPosition = anchoredPos;
+
+            IsActive = true;
+            gameObject.SetActive(true);
+        }
+
+        public bool Tick(float dt)
+        {
+            if (!IsActive) return false;
+            _elapsed += dt;
+            if (_elapsed >= _duration)
+            {
+                Deactivate();
+                return false;
+            }
+
+            float t = JuiceEase.OutCubic(Mathf.Clamp01(_elapsed / _duration));
+            if (rectTransform != null)
+            {
+                rectTransform.anchoredPosition = new Vector2(_startPos.x, _startPos.y + _risePx * t);
+            }
+            return true;
+        }
+
+        public void Deactivate()
+        {
+            IsActive = false;
+            gameObject.SetActive(false);
+        }
+    }
+}

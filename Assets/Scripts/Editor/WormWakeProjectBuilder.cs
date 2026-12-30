@@ -157,6 +157,19 @@ namespace WormWake.Editor
             Debug.Log($"[WormWake] Phase 4 Goldsand Sea built. spritePackerMode={EditorSettings.spritePackerMode}");
         }
 
+        [MenuItem("WormWake/Build Phase 5 UI & Menus")]
+        public static void BuildPhase5UiAndMenus()
+        {
+            BuildPhase4GoldsandSea();
+            var tuning = AssetDatabase.LoadAssetAtPath<GameTuningConfig>(TuningPath);
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>(ArtLibraryPath);
+            WormWakePhase5Builder.BuildPhase5AssetsAndScene(tuning, art);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log($"[WormWake] Phase 5 UI & Menus built. spritePackerMode={EditorSettings.spritePackerMode}");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);

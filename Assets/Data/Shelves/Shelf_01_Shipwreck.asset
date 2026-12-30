@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_01_Shipwreck
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_shipwreck
+  title: Shipwreck
+  relics:
+  - {fileID: 11400000, guid: bc5dc285028f9c14db64c6d80bb6fd5c, type: 2}
+  - {fileID: 11400000, guid: 6e5e1b31c0704974ca856ddadee85833, type: 2}
+  - {fileID: 11400000, guid: 3c27820c2e3bc1f4da13e81ff2b1e6f3, type: 2}
+  - {fileID: 11400000, guid: 27cd70d355744ab41a6cf1f154a9bd06, type: 2}
+  - {fileID: 11400000, guid: 4b24c83156b03c04692fdb6a1be896bf, type: 2}
+  - {fileID: 11400000, guid: e7e6672350a44bb4486eccb326c9355c, type: 2}
+  rewardDescription: Sea Captain Scarf
+  townPropId: shipwreck_arch

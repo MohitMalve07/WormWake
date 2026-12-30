@@ -1,5 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace WormWake
 {
@@ -104,8 +106,17 @@ namespace WormWake
             return outFrame;
         }
 
+        private readonly System.Collections.Generic.List<RaycastResult> _uiHits = new System.Collections.Generic.List<RaycastResult>(8);
+
         private void SampleLiveInput()
         {
+            if (GameStateManager.Instance != null && GameStateManager.Instance.CurrentState != GameState.Playing)
+            {
+                _wasPointerDown = false;
+                _currentFrame = default;
+                return;
+            }
+
             float refHeight = tuning != null ? tuning.refResolutionY : WorldScale.RefHeightMeters;
             float flickMinPx = tuning != null ? tuning.flickMinPixels : 12f;
             float flickMaxSec = tuning != null ? tuning.flickMaxSeconds : 0.10f;
@@ -117,16 +128,24 @@ namespace WormWake
             var touch = Touchscreen.current;
             if (touch != null && touch.primaryTouch.press.isPressed)
             {
-                pointerDown = true;
-                pointerScreenPos = touch.primaryTouch.position.ReadValue();
+                Vector2 pos = touch.primaryTouch.position.ReadValue();
+                if (_wasPointerDown || !IsScreenPointOverUiButton(pos))
+                {
+                    pointerDown = true;
+                    pointerScreenPos = pos;
+                }
             }
             else
             {
                 var pointer = Pointer.current;
                 if (pointer != null && pointer.press.isPressed)
                 {
-                    pointerDown = true;
-                    pointerScreenPos = pointer.position.ReadValue();
+                    Vector2 pos = pointer.position.ReadValue();
+                    if (_wasPointerDown || !IsScreenPointOverUiButton(pos))
+                    {
+                        pointerDown = true;
+                        pointerScreenPos = pos;
+                    }
                 }
             }
 
@@ -180,6 +199,24 @@ namespace WormWake
             _wasPointerDown = pointerDown;
             _currentFrame.IsHolding = pointerDown || keyHold;
             _currentFrame.SlideX = Mathf.Clamp(slideX, -1f, 1f);
+        }
+
+        private bool IsScreenPointOverUiButton(Vector2 screenPos)
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            var ped = new PointerEventData(es) { position = screenPos };
+            _uiHits.Clear();
+            es.RaycastAll(ped, _uiHits);
+            for (int i = 0; i < _uiHits.Count; i++)
+            {
+                var go = _uiHits[i].gameObject;
+                if (go != null && go.GetComponentInParent<Selectable>() != null)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void PushSample(float time, float virtualY)

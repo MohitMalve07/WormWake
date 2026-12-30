@@ -11,12 +11,19 @@ namespace WormWake
     /// </summary>
     public class FlowAndRewardSimulation
     {
+        private static readonly string[] GoldsandRelicIds =
+        {
+            "relic_anchor", "relic_compass", "relic_spyglass", "relic_helm", "relic_bottle", "relic_bell",
+            "relic_teapot", "relic_kettle", "relic_ladle", "relic_mug", "relic_clock", "relic_spoon"
+        };
+
         private const float FirstRelicDelaySeconds = 0.35f;
         private const float ToothFairyCooldownSeconds = 5f;
 
         private DewAccumulator _dewAccumulator;
         private float _lastToothFairyTime = -100f;
         private float _runTime;
+        private int _runRelicSpawnOffset;
 
         public int CleanMoves { get; private set; }
         public int CleanMovesSinceLastOasis { get; private set; }
@@ -72,6 +79,7 @@ namespace WormWake
             LastLostWormRideRelics.Clear();
             WormRideRelicTimer = 0f;
             WormRideRelicCounter = 0;
+            _runRelicSpawnOffset = 0;
 
             IsGoldenHourActive = false;
             GoldenHourCooldown = tuning != null ? tuning.goldenHourIntervalSeconds : 60f;
@@ -242,7 +250,7 @@ namespace WormWake
             WormRideRelicTimer += interval;
 
             int rarityTier = Mathf.Min(4, 1 + WormRideRelicCounter);
-            string relicId = $"relic_t{rarityTier}_{WormRideRelicCounter + 1:00}";
+            string relicId = GoldsandRelicIds[(_runRelicSpawnOffset + WormRideRelicCounter) % GoldsandRelicIds.Length];
             WormRideRelicCounter++;
             UnsavedWormRideRelics.Add(relicId);
             OnWormRideRelicSpawned?.Invoke(relicId, rarityTier);
@@ -252,6 +260,7 @@ namespace WormWake
         public int CompleteWormRideSafe(float rideTimeRemaining, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             int count = UnsavedWormRideRelics.Count;
+            _runRelicSpawnOffset = (_runRelicSpawnOffset + count) % GoldsandRelicIds.Length;
             for (int i = 0; i < count; i++)
             {
                 string id = UnsavedWormRideRelics[i];

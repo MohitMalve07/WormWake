@@ -1,0 +1,218 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace WormWake
+{
+    public enum UiModalKind
+    {
+        None,
+        Settings,
+        Museum,
+        Upgrades,
+        Boards,
+        Daily
+    }
+
+    /// <summary>
+    /// Thin screen coordinator separating MainMenu, HUD, Pause, Results, and Last Well sub-modals.
+    /// Zero gameplay logic lives here.
+    /// </summary>
+    public class ScreenRouter : MonoBehaviour
+    {
+        [SerializeField] private GameStateManager stateManager;
+        [SerializeField] private GrayBoxRunController runController;
+        [SerializeField] private WormWakeProfileService profileService;
+        [SerializeField] private SurfCameraController cameraController;
+        [SerializeField] private ScreenFlashController flashController;
+        [SerializeField] private ToastService toastService;
+
+        [SerializeField] private LastWellMenuPresenter mainMenu;
+        [SerializeField] private HudPresenter hud;
+        [SerializeField] private PausePresenter pause;
+        [SerializeField] private ResultsPresenter results;
+        [SerializeField] private SettingsPresenter settings;
+        [SerializeField] private LastWellSubPanelsPresenter subPanels;
+
+        private UiModalKind _activeModal = UiModalKind.None;
+        private bool _eventsBound;
+
+        public UiModalKind ActiveModal => _activeModal;
+        public LastWellMenuPresenter MainMenu => mainMenu;
+        public HudPresenter Hud => hud;
+        public PausePresenter Pause => pause;
+        public ResultsPresenter Results => results;
+        public SettingsPresenter Settings => settings;
+        public LastWellSubPanelsPresenter SubPanels => subPanels;
+
+        public void Configure(
+            GameStateManager gm,
+            GrayBoxRunController run,
+            WormWakeProfileService profile,
+            SurfCameraController cam,
+            ScreenFlashController flash,
+            ToastService toast,
+            LastWellMenuPresenter menu,
+            HudPresenter hudView,
+            PausePresenter pauseView,
+            ResultsPresenter resultsView,
+            SettingsPresenter settingsView,
+            LastWellSubPanelsPresenter subPanelsView)
+        {
+            stateManager = gm;
+            runController = run;
+            profileService = profile;
+            cameraController = cam;
+            flashController = flash;
+            toastService = toast;
+            mainMenu = menu;
+            hud = hudView;
+            pause = pauseView;
+            results = resultsView;
+            settings = settingsView;
+            subPanels = subPanelsView;
+        }
+
+        private void OnEnable()
+        {
+            BindEvents();
+        }
+
+        private void OnDisable()
+        {
+            UnbindEvents();
+        }
+
+        private void Start()
+        {
+            if (stateManager == null) stateManager = GameStateManager.Instance;
+            if (profileService != null) profileService.ApplySettingsToScene(cameraController, flashController);
+
+            if (toastService != null)
+            {
+                toastService.IsBlocked = () =>
+                    (stateManager != null && stateManager.CurrentState == GameState.Paused) ||
+                    (hud != null && hud.IsBossBarVisible);
+            }
+
+            BindEvents();
+            ApplyState(stateManager != null ? stateManager.CurrentState : GameState.MainMenu);
+        }
+
+        private void BindEvents()
+        {
+            if (_eventsBound) return;
+            _eventsBound = true;
+            GameEvents.OnGameStateChanged += HandleGameStateChanged;
+            if (runController != null) runController.OnRunSummaryReady += HandleRunSummaryReady;
+        }
+
+        private void UnbindEvents()
+        {
+            if (!_eventsBound) return;
+            _eventsBound = false;
+            GameEvents.OnGameStateChanged -= HandleGameStateChanged;
+            if (runController != null) runController.OnRunSummaryReady -= HandleRunSummaryReady;
+        }
+
+        private void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
+
+            if (_activeModal != UiModalKind.None)
+            {
+                CloseModal();
+                return;
+            }
+
+            if (stateManager == null) return;
+            if (stateManager.CurrentState == GameState.Playing) RequestPause();
+            else if (stateManager.CurrentState == GameState.Paused) RequestResume();
+        }
+
+        private void HandleGameStateChanged(GameState newState)
+        {
+            ApplyState(newState);
+        }
+
+        private void HandleRunSummaryReady(RunSummaryData summary)
+        {
+            if (results != null) results.Show(in summary);
+            if (mainMenu != null) mainMenu.SetLastRunSummary(summary);
+        }
+
+        public void ApplyState(GameState state)
+        {
+            CloseModal();
+
+            if (mainMenu != null) mainMenu.gameObject.SetActive(state == GameState.MainMenu);
+            if (hud != null) hud.gameObject.SetActive(state == GameState.Playing || state == GameState.Paused);
+            if (pause != null) pause.gameObject.SetActive(state == GameState.Paused);
+            if (results != null) results.gameObject.SetActive(state == GameState.Results);
+
+            if (state == GameState.MainMenu && mainMenu != null)
+            {
+                mainMenu.Refresh();
+            }
+        }
+
+        public void OpenModal(UiModalKind modal)
+        {
+            _activeModal = modal;
+            if (settings != null) settings.gameObject.SetActive(modal == UiModalKind.Settings);
+            if (subPanels != null) subPanels.ShowModal(modal);
+        }
+
+        public void CloseModal()
+        {
+            if (_activeModal == UiModalKind.Settings && profileService != null)
+            {
+                profileService.FlushVolumesIfDirty();
+                profileService.ApplySettingsToScene(cameraController, flashController);
+            }
+            _activeModal = UiModalKind.None;
+            if (settings != null) settings.gameObject.SetActive(false);
+            if (subPanels != null) subPanels.HideAll();
+        }
+
+        public void RequestStartRun()
+        {
+            CloseModal();
+            if (profileService != null) profileService.ApplySettingsToScene(cameraController, flashController);
+            if (hud != null) hud.ResetForNewRun();
+            if (toastService != null) toastService.ClearQueue();
+
+            bool firstRun = profileService != null && !profileService.Data.tutorialCompleted;
+            if (runController != null)
+            {
+                runController.StartNewRun(null, enableFirstRunOnboarding: firstRun);
+            }
+            else if (stateManager != null)
+            {
+                stateManager.SetState(GameState.Playing);
+            }
+        }
+
+        public void RequestPause()
+        {
+            if (stateManager == null || stateManager.CurrentState != GameState.Playing) return;
+            stateManager.SetState(GameState.Paused);
+        }
+
+        public void RequestResume()
+        {
+            CloseModal();
+            if (stateManager == null || stateManager.CurrentState != GameState.Paused) return;
+            stateManager.SetState(GameState.Playing);
+        }
+
+        public void RequestReturnToLastWell()
+        {
+            CloseModal();
+            if (toastService != null) toastService.ClearQueue();
+            if (flashController != null) flashController.ResetOverlays();
+            if (hud != null) hud.ClearOnboardingCue();
+            if (stateManager != null) stateManager.SetState(GameState.MainMenu);
+        }
+    }
+}
