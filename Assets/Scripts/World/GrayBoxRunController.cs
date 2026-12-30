@@ -109,8 +109,17 @@ namespace WormWake
         private float _thermalVentCooldown = 4.5f;
         private int _regionLoopCount;
         private bool _mabelBefriendedThisRun;
+        private float _secSafe;
+        private float _secRumble;
+        private float _secTeeth;
+        private int _mabelLunges;
+        private int _wormRidesStarted;
+        private int _wormRidesSafe;
+        private int _wormRidesFailed;
+        private MabelState _prevMabelState;
 
         public RunSummaryData LastRunSummary { get; private set; }
+        public RunTelemetryRecord LastTelemetryRecord { get; private set; }
         public RegionId ActiveRegion => _activeRegion;
         public int RegionLoopCount => _regionLoopCount;
         public bool MabelBefriendedThisRun => _mabelBefriendedThisRun;
@@ -476,6 +485,14 @@ namespace WormWake
             _mabelBoss.Reset();
             _regionLoopCount = 0;
             _mabelBefriendedThisRun = false;
+            _secSafe = 0f;
+            _secRumble = 0f;
+            _secTeeth = 0f;
+            _mabelLunges = 0;
+            _wormRidesStarted = 0;
+            _wormRidesSafe = 0;
+            _wormRidesFailed = 0;
+            _prevMabelState = MabelState.Stalking;
             _thermalVentCooldown = 4.5f;
             _activeRegion = RegionId.GoldsandSea;
             _isRegionTransitioning = false;
@@ -675,6 +692,17 @@ namespace WormWake
 
             // Pip ears mood + auto-combat.
             WakeZone currentZone = mabel.Simulation.CurrentWakeZone;
+            if (currentZone == WakeZone.Teeth) _secTeeth += dt;
+            else if (currentZone == WakeZone.Rumble) _secRumble += dt;
+            else _secSafe += dt;
+
+            MabelState curMabelState = mabel.Simulation.State;
+            if (curMabelState == MabelState.Arching && _prevMabelState != MabelState.Arching)
+            {
+                _mabelLunges++;
+            }
+            _prevMabelState = curMabelState;
+
             tavi.SetMabelNear(currentZone != WakeZone.Safe);
             if (pipCombat != null && entitySpawner != null)
             {
@@ -1006,6 +1034,27 @@ namespace WormWake
                 profileService.RecordRunResult(ref summary);
             }
 
+            var telemetry = RunTelemetryService.BuildRecord(
+                distM,
+                _runTime,
+                _rewards.RunDew,
+                _activeRegion,
+                _isDailyRoute,
+                _deathCause,
+                tavi.Simulation.CleanLandingCount,
+                tavi.Simulation.PlainLandingCount,
+                tavi.Simulation.FacePlantCount,
+                _secSafe,
+                _secRumble,
+                _secTeeth,
+                _mabelLunges,
+                _wormRidesStarted,
+                _wormRidesSafe,
+                _wormRidesFailed);
+            LastTelemetryRecord = telemetry;
+            bool optInTelemetry = profileService != null && profileService.Data.telemetryEnabled;
+            RunTelemetryService.TryWriteLocalLog(in telemetry, optInTelemetry);
+
             LastRunSummary = summary;
             if (hudBannerText != null)
             {
@@ -1147,6 +1196,7 @@ namespace WormWake
 
         private void HandleWormRideStarted()
         {
+            _wormRidesStarted++;
             _rewards.BeginWormRide();
             _mabelBoss.NotifyWormRideStarted();
             mabel.SetVisibleRelicCount(0);
@@ -1161,6 +1211,7 @@ namespace WormWake
             var tuning = stateManager != null ? stateManager.Tuning : null;
             if (safe)
             {
+                _wormRidesSafe++;
                 if (_mabelBoss.IsActive && _mabelBoss.TryPullThornDuringWormRide())
                 {
                     AudioManager.Instance?.PlaySfx("boss_tollcrab_crack");
@@ -1178,6 +1229,7 @@ namespace WormWake
             }
             else
             {
+                _wormRidesFailed++;
                 int lost = _rewards.FailWormRideDive();
                 _firstRunDirector.NotifyFirstWormRideCompleted();
                 ShowCallout(lost > 0 ? $"LOST {lost} RELIC{(lost == 1 ? "" : "S")}!" : "TOO LATE!", 1.3f);

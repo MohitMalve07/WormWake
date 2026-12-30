@@ -21,9 +21,9 @@ namespace WormWake.Tests
         {
             yield return LoadGrayBoxScene();
 
-            var run = Object.FindFirstObjectByType<GrayBoxRunController>();
-            var tavi = Object.FindFirstObjectByType<TaviController>();
-            var terrain = Object.FindFirstObjectByType<DuneTerrainSystem>();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var terrain = Object.FindAnyObjectByType<DuneTerrainSystem>();
             Assert.IsNotNull(run);
             Assert.IsNotNull(tavi);
             Assert.IsNotNull(terrain);
@@ -63,9 +63,9 @@ namespace WormWake.Tests
         {
             yield return LoadGrayBoxScene();
 
-            var run = Object.FindFirstObjectByType<GrayBoxRunController>();
-            var tavi = Object.FindFirstObjectByType<TaviController>();
-            var spawner = Object.FindFirstObjectByType<GrayBoxEntitySpawner>();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var spawner = Object.FindAnyObjectByType<GrayBoxEntitySpawner>();
             var gm = GameStateManager.Instance;
             Assert.IsNotNull(spawner);
 
@@ -99,10 +99,10 @@ namespace WormWake.Tests
         {
             yield return LoadGrayBoxScene();
 
-            var run = Object.FindFirstObjectByType<GrayBoxRunController>();
-            var tavi = Object.FindFirstObjectByType<TaviController>();
-            var mabel = Object.FindFirstObjectByType<MabelController>();
-            var terrain = Object.FindFirstObjectByType<DuneTerrainSystem>();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var mabel = Object.FindAnyObjectByType<MabelController>();
+            var terrain = Object.FindAnyObjectByType<DuneTerrainSystem>();
             var gm = GameStateManager.Instance;
 
             run.StartNewRun(303);

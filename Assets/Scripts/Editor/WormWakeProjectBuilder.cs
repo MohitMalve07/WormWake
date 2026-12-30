@@ -221,6 +221,13 @@ namespace WormWake.Editor
             WormWakePhase9Builder.ConfigureMobileBuildAndVerify();
         }
 
+        [MenuItem("WormWake/Build Phase 10 Release Prep")]
+        public static void BuildPhase10ReleasePrep()
+        {
+            BuildPhase9MobileOptimization();
+            WormWakePhase10Builder.BuildAndAuditReleaseCandidate();
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);

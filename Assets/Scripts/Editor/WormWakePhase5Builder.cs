@@ -440,8 +440,9 @@ namespace WormWake.Editor
             bossName.rectTransform.anchorMin = new Vector2(0f, 1f);
             bossName.rectTransform.anchorMax = new Vector2(1f, 1f);
             bossName.rectTransform.pivot = new Vector2(0.5f, 0f);
-            bossName.rectTransform.anchoredPosition = new Vector2(0f, 2f);
-            bossName.rectTransform.sizeDelta = new Vector2(0f, 22f);
+            bossName.rectTransform.anchoredPosition = new Vector2(0f, 4f);
+            bossName.rectTransform.sizeDelta = new Vector2(0f, 28f);
+            bossName.overflowMode = TextOverflowModes.Overflow;
             bossBar.gameObject.SetActive(false);
 
             // Right-edge Danger Mark.

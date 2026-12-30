@@ -276,6 +276,26 @@ namespace WormWake
             stateManager.SetState(GameState.Playing);
         }
 
+        private void OnApplicationPause(bool pauseStatus)
+        {
+            if (pauseStatus) HandleApplicationInterrupted();
+        }
+
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            if (!hasFocus) HandleApplicationInterrupted();
+        }
+
+        public void HandleApplicationInterrupted()
+        {
+            if (profileService != null) profileService.FlushVolumesIfDirty();
+            if (runController != null && runController.AwaitingTickleDecision) return;
+            if (stateManager != null && stateManager.CurrentState == GameState.Playing)
+            {
+                RequestPause();
+            }
+        }
+
         public void RequestReturnToLastWell()
         {
             CloseModal();

@@ -35,7 +35,7 @@ namespace WormWake.Tests
 
             Assert.AreEqual(1f / 60f, Time.fixedDeltaTime, 0.0005f, "Fixed timestep must be 1/60s.");
 
-            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            var eventSystems = Object.FindObjectsByType<EventSystem>(FindObjectsInactive.Include);
             Assert.AreEqual(1, eventSystems.Length, "Scene must contain exactly one EventSystem.");
             Assert.IsNotNull(eventSystems[0].GetComponent<InputSystemUIInputModule>(), "EventSystem must use InputSystemUIInputModule.");
 

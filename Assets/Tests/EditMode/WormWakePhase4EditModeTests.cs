@@ -67,7 +67,6 @@ namespace WormWake.Tests
         public void DangerAheadCheck_TriggersWithin400MsBeforePricklerEntersView()
         {
             float taviSpeed = 150f;
-            float camRightX = 300f;
             float lookSpan = taviSpeed * 0.4f; // 60 m
             Assert.AreEqual(60f, lookSpan, 0.001f);
 

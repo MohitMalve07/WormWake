@@ -78,6 +78,7 @@ namespace WormWake
         public bool screenShakeEnabled = true;
         public bool flashesEnabled = true;
         public bool vibrationEnabled = true;
+        public bool telemetryEnabled = false;
 
         public int GetUpgradeLevel(UpgradeType type)
         {
