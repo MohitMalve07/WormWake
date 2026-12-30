@@ -14,6 +14,11 @@ namespace WormWake
         public const string ScuttlePoolKey = "GB_Scuttle";
         public const string PricklerPoolKey = "GB_Prickler";
         public const string SnatcherPoolKey = "GB_Snatcher";
+        public const string TumblerPoolKey = "GB_Tumbler";
+        public const string FinbackPoolKey = "GB_Finback";
+        public const string PotshotPoolKey = "GB_Potshot";
+        public const string SinkerPoolKey = "GB_Sinker";
+        public const string PotshotProjPoolKey = "GB_PotshotProj";
 
         [SerializeField] private GameObject scuttlePrefab;
         [SerializeField] private GameObject pricklerPrefab;
@@ -28,6 +33,8 @@ namespace WormWake
 
         public bool IsGoldenHourActive { get; set; }
         public bool SuppressProceduralSpawns { get; set; }
+        public RegionId ActiveRegion { get; set; } = RegionId.GoldsandSea;
+        public int RegionLoopCount { get; set; }
         public IReadOnlyList<GrayBoxEntity> ActiveEntities => _active;
 
         public event Action OnThreaderPassed;
@@ -76,6 +83,14 @@ namespace WormWake
             if (scuttlePrefab != null) poolManager.RegisterPrefab(ScuttlePoolKey, scuttlePrefab, 16);
             if (pricklerPrefab != null) poolManager.RegisterPrefab(PricklerPoolKey, pricklerPrefab, 16);
             if (snatcherPrefab != null) poolManager.RegisterPrefab(SnatcherPoolKey, snatcherPrefab, 8);
+            if (pricklerPrefab != null)
+            {
+                poolManager.RegisterPrefab(TumblerPoolKey, pricklerPrefab, 8);
+                poolManager.RegisterPrefab(PotshotPoolKey, pricklerPrefab, 6);
+                poolManager.RegisterPrefab(SinkerPoolKey, pricklerPrefab, 6);
+                poolManager.RegisterPrefab(PotshotProjPoolKey, pricklerPrefab, 8);
+            }
+            if (snatcherPrefab != null) poolManager.RegisterPrefab(FinbackPoolKey, snatcherPrefab, 8);
         }
 
         private void EnsureSubscribed()
@@ -112,6 +127,10 @@ namespace WormWake
             {
                 case EnemyType.Scuttle: key = ScuttlePoolKey; radius = 12f; break;
                 case EnemyType.Snatcher: key = SnatcherPoolKey; radius = 15f; break;
+                case EnemyType.Tumbler: key = TumblerPoolKey; radius = 12f; break;
+                case EnemyType.Finback: key = FinbackPoolKey; radius = 13f; break;
+                case EnemyType.Potshot: key = PotshotPoolKey; radius = 12f; break;
+                case EnemyType.Sinker: key = SinkerPoolKey; radius = 16f; break;
                 default: key = PricklerPoolKey; radius = 13f; break;
             }
 
@@ -123,6 +142,21 @@ namespace WormWake
             return entity;
         }
 
+        public GrayBoxEntity SpawnPotshotProjectile(float worldX, float worldY, float vx, float vy)
+        {
+            EnsurePoolsRegistered();
+            if (poolManager == null) return null;
+            var proj = poolManager.Spawn<GrayBoxEntity>(PotshotProjPoolKey, Vector3.zero, Quaternion.identity);
+            if (proj == null) return null;
+            proj.Configure(EnemyType.Potshot, worldX, worldY, 5f, artLibrary);
+            proj.SetProjectileSprite(artLibrary != null ? artLibrary.projPotshot : null);
+            proj.Hp = 1f;
+            proj.Vx = vx;
+            proj.Vy = vy;
+            _active.Add(proj);
+            return proj;
+        }
+
         public void StepEntities(float dt, float taviX)
         {
             for (int i = _active.Count - 1; i >= 0; i--)
@@ -131,6 +165,20 @@ namespace WormWake
                 if (e == null || !e.gameObject.activeInHierarchy || e.IsConsumed)
                 {
                     _active.RemoveAt(i);
+                    continue;
+                }
+
+                if (e.IsProjectile)
+                {
+                    e.WorldX += e.Vx * dt;
+                    e.WorldY += e.Vy * dt;
+                    e.Vy -= 60f * dt;
+                    if (e.WorldX < taviX - 180f || e.WorldY < -80f)
+                    {
+                        DespawnAt(i);
+                        continue;
+                    }
+                    e.SyncVisual(dt);
                     continue;
                 }
 
@@ -156,6 +204,37 @@ namespace WormWake
                             e.WarningTimer = 0.3f;
                         }
                     }
+                }
+                else if (e.Type == EnemyType.Tumbler)
+                {
+                    e.WorldX -= 46f * dt;
+                    if (terrain != null) e.WorldY = terrain.Heightfield.GetHeight(e.WorldX) + 8f;
+                    if (e.WorldX - taviX > 0f && e.WorldX - taviX < 95f) e.WarningTimer = 0.3f;
+                }
+                else if (e.Type == EnemyType.Finback)
+                {
+                    e.BobPhase += dt * 2.8f;
+                    float arc = Mathf.Max(0f, Mathf.Sin(e.BobPhase));
+                    e.WorldY = e.BaseY + arc * 52f;
+                    if (arc > 0.1f && e.WorldX - taviX < 120f && e.WorldX > taviX) e.WarningTimer = 0.3f;
+                }
+                else if (e.Type == EnemyType.Potshot)
+                {
+                    float dist = e.WorldX - taviX;
+                    if (dist > 20f && dist < 170f)
+                    {
+                        e.AttackCooldown -= dt;
+                        if (e.AttackCooldown <= 0.3f) e.WarningTimer = 0.3f;
+                        if (e.AttackCooldown <= 0f)
+                        {
+                            e.AttackCooldown = 2.4f;
+                            SpawnPotshotProjectile(e.WorldX - 6f, e.WorldY + 18f, -68f, 62f);
+                        }
+                    }
+                }
+                else if (e.Type == EnemyType.Sinker && e.WorldX - taviX > 0f && e.WorldX - taviX < 80f)
+                {
+                    e.WarningTimer = 0.3f;
                 }
                 else if (e.Type == EnemyType.Prickler && e.WorldX - taviX > 0f && e.WorldX - taviX < 85f)
                 {
@@ -231,13 +310,38 @@ namespace WormWake
 
                 if (dist > hitR) continue;
 
-                if (entity.Type == EnemyType.Scuttle)
+                if (entity.IsProjectile)
+                {
+                    entity.IsConsumed = true;
+                    DespawnAt(i);
+                    tavi.Simulation.ApplyDamage(1, tuning, "POTSHOT");
+                    continue;
+                }
+
+                if (entity.Type == EnemyType.Scuttle || entity.Type == EnemyType.Finback || entity.Type == EnemyType.Potshot)
                 {
                     if (tavi.Mode == TaviRideMode.Airborne || tavi.Simulation.Vy <= 15f)
                     {
                         entity.IsConsumed = true;
                         tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
+                    }
+                }
+                else if (entity.Type == EnemyType.Sinker)
+                {
+                    tavi.Simulation.TriggerSinkerTrap(0.65f);
+                }
+                else if (entity.Type == EnemyType.Tumbler)
+                {
+                    if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
+                    {
+                        entity.IsConsumed = true;
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
+                        DespawnAt(i);
+                    }
+                    else if (tavi.Simulation.ApplyDamage(1, tuning, "TUMBLER") && tavi.IsAlive)
+                    {
+                        tavi.Simulation.PlaceForTest(tavi.WorldX, Mathf.Max(tavi.WorldY, entity.WorldY + 8f), Mathf.Max(tavi.Simulation.Vx, tuning.minSpeed), 105f, TaviRideMode.Airborne, kiteMods.MaxGustsPerFlight);
                     }
                 }
                 else if (entity.Type == EnemyType.Snatcher)
@@ -260,6 +364,13 @@ namespace WormWake
                 }
                 else if (entity.Type == EnemyType.Prickler)
                 {
+                    if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
+                    {
+                        entity.IsConsumed = true;
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
+                        DespawnAt(i);
+                        continue;
+                    }
                     entity.HitTavi = true;
                     entity.ThreaderChecked = true;
                     if (tavi.Simulation.ApplyDamage(1, tuning, "PRICKLER") && tavi.IsAlive)
@@ -410,9 +521,8 @@ namespace WormWake
                 SpawnDirect(EnemyType.Snatcher, bx, by);
             }
 
-            // Prickler: 7% -> 45% across 9,000 m (GDD p. 10).
-            float progress = Mathf.Clamp01(Mathf.Max(0f, seg.crestX) / 9000f);
-            float pricklerChance = Mathf.Lerp(0.07f, 0.45f, progress);
+            // Prickler: 7% -> 45% across 9,000 m blended smoothly (GDD p. 10).
+            float pricklerChance = RegionProgressionRules.ComputePricklerChance(seg.crestX, RegionLoopCount);
             if (_rng.Value() < pricklerChance)
             {
                 float fallWidth = seg.endX - seg.crestX;
@@ -421,6 +531,45 @@ namespace WormWake
                 {
                     float py = terrain.Heightfield.GetHeight(px);
                     SpawnDirect(EnemyType.Prickler, px, py);
+                }
+            }
+
+            // Region signature enemies blended in smoothly over 400 m past region border.
+            if (ActiveRegion == RegionId.SaltMirror)
+            {
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 3000, 400);
+                if (_rng.Value() < 0.35f * w)
+                {
+                    float tx = seg.crestX + 20f;
+                    SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);
+                }
+                else if (_rng.Value() < 0.30f * w)
+                {
+                    float fx = seg.endX - 10f;
+                    SpawnDirect(EnemyType.Finback, fx, terrain.Heightfield.GetHeight(fx) - 6f);
+                }
+            }
+            else if (ActiveRegion == RegionId.SunkenCity)
+            {
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 6000, 400);
+                if (_rng.Value() < 0.35f * w)
+                {
+                    float px = seg.crestX + 18f;
+                    SpawnDirect(EnemyType.Potshot, px, terrain.Heightfield.GetHeight(px));
+                }
+            }
+            else if (ActiveRegion == RegionId.BlackGlass)
+            {
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 9000, 400);
+                if (_rng.Value() < 0.35f * w)
+                {
+                    float sx = seg.endX - 6f;
+                    SpawnDirect(EnemyType.Sinker, sx, terrain.Heightfield.GetHeight(sx) - 2f);
+                }
+                else if (_rng.Value() < 0.25f * w)
+                {
+                    float tx = seg.crestX + 20f;
+                    SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);
                 }
             }
         }

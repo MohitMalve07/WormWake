@@ -94,8 +94,11 @@ namespace WormWake
                     if (dx * dx + dy * dy <= r * r)
                     {
                         hit = true;
-                        if (spawner.TryDamageEnemyByPip(enemy, shot.Damage))
+                        float shotDmg = kiteMods.HasCometPip ? shot.Damage * 2.2f : shot.Damage;
+                        if (spawner.TryDamageEnemyByPip(enemy, shotDmg))
                         {
+                            if (kiteMods.HasCometPip && !enemy.IsProjectile)
+                                spawner.ApplyStormSlamShockwave(enemy.WorldX, enemy.WorldY, 32f);
                             OnEnemyKilledByPip?.Invoke(1);
                         }
                         break;
@@ -144,7 +147,8 @@ namespace WormWake
             for (int i = 0; i < entities.Count; i++)
             {
                 var e = entities[i];
-                if (e == null || e.IsConsumed || e.IsFleeing || e.Type == EnemyType.Prickler) continue;
+                if (e == null || e.IsConsumed || e.IsFleeing) continue;
+                if (!e.IsProjectile && (e.Type == EnemyType.Prickler || e.Type == EnemyType.Sinker)) continue;
                 float dx = e.WorldX - fromX;
                 if (dx < 8f || dx > TargetRangeMeters) continue;
                 float dy = e.WorldY - fromY;

@@ -201,6 +201,19 @@ namespace WormWake.Editor
             Debug.Log("[WormWake] Phase 7 Economy, Boards, Museum, Daily Route & Rewarded Ads built.");
         }
 
+        [MenuItem("WormWake/Build Phase 8 Full Expansion")]
+        public static void BuildPhase8FullExpansion()
+        {
+            BuildPhase7EconomyAndRetention();
+            var art = WormWakeAssetImporter.ConfigureAllAssetsAndBuildArtLibrary();
+            WormWakeSpriteAtlasPrebuild.GenerateAllAtlases();
+            WormWakePhase8Builder.BuildPhase8AssetsAndScene(art);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[WormWake] Phase 8 Full Expansion built (4 regions, 7 enemies, 3 bosses, 10 kites, 60 relics, 5 atlases).");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);

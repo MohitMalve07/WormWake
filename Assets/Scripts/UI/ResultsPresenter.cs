@@ -248,13 +248,25 @@ namespace WormWake
 
         private Sprite ResolveRelicSprite(string relicId)
         {
-            if (artLibrary?.relicSprites == null || string.IsNullOrEmpty(relicId)) return null;
-            for (int i = 0; i < artLibrary.relicSprites.Length; i++)
+            if (artLibrary == null || string.IsNullOrEmpty(relicId)) return null;
+            if (artLibrary.relicSpritesAll != null)
             {
-                var s = artLibrary.relicSprites[i];
-                if (s != null && s.name == relicId) return s;
+                for (int i = 0; i < artLibrary.relicSpritesAll.Length; i++)
+                {
+                    var s = artLibrary.relicSpritesAll[i];
+                    if (s != null && s.name == relicId) return s;
+                }
             }
-            return artLibrary.relicSprites.Length > 0 ? artLibrary.relicSprites[0] : null;
+            if (artLibrary.relicSprites != null)
+            {
+                for (int i = 0; i < artLibrary.relicSprites.Length; i++)
+                {
+                    var s = artLibrary.relicSprites[i];
+                    if (s != null && s.name == relicId) return s;
+                }
+                if (artLibrary.relicSprites.Length > 0) return artLibrary.relicSprites[0];
+            }
+            return null;
         }
 
         public void RefreshDoubleDewButton()

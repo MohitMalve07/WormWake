@@ -306,6 +306,50 @@ namespace WormWake.Editor
             lib.uiMabelPips = LoadSheet("Assets/Art/UI/ui_mabel_pips.png");
             lib.uiLogoWormWake = LoadSingle("Assets/Art/UI/ui_logo_wormwake.png");
             lib.uiLastWellMenuBg = LoadSingle("Assets/Art/UI/ui_lastwell_menu_bg.png");
+
+            // Phase 8 — Remaining 4 enemies + Potshot projectile
+            lib.enemyTumbler = LoadSheet("Assets/Art/Enemies/enemy_tumbler.png");
+            lib.enemyFinback = LoadSheet("Assets/Art/Enemies/enemy_finback.png");
+            lib.enemyPotshot = LoadSheet("Assets/Art/Enemies/enemy_potshot.png");
+            lib.enemySinker = LoadSheet("Assets/Art/Enemies/enemy_sinker.png");
+            lib.projPotshot = LoadSheet("Assets/Art/Enemies/proj_potshot.png");
+
+            // Phase 8 — Boss 2 (Kite Baron) & Boss 3 (Mabel 3-Thorn)
+            lib.bossKiteBaronIdle = LoadSheet("Assets/Art/Bosses/boss_kitebaron_idle.png");
+            lib.bossKiteBaronWarn = LoadSheet("Assets/Art/Bosses/boss_kitebaron_warn.png");
+            lib.bossKiteBaronKnots = LoadSheet("Assets/Art/Bosses/boss_kitebaron_knots.png");
+            lib.bossKiteBaronDefeat = LoadSheet("Assets/Art/Bosses/boss_kitebaron_defeat.png");
+            lib.bossMabelThorns = LoadSheet("Assets/Art/Bosses/boss_mabel_thorns.png");
+
+            // Phase 8 — Remaining 4 Kite badges & Museum Thorn Wing
+            lib.kiteBadgesPhase8 = LoadSheet("Assets/Art/Pickups/kite_badges_p8.png");
+            lib.uiThornWing = LoadSingle("Assets/Art/UI/ui_thorn_wing.png");
+
+            // Phase 8 — Full 60 Relics (preserving relicSprites[12] for Phase 3 tests)
+            var allRelicList = new List<Sprite>(60);
+            foreach (var guid in AssetDatabase.FindAssets("t:Sprite", new[] { "Assets/Art/Relics" }))
+            {
+                var sp = LoadSingle(AssetDatabase.GUIDToAssetPath(guid));
+                if (sp != null) allRelicList.Add(sp);
+            }
+            allRelicList.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            lib.relicSpritesAll = allRelicList.ToArray();
+
+            // Phase 8 — 3 New Region Environments
+            lib.envSaltMirrorSky = LoadSingle("Assets/Art/Environments/SaltMirror/env_salt_sky.png");
+            lib.envSaltMirrorMesaFar = LoadSingle("Assets/Art/Environments/SaltMirror/env_salt_mesa_far.png");
+            lib.envSaltMirrorMesaNear = LoadSingle("Assets/Art/Environments/SaltMirror/env_salt_mesa_near.png");
+            lib.envSaltMirrorDust = LoadSingle("Assets/Art/Environments/SaltMirror/env_salt_dust.png");
+
+            lib.envSunkenCitySky = LoadSingle("Assets/Art/Environments/SunkenCity/env_city_sky.png");
+            lib.envSunkenCityMesaFar = LoadSingle("Assets/Art/Environments/SunkenCity/env_city_mesa_far.png");
+            lib.envSunkenCityMesaNear = LoadSingle("Assets/Art/Environments/SunkenCity/env_city_mesa_near.png");
+            lib.envSunkenCityDust = LoadSingle("Assets/Art/Environments/SunkenCity/env_city_dust.png");
+
+            lib.envBlackGlassSky = LoadSingle("Assets/Art/Environments/BlackGlass/env_glass_sky.png");
+            lib.envBlackGlassMesaFar = LoadSingle("Assets/Art/Environments/BlackGlass/env_glass_mesa_far.png");
+            lib.envBlackGlassMesaNear = LoadSingle("Assets/Art/Environments/BlackGlass/env_glass_mesa_near.png");
+            lib.envBlackGlassDust = LoadSingle("Assets/Art/Environments/BlackGlass/env_glass_dust.png");
         }
     }
 }

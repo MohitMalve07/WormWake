@@ -136,7 +136,10 @@ namespace WormWake
             }
 
             if (progressText != null)
-                progressText.text = $"{shelfOwned}/6   TOTAL {totalRelics}/60   TOWN LV {townLv}/{shelves.Length}";
+            {
+                string wing = (save != null && save.mabelBefriended) ? "  [THORN WING]" : string.Empty;
+                progressText.text = $"{shelfOwned}/6   TOTAL {totalRelics}/60   TOWN LV {townLv}/{shelves.Length}{wing}";
+            }
 
             bool complete = save != null && save.completedShelfIds.Contains(shelf.shelfId);
             if (rewardText != null)
@@ -172,13 +175,25 @@ namespace WormWake
 
         private Sprite ResolveRelicSprite(string relicId)
         {
-            if (artLibrary?.relicSprites == null || string.IsNullOrEmpty(relicId)) return null;
-            for (int i = 0; i < artLibrary.relicSprites.Length; i++)
+            if (artLibrary == null || string.IsNullOrEmpty(relicId)) return null;
+            if (artLibrary.relicSpritesAll != null)
             {
-                var sp = artLibrary.relicSprites[i];
-                if (sp != null && sp.name == relicId) return sp;
+                for (int i = 0; i < artLibrary.relicSpritesAll.Length; i++)
+                {
+                    var sp = artLibrary.relicSpritesAll[i];
+                    if (sp != null && sp.name == relicId) return sp;
+                }
             }
-            return artLibrary.relicSprites.Length > 0 ? artLibrary.relicSprites[0] : null;
+            if (artLibrary.relicSprites != null)
+            {
+                for (int i = 0; i < artLibrary.relicSprites.Length; i++)
+                {
+                    var sp = artLibrary.relicSprites[i];
+                    if (sp != null && sp.name == relicId) return sp;
+                }
+                if (artLibrary.relicSprites.Length > 0) return artLibrary.relicSprites[0];
+            }
+            return null;
         }
     }
 }

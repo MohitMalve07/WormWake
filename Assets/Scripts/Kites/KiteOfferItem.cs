@@ -44,7 +44,13 @@ namespace WormWake
             {
                 _baseAnimator.Play(art.kiteSprites, 4f, loop: true);
             }
-            if (art != null && art.kiteBadges != null && art.kiteBadges.Length > 0)
+            if (art != null && badgeIndex >= 6 && art.kiteBadgesPhase8 != null && art.kiteBadgesPhase8.Length > 0)
+            {
+                int safeIdx = Mathf.Clamp(badgeIndex - 6, 0, art.kiteBadgesPhase8.Length - 1);
+                _badgeRenderer.sprite = art.kiteBadgesPhase8[safeIdx];
+                _badgeRenderer.enabled = true;
+            }
+            else if (art != null && art.kiteBadges != null && art.kiteBadges.Length > 0)
             {
                 int safeIdx = Mathf.Clamp(badgeIndex, 0, art.kiteBadges.Length - 1);
                 _badgeRenderer.sprite = art.kiteBadges[safeIdx];

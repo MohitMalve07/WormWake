@@ -60,6 +60,12 @@ namespace WormWake
             RefreshPalette();
         }
 
+        public void SetDiscreteTransitionBands(Color32[] bands)
+        {
+            if (bands == null || bands.Length < 6) return;
+            for (int i = 0; i < 6; i++) _bandColors[i] = bands[i];
+        }
+
         private void EnsureInitialized()
         {
             if (_meshFilter == null) _meshFilter = GetComponent<MeshFilter>();

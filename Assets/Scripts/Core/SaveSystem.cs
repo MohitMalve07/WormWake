@@ -24,7 +24,7 @@ namespace WormWake
     [Serializable]
     public class WormWakeSaveData
     {
-        public const int CurrentVersion = 2;
+        public const int CurrentVersion = 3;
 
         public int version = CurrentVersion;
         public int totalDew;
@@ -49,6 +49,9 @@ namespace WormWake
         public List<string> unlockedKiteIds = new List<string>();
         public bool tutorialCompleted;
         public int bestConsecutiveCleanLandings;
+        public bool mabelBefriended;
+        public int bestRegionLoop;
+        public List<string> unlockedThornIds = new List<string>();
 
         // Monotonic daily tracking prevents device clock rollback exploits.
         public int lastDailyDateInt;
@@ -117,6 +120,7 @@ namespace WormWake
             if (completedShelfIds == null) completedShelfIds = new List<string>();
             if (unlockedMuseumRewards == null) unlockedMuseumRewards = new List<string>();
             if (unlockedKiteIds == null) unlockedKiteIds = new List<string>();
+            if (unlockedThornIds == null) unlockedThornIds = new List<string>();
             if (activeBounties == null) activeBounties = new List<BountyProgressEntry>();
 
             totalDew = Mathf.Max(0, totalDew);

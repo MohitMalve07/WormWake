@@ -21,6 +21,22 @@ namespace WormWake
             KiteType.FoxFire
         };
 
+        public static readonly KiteType[] FullKitePool =
+        {
+            KiteType.Tailwind,
+            KiteType.HeavyHeart,
+            KiteType.SnakeCharmer,
+            KiteType.DewCatcher,
+            KiteType.SilkScarf,
+            KiteType.FoxFire,
+            KiteType.CactusBoots,
+            KiteType.SweetTooth,
+            KiteType.EmptyCanteen,
+            KiteType.HotSand
+        };
+
+        public bool UseFullPool { get; set; }
+
         [SerializeField] private PoolManager poolManager;
         [SerializeField] private ArtLibrary artLibrary;
         [SerializeField] private GameObject kitePrefab;
@@ -65,17 +81,18 @@ namespace WormWake
             ClearOffers();
             if (poolManager == null || terrain == null) return;
 
+            var sourcePool = UseFullPool ? FullKitePool : GoldsandKitePool;
             var r = rng ?? UnityGeneratorRng.Shared;
             _candidates.Clear();
-            for (int i = 0; i < GoldsandKitePool.Length; i++)
+            for (int i = 0; i < sourcePool.Length; i++)
             {
-                var k = GoldsandKitePool[i];
+                var k = sourcePool[i];
                 if (alreadyOwned == null || !Contains(alreadyOwned, k)) _candidates.Add(k);
             }
             if (_candidates.Count < 3)
             {
                 _candidates.Clear();
-                _candidates.AddRange(GoldsandKitePool);
+                _candidates.AddRange(sourcePool);
             }
 
             float groundY = terrain.GetHeight(worldX);
@@ -155,8 +172,8 @@ namespace WormWake
 
         public static int GetBadgeIndex(KiteType kite)
         {
-            for (int i = 0; i < GoldsandKitePool.Length; i++)
-                if (GoldsandKitePool[i] == kite) return i;
+            for (int i = 0; i < FullKitePool.Length; i++)
+                if (FullKitePool[i] == kite) return i;
             return 0;
         }
     }

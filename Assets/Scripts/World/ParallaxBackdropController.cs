@@ -22,8 +22,25 @@ namespace WormWake
         [SerializeField] private SpriteRenderer[] farMesaTiles = new SpriteRenderer[2];
         [SerializeField] private SpriteRenderer[] nearMesaTiles = new SpriteRenderer[2];
         [SerializeField] private SpriteRenderer[] dustTiles = new SpriteRenderer[2];
+        private RegionId _activeRegion = RegionId.GoldsandSea;
+        private bool _sunriseMode;
 
         public SpriteRenderer GoldenHourFlare => goldenHourFlare;
+        public RegionId ActiveRegion => _activeRegion;
+        public bool IsSunriseMode => _sunriseMode;
+
+        public void SetRegion(RegionId region)
+        {
+            _activeRegion = region;
+            _sunriseMode = false;
+            ApplyArt();
+        }
+
+        public void SetSunriseMode(bool active)
+        {
+            _sunriseMode = active;
+            ApplyArt();
+        }
 
         public void Configure(Camera cam, ArtLibrary art)
         {
@@ -76,13 +93,55 @@ namespace WormWake
         private void ApplyArt()
         {
             if (artLibrary == null) return;
-            if (artLibrary.envGoldsandSky != null) skyRenderer.sprite = artLibrary.envGoldsandSky;
             if (artLibrary.envGoldsandSun != null) sunRenderer.sprite = artLibrary.envGoldsandSun;
-            if (goldenHourFlare != null) goldenHourFlare.sprite = PixelSpriteFactory.GetGoldenHourSunFlareSprite();
+            if (goldenHourFlare != null)
+            {
+                goldenHourFlare.sprite = PixelSpriteFactory.GetGoldenHourSunFlareSprite();
+                if (_sunriseMode) goldenHourFlare.enabled = true;
+            }
 
-            SetPairSprite(farMesaTiles, artLibrary.envGoldsandMesaFar);
-            SetPairSprite(nearMesaTiles, artLibrary.envGoldsandMesaNear);
-            SetPairSprite(dustTiles, artLibrary.envGoldsandDust);
+            if (_sunriseMode)
+            {
+                if (artLibrary.envGoldsandSky != null) skyRenderer.sprite = artLibrary.envGoldsandSky;
+                SetPairSprite(farMesaTiles, artLibrary.envGoldsandMesaFar);
+                SetPairSprite(nearMesaTiles, artLibrary.envGoldsandMesaNear);
+                SetPairSprite(dustTiles, artLibrary.envGoldsandDust);
+                return;
+            }
+
+            Sprite sky, far, near, dust;
+            switch (_activeRegion)
+            {
+                case RegionId.SaltMirror:
+                    sky = artLibrary.envSaltMirrorSky != null ? artLibrary.envSaltMirrorSky : artLibrary.envGoldsandSky;
+                    far = artLibrary.envSaltMirrorMesaFar != null ? artLibrary.envSaltMirrorMesaFar : artLibrary.envGoldsandMesaFar;
+                    near = artLibrary.envSaltMirrorMesaNear != null ? artLibrary.envSaltMirrorMesaNear : artLibrary.envGoldsandMesaNear;
+                    dust = artLibrary.envSaltMirrorDust != null ? artLibrary.envSaltMirrorDust : artLibrary.envGoldsandDust;
+                    break;
+                case RegionId.SunkenCity:
+                    sky = artLibrary.envSunkenCitySky != null ? artLibrary.envSunkenCitySky : artLibrary.envGoldsandSky;
+                    far = artLibrary.envSunkenCityMesaFar != null ? artLibrary.envSunkenCityMesaFar : artLibrary.envGoldsandMesaFar;
+                    near = artLibrary.envSunkenCityMesaNear != null ? artLibrary.envSunkenCityMesaNear : artLibrary.envGoldsandMesaNear;
+                    dust = artLibrary.envSunkenCityDust != null ? artLibrary.envSunkenCityDust : artLibrary.envGoldsandDust;
+                    break;
+                case RegionId.BlackGlass:
+                    sky = artLibrary.envBlackGlassSky != null ? artLibrary.envBlackGlassSky : artLibrary.envGoldsandSky;
+                    far = artLibrary.envBlackGlassMesaFar != null ? artLibrary.envBlackGlassMesaFar : artLibrary.envGoldsandMesaFar;
+                    near = artLibrary.envBlackGlassMesaNear != null ? artLibrary.envBlackGlassMesaNear : artLibrary.envGoldsandMesaNear;
+                    dust = artLibrary.envBlackGlassDust != null ? artLibrary.envBlackGlassDust : artLibrary.envGoldsandDust;
+                    break;
+                default:
+                    sky = artLibrary.envGoldsandSky;
+                    far = artLibrary.envGoldsandMesaFar;
+                    near = artLibrary.envGoldsandMesaNear;
+                    dust = artLibrary.envGoldsandDust;
+                    break;
+            }
+
+            if (sky != null) skyRenderer.sprite = sky;
+            SetPairSprite(farMesaTiles, far);
+            SetPairSprite(nearMesaTiles, near);
+            SetPairSprite(dustTiles, dust);
         }
 
         private static void SetPairSprite(SpriteRenderer[] pair, Sprite sprite)

@@ -49,12 +49,17 @@ namespace WormWake
         [SerializeField] private ScreenRouter screenRouter;
         [SerializeField] private BestRunFlagMarker bestRunFlag;
         [SerializeField] private RewardedAdManager adManager;
+        [SerializeField] private KiteBaronController kiteBaron;
+        [SerializeField] private ParallaxBackdropController parallaxBackdrop;
+        [SerializeField] private RegionConfig[] regionConfigs;
         [SerializeField] private bool autoStartRun = true;
 
         private readonly FlowAndRewardSimulation _rewards = new FlowAndRewardSimulation();
         private readonly EncounterScheduler _scheduler = new EncounterScheduler();
         private readonly FirstRunDirector _firstRunDirector = new FirstRunDirector();
-        private readonly List<KiteType> _activeKites = new List<KiteType>(6);
+        private readonly MabelBossSimulation _mabelBoss = new MabelBossSimulation();
+        private readonly List<KiteType> _activeKites = new List<KiteType>(10);
+        private readonly Color32[] _transitionBands = new Color32[6];
 
         private RunProgressionModifiers _progMods;
         private RunKiteModifiers _kiteMods;
@@ -76,8 +81,21 @@ namespace WormWake
         private bool _dailyKiteOfferUsed;
         private bool _tickleOfferedThisRun;
         private bool _awaitingTickleDecision;
+        private RegionId _activeRegion = RegionId.GoldsandSea;
+        private RegionId _transitionFromRegion = RegionId.GoldsandSea;
+        private float _regionTransitionTimer;
+        private bool _isRegionTransitioning;
+        private int _lastTransitionStep = -1;
+        private float _thermalVentCooldown = 4.5f;
+        private int _regionLoopCount;
+        private bool _mabelBefriendedThisRun;
 
         public RunSummaryData LastRunSummary { get; private set; }
+        public RegionId ActiveRegion => _activeRegion;
+        public int RegionLoopCount => _regionLoopCount;
+        public bool MabelBefriendedThisRun => _mabelBefriendedThisRun;
+        public KiteBaronController KiteBaron => kiteBaron;
+        public MabelBossSimulation MabelBoss => _mabelBoss;
         public bool IsDailyRouteRun => _isDailyRoute;
         public DailyRouteSpec ActiveDailySpec => _activeDailySpec;
         public bool AwaitingTickleDecision => _awaitingTickleDecision;
@@ -197,6 +215,61 @@ namespace WormWake
             adManager = ads;
         }
 
+        public void ConfigurePhase8(KiteBaronController baron, ParallaxBackdropController parallax, RegionConfig[] regions)
+        {
+            kiteBaron = baron;
+            parallaxBackdrop = parallax;
+            regionConfigs = regions;
+        }
+
+        public void TransitionToRegion(RegionId targetRegion, bool immediate = false)
+        {
+            _transitionFromRegion = _activeRegion;
+            _activeRegion = targetRegion;
+            if (entitySpawner != null)
+            {
+                entitySpawner.ActiveRegion = targetRegion;
+                entitySpawner.RegionLoopCount = _regionLoopCount;
+            }
+            if (parallaxBackdrop != null) parallaxBackdrop.SetRegion(targetRegion);
+
+            if (tavi != null)
+            {
+                var targetCfg = FindRegionConfig(targetRegion);
+                tavi.Simulation.IsSlickSaltSurface = targetCfg != null && targetCfg.isSlickSalt;
+                tavi.Simulation.IsOnUpperRooftop = targetCfg != null && targetCfg.hasDualRoads;
+            }
+
+            if (immediate)
+            {
+                _isRegionTransitioning = false;
+                if (sandRenderer != null) sandRenderer.SetRegion(FindRegionConfig(targetRegion));
+            }
+            else
+            {
+                _isRegionTransitioning = true;
+                _regionTransitionTimer = 0f;
+                _lastTransitionStep = -1;
+            }
+
+            GameEvents.RaiseRegionChanged(targetRegion);
+            string label = targetRegion == RegionId.SaltMirror ? "SALT MIRROR"
+                : (targetRegion == RegionId.SunkenCity ? "SUNKEN CITY"
+                : (targetRegion == RegionId.BlackGlass ? "BLACK GLASS" : "GOLDSAND SEA"));
+            if (toastService != null) toastService.Enqueue(label, "NEW REGION", MiragePalette.SunCream, 1.8f);
+            else ShowCallout(label, 1.8f);
+        }
+
+        private RegionConfig FindRegionConfig(RegionId id)
+        {
+            if (regionConfigs == null) return null;
+            for (int i = 0; i < regionConfigs.Length; i++)
+            {
+                if (regionConfigs[i] != null && regionConfigs[i].regionId == id) return regionConfigs[i];
+            }
+            return null;
+        }
+
         public void SelectKite(KiteType kite)
         {
             if (!_activeKites.Contains(kite))
@@ -228,6 +301,7 @@ namespace WormWake
                 tavi.Simulation.OnWormRideExited += HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared += HandleExpressDuneCleared;
                 tavi.Simulation.OnCanteensChanged += HandleCanteensChanged;
+                tavi.Simulation.OnCrackedRoofBroken += HandleCrackedRoofBroken;
             }
 
             if (entitySpawner != null)
@@ -240,6 +314,8 @@ namespace WormWake
 
             if (pipCombat != null) pipCombat.OnEnemyKilledByPip += HandleEnemyKilledByPip;
             if (tollCrab != null) tollCrab.OnBossDefeated += HandleTollCrabDefeated;
+            if (kiteBaron != null) kiteBaron.OnBossDefeated += HandleKiteBaronDefeated;
+            _mabelBoss.OnMabelBefriended += HandleMabelBefriended;
             if (terrain != null) terrain.OnDuneAdded += HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged += HandleFlowChanged;
@@ -262,6 +338,7 @@ namespace WormWake
                 tavi.Simulation.OnWormRideExited -= HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared -= HandleExpressDuneCleared;
                 tavi.Simulation.OnCanteensChanged -= HandleCanteensChanged;
+                tavi.Simulation.OnCrackedRoofBroken -= HandleCrackedRoofBroken;
             }
 
             if (entitySpawner != null)
@@ -274,6 +351,8 @@ namespace WormWake
 
             if (pipCombat != null) pipCombat.OnEnemyKilledByPip -= HandleEnemyKilledByPip;
             if (tollCrab != null) tollCrab.OnBossDefeated -= HandleTollCrabDefeated;
+            if (kiteBaron != null) kiteBaron.OnBossDefeated -= HandleKiteBaronDefeated;
+            _mabelBoss.OnMabelBefriended -= HandleMabelBefriended;
             if (terrain != null) terrain.OnDuneAdded -= HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged -= HandleFlowChanged;
@@ -366,8 +445,26 @@ namespace WormWake
             }
             if (dewField != null) dewField.ResetField();
             if (pipCombat != null) pipCombat.ResetSystem();
-            if (kiteOffers != null) kiteOffers.ClearOffers();
+            if (kiteOffers != null)
+            {
+                kiteOffers.UseFullPool = true;
+                kiteOffers.ClearOffers();
+            }
             if (tollCrab != null) tollCrab.ResetBoss();
+            if (kiteBaron != null) kiteBaron.ResetBoss();
+            _mabelBoss.Reset();
+            _regionLoopCount = 0;
+            _mabelBefriendedThisRun = false;
+            _thermalVentCooldown = 4.5f;
+            _activeRegion = RegionId.GoldsandSea;
+            _isRegionTransitioning = false;
+            if (parallaxBackdrop != null) parallaxBackdrop.SetRegion(RegionId.GoldsandSea);
+            if (sandRenderer != null) sandRenderer.SetRegion(FindRegionConfig(RegionId.GoldsandSea));
+            if (entitySpawner != null)
+            {
+                entitySpawner.ActiveRegion = RegionId.GoldsandSea;
+                entitySpawner.RegionLoopCount = 0;
+            }
 
             terrain.ResetTerrain(_activeRng, 800f);
 
@@ -492,6 +589,41 @@ namespace WormWake
             mabel.Simulation.IsGoldenHourWatching = _rewards.IsGoldenHourActive;
             if (entitySpawner != null) entitySpawner.IsGoldenHourActive = _rewards.IsGoldenHourActive;
 
+            // 4-step discrete region color transition over ~2.0 s (zero alpha blending, Art Bible p. 8).
+            if (_isRegionTransitioning && sandRenderer != null)
+            {
+                _regionTransitionTimer += dt;
+                int step = RegionProgressionRules.GetDiscreteTransitionStep(_regionTransitionTimer);
+                if (step != _lastTransitionStep)
+                {
+                    _lastTransitionStep = step;
+                    RegionProgressionRules.ComputeDiscreteSandBands(
+                        FindRegionConfig(_transitionFromRegion),
+                        FindRegionConfig(_activeRegion),
+                        step,
+                        _transitionBands);
+                    sandRenderer.SetDiscreteTransitionBands(_transitionBands);
+                }
+                if (step >= RegionProgressionRules.TransitionStepCount)
+                {
+                    _isRegionTransitioning = false;
+                }
+            }
+
+            // Black Glass thermal vents: telegraph then launch Tavi high from valleys.
+            if (_activeRegion == RegionId.BlackGlass && tavi.Mode == TaviRideMode.GroundedDune)
+            {
+                _thermalVentCooldown -= dt;
+                if (_thermalVentCooldown <= 0f)
+                {
+                    _thermalVentCooldown = 5.5f;
+                    tavi.Simulation.ApplyThermalVentLaunch(210f);
+                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
+                    AudioManager.Instance?.PlaySfx("surf_gust");
+                    ShowCallout("THERMAL VENT!", 1.1f);
+                }
+            }
+
             tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods, _kiteMods);
 
             // Mabel step with First-Run free sneeze protection before first Worm Ride.
@@ -613,11 +745,13 @@ namespace WormWake
                 if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
             }
 
-            // Boss 1: The Toll Crab (keep stepping through Defeated so its defeat animation finishes cleanly).
+            // Boss 1: The Toll Crab / Boss 2: The Kite Baron / Boss 3: Mabel 3-Thorn.
+            bool showingBoss = false;
             if (tollCrab != null && tollCrab.Simulation.Phase != TollCrabPhase.Inactive)
             {
                 tollCrab.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
                 bool showBar = tollCrab.Simulation.IsActive;
+                showingBoss = showBar;
                 if (hudPresenter != null)
                 {
                     hudPresenter.UpdateBossBar(showBar, tollCrab.Simulation.HealthNormalized, showBar ? "THE TOLL CRAB" : string.Empty);
@@ -629,13 +763,25 @@ namespace WormWake
                     if (showBar && bossNameText != null) bossNameText.text = "THE TOLL CRAB";
                 }
             }
-            else if (hudPresenter != null)
+            else if (kiteBaron != null && kiteBaron.Simulation.Phase != KiteBaronPhase.Inactive)
             {
-                hudPresenter.UpdateBossBar(false, 0f, string.Empty);
+                kiteBaron.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
+                bool showBar = kiteBaron.Simulation.IsActive;
+                showingBoss = showBar;
+                if (hudPresenter != null)
+                    hudPresenter.UpdateBossBar(showBar, kiteBaron.Simulation.HealthNormalized, showBar ? "THE KITE BARON" : string.Empty);
             }
-            else if (bossBarRoot != null && bossBarRoot.activeSelf)
+            else if (_mabelBoss.IsActive)
             {
-                bossBarRoot.SetActive(false);
+                showingBoss = true;
+                if (hudPresenter != null)
+                    hudPresenter.UpdateBossBar(true, _mabelBoss.HealthNormalized, $"MABEL THORNS ({_mabelBoss.ThornsRemaining})");
+            }
+
+            if (!showingBoss)
+            {
+                if (hudPresenter != null) hudPresenter.UpdateBossBar(false, 0f, string.Empty);
+                else if (bossBarRoot != null && bossBarRoot.activeSelf) bossBarRoot.SetActive(false);
             }
 
             if (dewField != null)
@@ -688,11 +834,28 @@ namespace WormWake
                     }
                     _scheduler.End(distM);
                 }
+                else if (ev.Type == EncounterType.RegionTransition)
+                {
+                    TransitionToRegion(ev.Region, immediate: false);
+                    _scheduler.End(distM);
+                }
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.TollCrab && tollCrab != null)
                 {
                     tollCrab.StartEncounter(tavi.WorldX, terrain.Heightfield);
                     AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
                     ShowCallout("THE TOLL CRAB!", 2.0f);
+                }
+                else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.KiteBaron && kiteBaron != null)
+                {
+                    kiteBaron.StartEncounter(tavi.WorldX, terrain.Heightfield);
+                    AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
+                    ShowCallout("THE KITE BARON!", 2.0f);
+                }
+                else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.Mabel)
+                {
+                    _mabelBoss.StartEncounter();
+                    AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
+                    ShowCallout("RIDE MABEL! PULL 3 THORNS!", 2.4f);
                 }
                 else
                 {
@@ -907,6 +1070,13 @@ namespace WormWake
 
             if (entitySpawner != null)
             {
+                // Worm Taxi combo (Snake Charmer + Sweet Tooth): 3-slam chain summons Mabel's lunge on demand!
+                if (_kiteMods.HasWormTaxi && chainIndex >= 3 && mabel != null && !mabel.Simulation.IsArchRideable)
+                {
+                    mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain?.Heightfield, tuning, _progMods, _kiteMods);
+                    ShowCallout("WORM TAXI!", 1.4f);
+                }
+
                 // Meteor combo (Tailwind + Heavy Heart): slam after 2 Gusts clears the whole screen!
                 if (_kiteMods.HasMeteor && tavi.Simulation.GustsUsedThisFlight >= 2)
                 {
@@ -943,6 +1113,7 @@ namespace WormWake
         private void HandleWormRideStarted()
         {
             _rewards.BeginWormRide();
+            _mabelBoss.NotifyWormRideStarted();
             mabel.SetVisibleRelicCount(0);
             if (vfxManager != null) vfxManager.PlayWormRide(tavi.WorldX, tavi.WorldY + 12f);
             MobileHaptics.WormRide();
@@ -955,6 +1126,11 @@ namespace WormWake
             var tuning = stateManager != null ? stateManager.Tuning : null;
             if (safe)
             {
+                if (_mabelBoss.IsActive && _mabelBoss.TryPullThornDuringWormRide())
+                {
+                    AudioManager.Instance?.PlaySfx("boss_tollcrab_crack");
+                    ShowCallout($"THORN PULLED! {_mabelBoss.ThornsRemaining} LEFT", 1.8f);
+                }
                 int saved = _rewards.CompleteWormRideSafe(mabel.Simulation.RideTimeRemaining, tuning, _kiteMods);
                 _firstRunDirector.NotifyFirstWormRideCompleted();
                 tavi.TriggerCheer();
@@ -1018,6 +1194,54 @@ namespace WormWake
         private void HandleEnemyKilledByPip(int baseDew)
         {
             _rewards.AwardPickupDew(baseDew, _kiteMods);
+        }
+
+        private void HandleCrackedRoofBroken()
+        {
+            _rewards.AwardPickupDew(10, _kiteMods);
+            if (cameraController != null) cameraController.AddShake(0.22f);
+            AudioManager.Instance?.PlaySfx("combat_slam");
+            ShowCallout("ROOF BREAK! +10 DEW", 1.1f);
+        }
+
+        private void HandleKiteBaronDefeated()
+        {
+            tavi.Simulation.RefillCanteen(1);
+            tavi.TriggerCheer(1.4f);
+            TriggerOasis(tavi.WorldX + 120f, stateManager?.Tuning);
+            _scheduler.End(Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)));
+            AudioManager.Instance?.PlaySfx("boss_tollcrab_defeat");
+            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
+            if (toastService != null) toastService.Enqueue("KITE POPPED!", "+1 CANTEEN", MiragePalette.SunCream, 2.0f);
+            ShowCallout("KITE POPPED! +1 CANTEEN", 2.4f);
+        }
+
+        private void HandleMabelBefriended()
+        {
+            _mabelBefriendedThisRun = true;
+            _regionLoopCount++;
+            if (mabel != null) mabel.IsFriendMood = true;
+            if (parallaxBackdrop != null) parallaxBackdrop.SetSunriseMode(true);
+            tavi.Simulation.RefillCanteen(1);
+            tavi.TriggerCheer(2.2f);
+            TriggerOasis(tavi.WorldX + 140f, stateManager?.Tuning);
+            _scheduler.End(Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)));
+            AudioManager.Instance?.PlaySfx("world_golden_hour");
+            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
+
+            if (profileService != null)
+            {
+                var save = profileService.Data;
+                save.mabelBefriended = true;
+                if (_regionLoopCount > save.bestRegionLoop) save.bestRegionLoop = _regionLoopCount;
+                foreach (var tid in new[] { "thorn_01", "thorn_02", "thorn_03" })
+                    if (!save.unlockedThornIds.Contains(tid)) save.unlockedThornIds.Add(tid);
+                profileService.SaveSystem.Save();
+            }
+
+            if (entitySpawner != null) entitySpawner.RegionLoopCount = _regionLoopCount;
+            if (toastService != null) toastService.Enqueue("MABEL IS YOUR FRIEND!", "THORN WING UNLOCKED", MiragePalette.SunCream, 3.0f);
+            ShowCallout("MABEL IS YOUR FRIEND!", 3.0f);
         }
 
         private void HandleTollCrabDefeated()

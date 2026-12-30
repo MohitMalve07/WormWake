@@ -76,5 +76,38 @@ namespace WormWake
         public Sprite[] uiMabelPips;
         public Sprite uiLogoWormWake;
         public Sprite uiLastWellMenuBg;
+
+        [Header("Phase 8 — Remaining Enemies & Projectile")]
+        public Sprite[] enemyTumbler;
+        public Sprite[] enemyFinback;
+        public Sprite[] enemyPotshot;
+        public Sprite[] enemySinker;
+        public Sprite[] projPotshot;
+
+        [Header("Phase 8 — Boss 2 (Kite Baron) & Boss 3 (Mabel 3-Thorn)")]
+        public Sprite[] bossKiteBaronIdle;
+        public Sprite[] bossKiteBaronWarn;
+        public Sprite[] bossKiteBaronKnots;
+        public Sprite[] bossKiteBaronDefeat;
+        public Sprite[] bossMabelThorns;
+
+        [Header("Phase 8 — Extra Kites, Full 60 Relics & Thorn Wing")]
+        public Sprite[] kiteBadgesPhase8;
+        public Sprite[] relicSpritesAll;
+        public Sprite uiThornWing;
+
+        [Header("Phase 8 — Salt Mirror, Sunken City & Black Glass Environments")]
+        public Sprite envSaltMirrorSky;
+        public Sprite envSaltMirrorMesaFar;
+        public Sprite envSaltMirrorMesaNear;
+        public Sprite envSaltMirrorDust;
+        public Sprite envSunkenCitySky;
+        public Sprite envSunkenCityMesaFar;
+        public Sprite envSunkenCityMesaNear;
+        public Sprite envSunkenCityDust;
+        public Sprite envBlackGlassSky;
+        public Sprite envBlackGlassMesaFar;
+        public Sprite envBlackGlassMesaNear;
+        public Sprite envBlackGlassDust;
     }
 }

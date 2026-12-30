@@ -46,6 +46,10 @@ namespace WormWake
         public int GustSaveCount { get; private set; }
         public int TakeoffDuneIndex { get; private set; } = -1;
         public int LastLandingDuneIndex { get; private set; } = -1;
+        public bool IsSlickSaltSurface { get; set; }
+        public bool IsOnUpperRooftop { get; set; }
+        public float SinkerHoldTimer { get; private set; }
+        public bool IsTrappedInSinker => SinkerHoldTimer > 0f;
 
         public bool IsAlive => Canteens > 0;
 
@@ -56,6 +60,7 @@ namespace WormWake
         public event Action OnWormRideStarted;
         public event Action<bool> OnWormRideExited;
         public event Action OnExpressDuneCleared;
+        public event Action OnCrackedRoofBroken;
 
         public void Reset(
             float startX,
@@ -95,6 +100,23 @@ namespace WormWake
             GustSaveCount = 0;
             TakeoffDuneIndex = -1;
             LastLandingDuneIndex = -1;
+            IsSlickSaltSurface = false;
+            IsOnUpperRooftop = false;
+            SinkerHoldTimer = 0f;
+        }
+
+        public void ApplyThermalVentLaunch(float upSpeed = 205f)
+        {
+            Mode = TaviRideMode.Airborne;
+            Vy = Mathf.Max(Vy, upSpeed);
+            SinkerHoldTimer = 0f;
+            UpdateBoardTiltFromVelocity();
+        }
+
+        public void TriggerSinkerTrap(float durationSeconds = 0.65f)
+        {
+            SinkerHoldTimer = Mathf.Max(SinkerHoldTimer, durationSeconds);
+            Speed *= 0.55f;
         }
 
         public void SetTakeoffDuneIndex(int index)
@@ -279,10 +301,17 @@ namespace WormWake
             Speed += slopeAccel * dt;
 
             // Deliberate braking when holding and sliding back on sand so player can invite Mabel closer.
-            if (input.IsHolding && input.SlideX < -0.25f)
+            // Salt Mirror is slick: brakes barely work (25% effectiveness) and surface drag is much lower.
+            if (SinkerHoldTimer > 0f)
+            {
+                SinkerHoldTimer = Mathf.Max(0f, SinkerHoldTimer - dt);
+                Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 120f * dt);
+            }
+            else if (input.IsHolding && input.SlideX < -0.25f)
             {
                 float brakeStrength = Mathf.InverseLerp(-0.25f, -1f, input.SlideX);
-                Speed -= 190f * brakeStrength * dt;
+                float brakeMult = IsSlickSaltSurface ? 0.25f : 1f;
+                Speed -= 190f * brakeStrength * brakeMult * dt;
             }
             else if (Speed < tuning.minSpeed + 14f)
             {
@@ -290,8 +319,9 @@ namespace WormWake
                 Speed += 18f * dt;
             }
 
-            // Light surface drag at extreme top speeds.
-            Speed -= Speed * 0.06f * dt;
+            // Light surface drag at extreme top speeds (much lower on slick Salt Mirror).
+            float dragRate = IsSlickSaltSurface ? 0.015f : 0.06f;
+            Speed -= Speed * dragRate * dt;
             Speed = Mathf.Clamp(Speed, tuning.minSpeed, tuning.maxSpeed);
 
             float vx = Speed * Mathf.Cos(theta);
@@ -446,6 +476,13 @@ namespace WormWake
 
             if (isHolding && slopeAngleDeg < -4f && angleDiff <= cleanTolerance)
             {
+                // Sunken City Dive Use #5: diving onto a cracked rooftop breaks through to the rich lower street!
+                if (IsOnUpperRooftop && landSeg.isCrackedRoofEligible && Vy < -55f)
+                {
+                    IsOnUpperRooftop = false;
+                    OnCrackedRoofBroken?.Invoke();
+                }
+
                 Mode = TaviRideMode.GroundedDune;
                 Speed = Mathf.Clamp(Speed + tuning.cleanLandingSpeedBoost * cleanBonusMult, tuning.minSpeed, tuning.maxSpeed);
                 float slopeRad = slopeAngleDeg * Mathf.Deg2Rad;

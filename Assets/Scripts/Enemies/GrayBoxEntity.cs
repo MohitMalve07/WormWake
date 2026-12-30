@@ -34,6 +34,10 @@ namespace WormWake
         public float WarningTimer { get; set; }
         public float HitSquashTimer { get; set; }
         public float BobPhase { get; set; }
+        public float AttackCooldown { get; set; } = 1.8f;
+        public bool IsProjectile { get; set; }
+        public float Vx { get; set; }
+        public float Vy { get; set; }
 
         private void Awake()
         {
@@ -58,6 +62,10 @@ namespace WormWake
             WarningTimer = 0f;
             HitSquashTimer = 0f;
             BobPhase = (worldX * 0.1f) % (Mathf.PI * 2f);
+            AttackCooldown = 1.8f;
+            IsProjectile = false;
+            Vx = 0f;
+            Vy = 0f;
             _animClock = 0f;
 
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
@@ -105,8 +113,21 @@ namespace WormWake
                 case EnemyType.Scuttle: return art.enemyScuttle;
                 case EnemyType.Prickler: return art.enemyPrickler;
                 case EnemyType.Snatcher: return art.enemySnatcher;
+                case EnemyType.Tumbler: return art.enemyTumbler;
+                case EnemyType.Finback: return art.enemyFinback;
+                case EnemyType.Potshot: return art.enemyPotshot;
+                case EnemyType.Sinker: return art.enemySinker;
                 default: return null;
             }
+        }
+
+        public void SetProjectileSprite(Sprite[] frames)
+        {
+            _frames = frames;
+            IsProjectile = true;
+            if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
+            if (frames != null && frames.Length > 0) _spriteRenderer.sprite = frames[0];
+            _spriteRenderer.sortingOrder = 21;
         }
 
         public void OnSpawned()

@@ -20,6 +20,9 @@ namespace WormWake.Editor
     {
         public const string SharedAtlasPath = "Assets/Atlases/WormWake_Shared.spriteatlasv2";
         public const string GoldsandSeaAtlasPath = "Assets/Atlases/WormWake_GoldsandSea.spriteatlasv2";
+        public const string SaltMirrorAtlasPath = "Assets/Atlases/WormWake_SaltMirror.spriteatlasv2";
+        public const string SunkenCityAtlasPath = "Assets/Atlases/WormWake_SunkenCity.spriteatlasv2";
+        public const string BlackGlassAtlasPath = "Assets/Atlases/WormWake_BlackGlass.spriteatlasv2";
 
         [Serializable]
         private class ManifestDoc
@@ -58,6 +61,9 @@ namespace WormWake.Editor
             var doc = JsonUtility.FromJson<ManifestDoc>(File.ReadAllText(WormWakeAssetImporter.ManifestPath));
             var sharedSprites = new List<UnityEngine.Object>();
             var goldsandSprites = new List<UnityEngine.Object>();
+            var saltSprites = new List<UnityEngine.Object>();
+            var citySprites = new List<UnityEngine.Object>();
+            var glassSprites = new List<UnityEngine.Object>();
 
             if (doc?.assets != null)
             {
@@ -66,7 +72,15 @@ namespace WormWake.Editor
                     if (entry.excludeFromAtlas) continue;
                     if (string.IsNullOrEmpty(entry.relPath) || !entry.relPath.StartsWith("Assets/")) continue;
 
-                    var target = entry.atlasGroup == "GoldsandSea" ? goldsandSprites : sharedSprites;
+                    List<UnityEngine.Object> target;
+                    switch (entry.atlasGroup)
+                    {
+                        case "GoldsandSea": target = goldsandSprites; break;
+                        case "SaltMirror": target = saltSprites; break;
+                        case "SunkenCity": target = citySprites; break;
+                        case "BlackGlass": target = glassSprites; break;
+                        default: target = sharedSprites; break;
+                    }
                     foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(entry.relPath))
                     {
                         if (obj is Sprite sp) target.Add(sp);
@@ -76,6 +90,9 @@ namespace WormWake.Editor
 
             BuildAtlas(SharedAtlasPath, sharedSprites.ToArray(), includeInBuild: true);
             BuildAtlas(GoldsandSeaAtlasPath, goldsandSprites.ToArray(), includeInBuild: true);
+            BuildAtlas(SaltMirrorAtlasPath, saltSprites.ToArray(), includeInBuild: true);
+            BuildAtlas(SunkenCityAtlasPath, citySprites.ToArray(), includeInBuild: true);
+            BuildAtlas(BlackGlassAtlasPath, glassSprites.ToArray(), includeInBuild: true);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
