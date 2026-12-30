@@ -37,9 +37,13 @@ namespace WormWake
         public float WormRideElapsed { get; private set; }
 
         public int CleanLandingCount { get; private set; }
+        public int CurrentConsecutiveCleanLandings { get; private set; }
+        public int MaxConsecutiveCleanLandings { get; private set; }
         public int PlainLandingCount { get; private set; }
         public int FacePlantCount { get; private set; }
         public int SlamCount { get; private set; }
+        public int MaxSlamChain { get; private set; }
+        public int GustSaveCount { get; private set; }
         public int TakeoffDuneIndex { get; private set; } = -1;
         public int LastLandingDuneIndex { get; private set; } = -1;
 
@@ -82,9 +86,13 @@ namespace WormWake
             WormRideElapsed = 0f;
 
             CleanLandingCount = 0;
+            CurrentConsecutiveCleanLandings = 0;
+            MaxConsecutiveCleanLandings = 0;
             PlainLandingCount = 0;
             FacePlantCount = 0;
             SlamCount = 0;
+            MaxSlamChain = 0;
+            GustSaveCount = 0;
             TakeoffDuneIndex = -1;
             LastLandingDuneIndex = -1;
         }
@@ -99,6 +107,29 @@ namespace WormWake
             if (amount <= 0) return;
             int prev = Canteens;
             Canteens = Mathf.Min(MaxCanteens, Canteens + amount);
+            if (Canteens != prev)
+            {
+                OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
+            }
+        }
+
+        public void RegisterGustSave()
+        {
+            GustSaveCount++;
+        }
+
+        public void ReviveWithTickle(GameTuningConfig tuning)
+        {
+            int prev = Canteens;
+            Canteens = 1;
+            Mode = TaviRideMode.Airborne;
+            Vy = 135f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 45f);
+            float minSpd = tuning != null ? tuning.minSpeed : 70f;
+            float maxSpd = tuning != null ? tuning.maxSpeed : 190f;
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), minSpd, maxSpd);
+            InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
+            UpdateBoardTiltFromVelocity();
             if (Canteens != prev)
             {
                 OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
@@ -170,12 +201,14 @@ namespace WormWake
             }
         }
 
-        public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods, float slamPowerScale = 1f)
         {
             Mode = TaviRideMode.Airborne;
             SlamChainCount++;
             SlamCount++;
-            Vy = tuning.slamBounceUp;
+            if (SlamChainCount > MaxSlamChain) MaxSlamChain = SlamChainCount;
+            float bounceScale = Mathf.Lerp(1f, Mathf.Clamp(slamPowerScale > 0f ? slamPowerScale : 1f, 0.5f, 1.8f), 0.45f);
+            Vy = tuning.slamBounceUp * bounceScale;
             Vx = Mathf.Min(tuning.maxSpeed, Mathf.Max(Vx, tuning.minSpeed) + tuning.slamBounceForward);
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
             GustsRemaining = kiteMods.MaxGustsPerFlight;
@@ -305,6 +338,7 @@ namespace WormWake
         {
             if (input.GustFlickTriggered && GustsRemaining > 0)
             {
+                if (Vy < -10f) GustSaveCount++;
                 float gustLift = progMods.GustLiftMultiplier > 0f ? progMods.GustLiftMultiplier : 1f;
                 Vy = Mathf.Max(Vy, tuning.gustUpSpeed * gustLift);
                 GustsRemaining--;
@@ -400,6 +434,7 @@ namespace WormWake
                 Vy = 0f;
                 BoardTiltIndex = 4;
                 FacePlantCount++;
+                CurrentConsecutiveCleanLandings = 0;
                 OnLandingResolved?.Invoke(LandingOutcome.FacePlant);
                 return;
             }
@@ -418,6 +453,9 @@ namespace WormWake
                 Vy = Speed * Mathf.Sin(slopeRad);
                 BoardTiltIndex = AngleToTiltIndex(slopeAngleDeg);
                 CleanLandingCount++;
+                CurrentConsecutiveCleanLandings++;
+                if (CurrentConsecutiveCleanLandings > MaxConsecutiveCleanLandings)
+                    MaxConsecutiveCleanLandings = CurrentConsecutiveCleanLandings;
                 OnLandingResolved?.Invoke(LandingOutcome.Clean);
                 return;
             }
@@ -429,6 +467,7 @@ namespace WormWake
             Vy = Speed * Mathf.Sin(plainRad);
             BoardTiltIndex = AngleToTiltIndex(slopeAngleDeg);
             PlainLandingCount++;
+            CurrentConsecutiveCleanLandings = 0;
             OnLandingResolved?.Invoke(LandingOutcome.Plain);
         }
 

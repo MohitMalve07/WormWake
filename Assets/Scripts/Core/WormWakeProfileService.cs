@@ -1,16 +1,21 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace WormWake
 {
     /// <summary>
     /// Scene-level owner of SaveSystem persistence, accessibility/audio settings,
-    /// run result recording, and museum shelf progress.
+    /// run result recording, upgrades, boards, 60-relic museum, Daily Route, and ad rewards.
     /// </summary>
     public class WormWakeProfileService : MonoBehaviour
     {
         [SerializeField] private GameTuningConfig tuning;
         [SerializeField] private MuseumShelfConfig[] shelves;
+        [SerializeField] private UpgradeConfig[] upgrades;
+        [SerializeField] private BoardConfig[] boards;
+        [SerializeField] private RelicConfig[] allRelics;
+        [SerializeField] private BountyConfig[] bounties;
 
         private SaveSystem _saveSystem;
         private bool _volumesDirty;
@@ -26,6 +31,10 @@ namespace WormWake
 
         public WormWakeSaveData Data => SaveSystem.Data;
         public MuseumShelfConfig[] Shelves => shelves;
+        public UpgradeConfig[] Upgrades => upgrades;
+        public BoardConfig[] Boards => boards;
+        public RelicConfig[] AllRelics => allRelics;
+        public BountyConfig[] Bounties => bounties;
         public GameTuningConfig Tuning => tuning;
 
         public event Action OnProfileChanged;
@@ -34,6 +43,12 @@ namespace WormWake
         {
             EnsureInitialized();
             ApplyAccessibilitySettings();
+        }
+
+        private void Start()
+        {
+            if (AudioManager.Instance != null) AudioManager.Instance.ApplyVolumesFromSave(Data);
+            EnsureDailyRolled();
         }
 
         private void OnApplicationQuit()
@@ -45,6 +60,20 @@ namespace WormWake
         {
             tuning = tuningConfig;
             shelves = museumShelves;
+        }
+
+        public void ConfigurePhase7(
+            UpgradeConfig[] upgradeConfigs,
+            BoardConfig[] boardConfigs,
+            RelicConfig[] relicCatalog,
+            MuseumShelfConfig[] museumShelves,
+            BountyConfig[] bountyConfigs)
+        {
+            upgrades = upgradeConfigs;
+            boards = boardConfigs;
+            allRelics = relicCatalog;
+            shelves = museumShelves;
+            bounties = bountyConfigs;
         }
 
         public void ConfigureForTest(SaveSystem customSaveSystem, GameTuningConfig tuningConfig = null, MuseumShelfConfig[] museumShelves = null)
@@ -62,17 +91,21 @@ namespace WormWake
             _saveSystem.Load();
         }
 
+        public void EnsureDailyRolled(int? overrideDateInt = null)
+        {
+            int today = overrideDateInt ?? DailyRouteService.GetTodayDateInt();
+            if (DailyRouteService.EnsureDailyState(SaveSystem, today, bounties, shelves))
+            {
+                OnProfileChanged?.Invoke();
+            }
+        }
+
         public void ApplySettingsToScene(SurfCameraController cam, ScreenFlashController flash)
         {
             var d = Data;
             if (cam != null) cam.ScreenShakeEnabled = d.screenShakeEnabled;
             if (flash != null) flash.FlashesEnabled = d.flashesEnabled;
             MobileHaptics.Enabled = d.vibrationEnabled;
-        }
-
-        private void Start()
-        {
-            if (AudioManager.Instance != null) AudioManager.Instance.ApplyVolumesFromSave(Data);
         }
 
         private void ApplyAccessibilitySettings()
@@ -135,60 +168,135 @@ namespace WormWake
             OnProfileChanged?.Invoke();
         }
 
-        public void RecordRunResult(ref RunSummaryData summary)
+        // ---------- Upgrades & Boards ----------
+
+        public UpgradeConfig FindUpgradeConfig(UpgradeType type)
         {
-            var d = Data;
-            int prevBest = d.bestDistanceMeters;
-            int prevLast = d.lastRunDistanceMeters;
-
-            summary.IsNewBest = summary.DistanceMeters > prevBest;
-            summary.DeltaVsLastRun = d.totalRuns > 0 ? summary.DistanceMeters - prevLast : 0;
-
-            d.totalRuns++;
-            d.lastRunDistanceMeters = Mathf.Max(0, summary.DistanceMeters);
-            if (summary.IsNewBest) d.bestDistanceMeters = summary.DistanceMeters;
-
-            int earnedDew = Mathf.Max(0, summary.RunDew);
-            d.totalDew += earnedDew;
-            d.lifetimeDewEarned += earnedDew;
-
-            if (summary.SavedRelicIds != null)
+            if (upgrades == null) return null;
+            for (int i = 0; i < upgrades.Length; i++)
             {
-                for (int i = 0; i < summary.SavedRelicIds.Length; i++)
-                {
-                    string id = summary.SavedRelicIds[i];
-                    if (!string.IsNullOrEmpty(id) && !d.collectedRelicIds.Contains(id))
-                    {
-                        d.collectedRelicIds.Add(id);
-                    }
-                }
+                if (upgrades[i] != null && upgrades[i].upgradeType == type) return upgrades[i];
             }
+            return null;
+        }
 
-            if (shelves != null)
-            {
-                for (int i = 0; i < shelves.Length; i++)
-                {
-                    var shelf = shelves[i];
-                    if (shelf == null || string.IsNullOrEmpty(shelf.shelfId) || shelf.relics == null || shelf.relics.Length == 0)
-                        continue;
-                    if (d.completedShelfIds.Contains(shelf.shelfId)) continue;
+        public BoardConfig GetEquippedBoard()
+        {
+            return EconomyAndProgressionService.GetEquippedBoard(Data, boards);
+        }
 
-                    bool complete = true;
-                    for (int r = 0; r < shelf.relics.Length; r++)
-                    {
-                        var relic = shelf.relics[r];
-                        if (relic == null || !d.collectedRelicIds.Contains(relic.relicId))
-                        {
-                            complete = false;
-                            break;
-                        }
-                    }
-                    if (complete) d.completedShelfIds.Add(shelf.shelfId);
-                }
-            }
-
+        public bool TryPurchaseUpgrade(UpgradeType type, out PurchaseResult result, out int spentDew)
+        {
+            spentDew = 0;
+            var cfg = FindUpgradeConfig(type);
+            result = EconomyAndProgressionService.TryPurchaseUpgrade(Data, cfg, out spentDew);
+            if (result != PurchaseResult.Success) return false;
             SaveSystem.Save();
             OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        public bool TryEquipBoard(BoardType type)
+        {
+            if (!EconomyAndProgressionService.TryEquipBoard(Data, type)) return false;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        public bool HasAffordableUpgrade()
+        {
+            return EconomyAndProgressionService.HasAffordableUpgrade(Data, upgrades);
+        }
+
+        // ---------- Daily Route, Bounties & Mabel Mood ----------
+
+        public DailyRouteSpec GetDailyRouteSpec(int? overrideDateInt = null)
+        {
+            int date = overrideDateInt ?? (Data.lastDailyDateInt > 0 ? Data.lastDailyDateInt : DailyRouteService.GetTodayDateInt());
+            return DailyRouteService.BuildDailyRouteSpec(date);
+        }
+
+        public bool CanStartDailyRoute()
+        {
+            return DailyRouteService.CanStartDailyAttempt(Data);
+        }
+
+        public bool ConsumeDailyRouteAttempt()
+        {
+            if (!DailyRouteService.ConsumeDailyAttempt(Data)) return false;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        public bool TryClaimBounty(string bountyId, out int dewAwarded)
+        {
+            if (!DailyRouteService.TryClaimBounty(Data, bountyId, bounties, out dewAwarded)) return false;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        public bool HasClaimableBounty()
+        {
+            return DailyRouteService.HasClaimableBounty(Data);
+        }
+
+        public bool TryClaimMabelMoodGift(out int dewAwarded, out string bonusRelicId)
+        {
+            int seed = SeededGeneratorRng.HashDateKey((Data.lastDailyDateInt + Data.totalRuns + 1).ToString(), "MABEL_GIFT");
+            if (!DailyRouteService.TryClaimMabelMoodGift(Data, allRelics, shelves, seed, out dewAwarded, out bonusRelicId))
+                return false;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        // ---------- Rewarded Ad Caps & Claims ----------
+
+        public int GetPeddlerCratesRemaining()
+        {
+            return Mathf.Max(0, DailyRouteService.MaxPeddlerCratesPerDay - Data.peddlerCratesClaimedToday);
+        }
+
+        public bool CanClaimPeddlerCrate() => GetPeddlerCratesRemaining() > 0;
+
+        public bool TryClaimPeddlerCrate(out int dewAwarded, out string bonusRelicId)
+        {
+            dewAwarded = 0;
+            bonusRelicId = null;
+            if (!CanClaimPeddlerCrate()) return false;
+
+            Data.peddlerCratesClaimedToday++;
+            dewAwarded = 60;
+            int seed = SeededGeneratorRng.HashDateKey(Data.lastDailyDateInt.ToString(), $"PEDDLER_{Data.peddlerCratesClaimedToday}");
+            bonusRelicId = DailyRouteService.PickUnownedRelicId(Data, allRelics, seed);
+            if (!string.IsNullOrEmpty(bonusRelicId))
+            {
+                Data.collectedRelicIds.Add(bonusRelicId);
+                EconomyAndProgressionService.EvaluateCompletedShelves(Data, shelves);
+            }
+            else
+            {
+                dewAwarded += 25;
+            }
+            Data.totalDew += dewAwarded;
+            Data.lifetimeDewEarned += dewAwarded;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        public bool CanClaimExtraDailyRoute() => !Data.dailyExtraAttemptUsed;
+
+        public bool TryGrantExtraDailyRoute()
+        {
+            if (!CanClaimExtraDailyRoute()) return false;
+            Data.dailyExtraAttemptUsed = true;
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
         }
 
         public bool CanClaimDoubleDew(in RunSummaryData summary)
@@ -209,6 +317,105 @@ namespace WormWake
             return true;
         }
 
+        public bool CanClaimDigAgain(in RunSummaryData summary)
+        {
+            return !summary.DigAgainClaimed
+                && summary.LostWormRideRelicIds != null
+                && summary.LostWormRideRelicIds.Length > 0;
+        }
+
+        public bool TryClaimDigAgain(ref RunSummaryData summary, out int recoveredCount, out int duplicateDew)
+        {
+            recoveredCount = 0;
+            duplicateDew = 0;
+            if (!CanClaimDigAgain(in summary)) return false;
+
+            var recovered = summary.LostWormRideRelicIds;
+            recoveredCount = recovered.Length;
+            summary.DigAgainClaimed = true;
+            summary.RelicsSaved += recoveredCount;
+
+            var newlyCompleted = new List<MuseumShelfConfig>();
+            EconomyAndProgressionService.ProcessSavedRelics(
+                Data, recovered, allRelics, shelves, out _, out duplicateDew, newlyCompleted, out bool matchedMood);
+            summary.DuplicateRelicDew += duplicateDew;
+            if (matchedMood) summary.MatchedMabelMood = true;
+
+            var newlyUnlocked = new List<string>();
+            if (newlyCompleted.Count > 0)
+            {
+                for (int i = 0; i < newlyCompleted.Count; i++)
+                {
+                    newlyUnlocked.Add($"SHELF: {newlyCompleted[i].title.ToUpperInvariant()}");
+                }
+            }
+            EconomyAndProgressionService.EvaluateRunUnlocks(Data, in summary, newlyUnlocked);
+            MergeUnlockedLabels(ref summary, newlyUnlocked);
+
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+            return true;
+        }
+
+        // ---------- Run Recording ----------
+
+        public void RecordRunResult(ref RunSummaryData summary)
+        {
+            var d = Data;
+            d.totalRuns++;
+
+            if (summary.IsDailyRoute)
+            {
+                summary.IsNewBest = summary.DistanceMeters > d.dailyBestDistance;
+                summary.DeltaVsLastRun = 0;
+                if (summary.IsNewBest) d.dailyBestDistance = Mathf.Max(0, summary.DistanceMeters);
+            }
+            else
+            {
+                int prevBest = d.bestDistanceMeters;
+                int prevLast = d.lastRunDistanceMeters;
+                summary.IsNewBest = summary.DistanceMeters > prevBest;
+                summary.DeltaVsLastRun = prevLast > 0 || d.totalRuns > 1 ? summary.DistanceMeters - prevLast : 0;
+                d.lastRunDistanceMeters = Mathf.Max(0, summary.DistanceMeters);
+                if (summary.IsNewBest) d.bestDistanceMeters = summary.DistanceMeters;
+            }
+
+            int earnedDew = Mathf.Max(0, summary.RunDew);
+            d.totalDew += earnedDew;
+            d.lifetimeDewEarned += earnedDew;
+
+            var newlyCompletedShelves = new List<MuseumShelfConfig>();
+            EconomyAndProgressionService.ProcessSavedRelics(
+                d, summary.SavedRelicIds, allRelics, shelves, out _, out int dupDew, newlyCompletedShelves, out bool matchedMood);
+            summary.DuplicateRelicDew = dupDew;
+            summary.MatchedMabelMood = matchedMood;
+
+            var newlyUnlocked = new List<string>();
+            for (int i = 0; i < newlyCompletedShelves.Count; i++)
+            {
+                newlyUnlocked.Add($"SHELF: {newlyCompletedShelves[i].title.ToUpperInvariant()}");
+            }
+
+            EconomyAndProgressionService.EvaluateRunUnlocks(d, in summary, newlyUnlocked);
+            DailyRouteService.EvaluateRunBounties(d, in summary, bounties);
+            MergeUnlockedLabels(ref summary, newlyUnlocked);
+
+            SaveSystem.Save();
+            OnProfileChanged?.Invoke();
+        }
+
+        private static void MergeUnlockedLabels(ref RunSummaryData summary, List<string> added)
+        {
+            if (added == null || added.Count == 0) return;
+            var merged = new List<string>();
+            if (summary.NewlyUnlockedItems != null) merged.AddRange(summary.NewlyUnlockedItems);
+            for (int i = 0; i < added.Count; i++)
+            {
+                if (!merged.Contains(added[i])) merged.Add(added[i]);
+            }
+            summary.NewlyUnlockedItems = merged.ToArray();
+        }
+
         public MuseumShelfConfig GetFeaturedShelfForResults(in RunSummaryData summary)
         {
             if (shelves == null || shelves.Length == 0) return null;
@@ -227,7 +434,6 @@ namespace WormWake
                 }
             }
 
-            // Pick first incomplete shelf, else shelf 0.
             for (int i = 0; i < shelves.Length; i++)
             {
                 var s = shelves[i];

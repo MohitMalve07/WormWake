@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_07_Clockwork
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_clockwork
+  title: Clockwork
+  relics:
+  - {fileID: 11400000, guid: 9981865310ebb2b439f3eb486ef0126e, type: 2}
+  - {fileID: 11400000, guid: 80f583fc23cd92140998e2b5a3fb88f2, type: 2}
+  - {fileID: 11400000, guid: b2a9af40cdfd7d14a8d1efce68702b3d, type: 2}
+  - {fileID: 11400000, guid: 9f8834103650e9d47816e56f5f5b8948, type: 2}
+  - {fileID: 11400000, guid: 7858932efb3c8d24ab520e40b958b92b, type: 2}
+  - {fileID: 11400000, guid: bd7c6df1dce11fc4a955154c78576b59, type: 2}
+  rewardDescription: Tick-Tock Song
+  rewardId: song_ticktock
+  completionDewBonus: 140
+  townPropId: clock_tower

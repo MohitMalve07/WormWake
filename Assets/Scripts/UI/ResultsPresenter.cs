@@ -33,15 +33,33 @@ namespace WormWake
         [SerializeField] private Button doubleDewButton;
         [SerializeField] private TextMeshProUGUI doubleDewLabel;
         [SerializeField] private Button lastWellButton;
+        [SerializeField] private Button digAgainButton;
+        [SerializeField] private TextMeshProUGUI digAgainLabel;
+        [SerializeField] private TextMeshProUGUI unlockNoteText;
+        [SerializeField] private RewardedAdManager adManager;
 
         private RunSummaryData _currentSummary;
         private Coroutine _animRoutine;
 
         public Button RideAgainButton => rideAgainButton;
         public Button DoubleDewButton => doubleDewButton;
+        public Button DigAgainButton => digAgainButton;
         public Button LastWellButton => lastWellButton;
         public string CurrentHeadline => headlineText != null ? headlineText.text : string.Empty;
         public RunSummaryData CurrentSummary => _currentSummary;
+
+        public void ConfigurePhase7(
+            Button digBtn,
+            TextMeshProUGUI digLbl,
+            TextMeshProUGUI unlockNote,
+            RewardedAdManager ads)
+        {
+            digAgainButton = digBtn;
+            digAgainLabel = digLbl;
+            unlockNoteText = unlockNote;
+            adManager = ads;
+            WireDigAgain();
+        }
 
         public void Configure(
             ArtLibrary art,
@@ -104,6 +122,16 @@ namespace WormWake
                 doubleDewButton.onClick.RemoveAllListeners();
                 doubleDewButton.onClick.AddListener(HandleDoubleDewClicked);
             }
+            WireDigAgain();
+        }
+
+        private void WireDigAgain()
+        {
+            if (digAgainButton != null)
+            {
+                digAgainButton.onClick.RemoveAllListeners();
+                digAgainButton.onClick.AddListener(HandleDigAgainClicked);
+            }
         }
 
         private void OnDisable()
@@ -157,11 +185,24 @@ namespace WormWake
 
             if (nextGoalText != null)
             {
-                nextGoalText.text = NextGoalEvaluator.Evaluate(save, shelves, tuning);
+                nextGoalText.text = NextGoalEvaluator.Evaluate(save, shelves, tuning, profileService != null ? profileService.Upgrades : null);
+            }
+
+            if (unlockNoteText != null)
+            {
+                if (summary.NewlyUnlockedItems != null && summary.NewlyUnlockedItems.Length > 0)
+                    unlockNoteText.text = $"UNLOCKED: {string.Join(", ", summary.NewlyUnlockedItems)}";
+                else if (summary.DuplicateRelicDew > 0)
+                    unlockNoteText.text = $"DUPLICATE RELICS +{summary.DuplicateRelicDew} DEW";
+                else if (summary.MatchedMabelMood)
+                    unlockNoteText.text = "MABEL LOVED THAT RELIC! GIFT AT POOL";
+                else
+                    unlockNoteText.text = string.Empty;
             }
 
             PopulateFeaturedShelf(summary, save);
             RefreshDoubleDewButton();
+            RefreshDigAgainButton();
 
             if (_animRoutine != null) StopCoroutine(_animRoutine);
             if (isActiveAndEnabled)
@@ -231,14 +272,74 @@ namespace WormWake
             }
         }
 
+        public void RefreshDigAgainButton()
+        {
+            if (digAgainButton == null) return;
+            bool hasLost = _currentSummary.LostWormRideRelicIds != null && _currentSummary.LostWormRideRelicIds.Length > 0;
+            bool canClaim = profileService != null && profileService.CanClaimDigAgain(in _currentSummary);
+            digAgainButton.gameObject.SetActive(hasLost);
+            digAgainButton.interactable = canClaim;
+            if (digAgainLabel != null)
+            {
+                if (_currentSummary.DigAgainClaimed)
+                    digAgainLabel.text = "RECOVERED!";
+                else if (hasLost)
+                    digAgainLabel.text = $"DIG AGAIN ({_currentSummary.LostWormRideRelicIds.Length})";
+            }
+        }
+
         private void HandleDoubleDewClicked()
         {
-            if (profileService == null) return;
+            if (profileService == null || !profileService.CanClaimDoubleDew(in _currentSummary)) return;
+            var ads = adManager != null ? adManager : RewardedAdManager.Instance;
+            if (ads != null)
+            {
+                ads.ShowRewardedAd(RewardedAdPlacement.DoubleDew, result =>
+                {
+                    if (result == RewardedAdResult.Completed) CompleteDoubleDewClaim();
+                    else AudioManager.Instance?.PlaySfx("ui_denied");
+                });
+                return;
+            }
+            CompleteDoubleDewClaim();
+        }
+
+        private void CompleteDoubleDewClaim()
+        {
             if (profileService.TryClaimDoubleDew(ref _currentSummary))
             {
                 MobileHaptics.RelicSaved();
                 if (dewValueText != null) dewValueText.text = (_currentSummary.RunDew * 2).ToString();
                 RefreshDoubleDewButton();
+            }
+        }
+
+        private void HandleDigAgainClicked()
+        {
+            if (profileService == null || !profileService.CanClaimDigAgain(in _currentSummary)) return;
+            var ads = adManager != null ? adManager : RewardedAdManager.Instance;
+            if (ads != null)
+            {
+                ads.ShowRewardedAd(RewardedAdPlacement.DigAgain, result =>
+                {
+                    if (result == RewardedAdResult.Completed) CompleteDigAgainClaim();
+                    else AudioManager.Instance?.PlaySfx("ui_denied");
+                });
+                return;
+            }
+            CompleteDigAgainClaim();
+        }
+
+        private void CompleteDigAgainClaim()
+        {
+            if (profileService.TryClaimDigAgain(ref _currentSummary, out int recovered, out _))
+            {
+                AudioManager.Instance?.PlaySfx("pickup_relic");
+                MobileHaptics.RelicSaved();
+                if (relicsValueText != null) relicsValueText.text = _currentSummary.RelicsSaved.ToString();
+                PopulateFeaturedShelf(_currentSummary, profileService.Data);
+                RefreshDigAgainButton();
+                if (unlockNoteText != null) unlockNoteText.text = $"RECOVERED {recovered} LOST RELIC{(recovered == 1 ? "" : "S")}!";
             }
         }
 

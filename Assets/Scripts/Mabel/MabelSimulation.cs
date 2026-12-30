@@ -46,6 +46,7 @@ namespace WormWake
         public bool IsArchRideable => State == MabelState.Arching || State == MabelState.Riding;
         public bool IsGoldenHourWatching { get; set; }
         public bool IsDormantForOnboarding { get; set; }
+        public float DailySpeedBonus { get; set; }
 
         public event Action<WakeZone> OnWakeZoneChanged;
 
@@ -56,6 +57,7 @@ namespace WormWake
             DistanceToTavi = taviStartX - HeadX;
             IsGoldenHourWatching = false;
             IsDormantForOnboarding = false;
+            DailySpeedBonus = 0f;
             CurrentWakeZone = EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
             float lungeInterval = tuning != null ? tuning.mabelLungeInterval : 18f;
@@ -96,6 +98,11 @@ namespace WormWake
             HeadX = ArchEndX;
         }
 
+        public void ApplyDailyHeadOffset(float closerMeters)
+        {
+            HeadX += closerMeters;
+        }
+
         public void NotifyFreeSneezeCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             ReturnToStalking(taviX - 135f, tuning, kiteMods);
@@ -122,7 +129,7 @@ namespace WormWake
             }
 
             float rampT = Mathf.Clamp01(Mathf.Max(0f, taviX) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
-            float baseSpeed = Mathf.Lerp(tuning.mabelStartSpeed, tuning.mabelMaxSpeed, rampT);
+            float baseSpeed = Mathf.Lerp(tuning.mabelStartSpeed, tuning.mabelMaxSpeed, rampT) + DailySpeedBonus;
             RideDuration = tuning.wormRideDuration + progMods.WormRideExtraSeconds + kiteMods.WormRideExtraSeconds;
 
             switch (State)

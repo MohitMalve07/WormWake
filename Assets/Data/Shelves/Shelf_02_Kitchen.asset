@@ -22,4 +22,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: f78eac9dee910304b9e1d11284c133b8, type: 2}
   - {fileID: 11400000, guid: 37d13134f1f126f4ebea8cf9baf11ca8, type: 2}
   rewardDescription: Tea Tray Board
+  rewardId: board_tea_tray
+  completionDewBonus: 120
   townPropId: kitchen_stall

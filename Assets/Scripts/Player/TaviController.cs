@@ -21,6 +21,7 @@ namespace WormWake
         private SpriteRenderer _boardRenderer;
         private PixelSpriteAnimator _taviAnimator;
         private PixelSpriteAnimator _pipAnimator;
+        private Color _boardTint = Color.white;
 
         private float _cheerTimer;
         private float _hurtTimer;
@@ -62,6 +63,19 @@ namespace WormWake
             artLibrary = art;
             EnsureRig();
             SyncVisual();
+        }
+
+        public void SetBoardStyle(BoardType boardType)
+        {
+            switch (boardType)
+            {
+                case BoardType.TeaTray: _boardTint = MiragePalette.SunCream; break;
+                case BoardType.ChurchDoor: _boardTint = MiragePalette.BurntDune; break;
+                case BoardType.TuningFork: _boardTint = MiragePalette.DewCyan; break;
+                case BoardType.Crocodile: _boardTint = MiragePalette.WormLilac; break;
+                default: _boardTint = Color.white; break;
+            }
+            if (_boardRenderer != null) _boardRenderer.color = _boardTint;
         }
 
         public void TriggerCheer(float duration = 0.85f) => _cheerTimer = Mathf.Max(_cheerTimer, duration);
@@ -180,6 +194,7 @@ namespace WormWake
 
                 _boardRenderer.enabled = visible && !stuck;
                 _boardRenderer.sprite = artLibrary.boardTilts[tilt];
+                _boardRenderer.color = _boardTint;
                 _boardRenderer.transform.localPosition = WorldScale.MetersToWorld(0f, -4f, 0f);
 
                 // Tavi stays upright and shifts slightly vertically over the tilted board.

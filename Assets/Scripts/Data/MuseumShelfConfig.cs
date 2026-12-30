@@ -9,6 +9,8 @@ namespace WormWake
         public string title;
         public RelicConfig[] relics;
         public string rewardDescription;
+        public string rewardId;
+        public int completionDewBonus = 100;
         public string townPropId;
     }
 }

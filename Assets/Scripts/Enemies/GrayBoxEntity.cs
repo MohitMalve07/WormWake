@@ -27,8 +27,8 @@ namespace WormWake
         public bool ThreaderChecked { get; set; }
         public float MinClearanceMeters { get; set; } = float.PositiveInfinity;
 
-        public int Hp { get; set; } = 2;
-        public int MaxHp { get; private set; } = 2;
+        public float Hp { get; set; } = 2f;
+        public float MaxHp { get; private set; } = 2f;
         public bool IsFleeing { get; set; }
         public bool HasStolenDew { get; set; }
         public float WarningTimer { get; set; }
@@ -51,8 +51,8 @@ namespace WormWake
             HitTavi = false;
             ThreaderChecked = false;
             MinClearanceMeters = float.PositiveInfinity;
-            MaxHp = 2;
-            Hp = 2;
+            MaxHp = type == EnemyType.Snatcher ? 3f : 2f;
+            Hp = MaxHp;
             IsFleeing = false;
             HasStolenDew = false;
             WarningTimer = 0f;

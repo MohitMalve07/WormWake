@@ -32,6 +32,14 @@ namespace WormWake
         [SerializeField] private GameObject upgradesDot;
         [SerializeField] private GameObject dailyDot;
 
+        // Phase 7 — Last Well Town Growth, Peddler Crate ad button, and Mabel Mood gift.
+        [SerializeField] private GameObject[] townGrowthProps;
+        [SerializeField] private Button peddlerButton;
+        [SerializeField] private TextMeshProUGUI peddlerLabel;
+        [SerializeField] private Button mabelGiftButton;
+        [SerializeField] private TextMeshProUGUI mabelGiftLabel;
+        [SerializeField] private RewardedAdManager adManager;
+
         private bool _hasLastRun;
         private RunSummaryData _lastRun;
         private Vector2 _logoBasePos;
@@ -44,6 +52,26 @@ namespace WormWake
         public Button UpgradesButton => upgradesButton;
         public Button BoardsButton => boardsButton;
         public Button DailyButton => dailyButton;
+        public Button PeddlerButton => peddlerButton;
+        public Button MabelGiftButton => mabelGiftButton;
+        public GameObject[] TownGrowthProps => townGrowthProps;
+
+        public void ConfigurePhase7(
+            GameObject[] growthProps,
+            Button peddlerBtn,
+            TextMeshProUGUI peddlerLbl,
+            Button giftBtn,
+            TextMeshProUGUI giftLbl,
+            RewardedAdManager ads)
+        {
+            townGrowthProps = growthProps;
+            peddlerButton = peddlerBtn;
+            peddlerLabel = peddlerLbl;
+            mabelGiftButton = giftBtn;
+            mabelGiftLabel = giftLbl;
+            adManager = ads;
+            WirePhase7Buttons();
+        }
 
         public void Configure(
             ArtLibrary art,
@@ -127,6 +155,21 @@ namespace WormWake
                 dailyButton.onClick.RemoveAllListeners();
                 dailyButton.onClick.AddListener(() => router?.OpenModal(UiModalKind.Daily));
             }
+            WirePhase7Buttons();
+        }
+
+        private void WirePhase7Buttons()
+        {
+            if (peddlerButton != null)
+            {
+                peddlerButton.onClick.RemoveAllListeners();
+                peddlerButton.onClick.AddListener(HandlePeddlerClicked);
+            }
+            if (mabelGiftButton != null)
+            {
+                mabelGiftButton.onClick.RemoveAllListeners();
+                mabelGiftButton.onClick.AddListener(HandleMabelGiftClicked);
+            }
         }
 
         private void OnEnable()
@@ -154,13 +197,89 @@ namespace WormWake
 
             var (frameIdx, speech) = LastWellMabelMood.Evaluate(_hasLastRun, in _lastRun, data);
             _mabelBaseFrame = frameIdx;
-            if (mabelSpeechText != null) mabelSpeechText.text = speech;
+            if (mabelSpeechText != null)
+            {
+                if (data != null && data.mabelGiftReady && !data.mabelGiftClaimed)
+                    mabelSpeechText.text = "GIFT AT THE POOL!";
+                else if (data != null && !string.IsNullOrEmpty(data.mabelWantedCategory) && !data.mabelGiftClaimed && !_hasLastRun)
+                    mabelSpeechText.text = $"FIND: {data.mabelWantedCategory.ToUpperInvariant()}!";
+                else
+                    mabelSpeechText.text = speech;
+            }
             ApplyMabelFrame(frameIdx);
 
+            // Town Growth props unlock sequentially as museum shelves complete.
+            int townLv = EconomyAndProgressionService.GetTownGrowthLevel(data);
+            if (townGrowthProps != null)
+            {
+                for (int i = 0; i < townGrowthProps.Length; i++)
+                {
+                    if (townGrowthProps[i] != null) townGrowthProps[i].SetActive(i < townLv);
+                }
+            }
+
+            // Peddler free crate (3/day rewarded ad).
+            if (peddlerButton != null && profileService != null)
+            {
+                int rem = profileService.GetPeddlerCratesRemaining();
+                peddlerButton.interactable = rem > 0;
+                if (peddlerLabel != null)
+                    peddlerLabel.text = rem > 0 ? $"PEDDLER {rem}/3" : "CRATES DONE";
+            }
+
+            // Mabel's Mood bonus gift button (appears only when earned).
+            if (mabelGiftButton != null)
+            {
+                bool showGift = data != null && data.mabelGiftReady && !data.mabelGiftClaimed;
+                mabelGiftButton.gameObject.SetActive(showGift);
+                if (showGift && mabelGiftLabel != null) mabelGiftLabel.text = "CLAIM GIFT!";
+            }
+
             // Affordance dots (zero clutter, calm communication).
-            if (museumDot != null) museumDot.SetActive(data != null && data.collectedRelicIds.Count > 0 && data.completedShelfIds.Count < 2);
-            if (upgradesDot != null) upgradesDot.SetActive(data != null && data.totalDew >= 80);
-            if (dailyDot != null) dailyDot.SetActive(data != null && data.dailyAttemptsUsed < 3);
+            int totalShelves = profileService?.Shelves != null ? profileService.Shelves.Length : 2;
+            if (museumDot != null) museumDot.SetActive(data != null && data.collectedRelicIds.Count > 0 && data.completedShelfIds.Count < totalShelves);
+            if (upgradesDot != null)
+                upgradesDot.SetActive(profileService != null && (profileService.Upgrades != null && profileService.Upgrades.Length > 0
+                    ? profileService.HasAffordableUpgrade()
+                    : data != null && data.totalDew >= 80));
+            if (dailyDot != null)
+                dailyDot.SetActive(data != null && (DailyRouteService.CanStartDailyAttempt(data) || DailyRouteService.HasClaimableBounty(data)));
+        }
+
+        private void HandlePeddlerClicked()
+        {
+            if (profileService == null || !profileService.CanClaimPeddlerCrate()) return;
+            var ads = adManager != null ? adManager : RewardedAdManager.Instance;
+            if (ads == null) return;
+
+            ads.ShowRewardedAd(RewardedAdPlacement.Peddler, result =>
+            {
+                if (result == RewardedAdResult.Completed && profileService.TryClaimPeddlerCrate(out int dew, out string relicId))
+                {
+                    AudioManager.Instance?.PlaySfx("pickup_relic");
+                    MobileHaptics.RelicSaved();
+                    if (mabelSpeechText != null)
+                        mabelSpeechText.text = !string.IsNullOrEmpty(relicId) ? $"+{dew} DEW + RELIC!" : $"+{dew} DEW CRATE!";
+                }
+                else
+                {
+                    AudioManager.Instance?.PlaySfx("ui_denied");
+                }
+                Refresh();
+            });
+        }
+
+        private void HandleMabelGiftClicked()
+        {
+            if (profileService == null) return;
+            if (profileService.TryClaimMabelMoodGift(out int dew, out string relicId))
+            {
+                AudioManager.Instance?.PlaySfx("pickup_relic");
+                MobileHaptics.RelicSaved();
+                if (mabelSpeechText != null)
+                    mabelSpeechText.text = !string.IsNullOrEmpty(relicId) ? $"GIFT: +{dew} & RELIC!" : $"GIFT: +{dew} DEW!";
+            }
+            Refresh();
         }
 
         private void ApplyMabelFrame(int index)

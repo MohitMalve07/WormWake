@@ -22,4 +22,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 4b24c83156b03c04692fdb6a1be896bf, type: 2}
   - {fileID: 11400000, guid: e7e6672350a44bb4486eccb326c9355c, type: 2}
   rewardDescription: Sea Captain Scarf
+  rewardId: scarf_sea_captain
+  completionDewBonus: 100
   townPropId: shipwreck_arch

@@ -30,9 +30,9 @@ namespace WormWake
         public float Vx { get; set; }
         public float Vy { get; set; }
         public float Lifetime { get; set; }
-        public int Damage { get; set; } = 1;
+        public float Damage { get; set; } = 1f;
 
-        public void Configure(float x, float y, float vx, float vy, int damage)
+        public void Configure(float x, float y, float vx, float vy, float damage)
         {
             WorldX = x;
             WorldY = y;

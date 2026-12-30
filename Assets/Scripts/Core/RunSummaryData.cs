@@ -16,6 +16,23 @@ namespace WormWake
         public int DeltaVsLastRun;
         public string[] SavedRelicIds;
         public bool DoubleDewClaimed;
+
+        // Phase 7 — economy, unlocks, daily route, and Dig Again metadata.
+        public bool IsDailyRoute;
+        public DailyTwistType DailyTwist;
+        public int CleanLandingsInRun;
+        public int MaxConsecutiveCleanLandings;
+        public int SlamsInRun;
+        public int MaxSlamChainInRun;
+        public int GustSavesInRun;
+        public int DentalWorksInRun;
+        public int ThreadersInRun;
+        public int MaxRelicsInSingleRide;
+        public string[] LostWormRideRelicIds;
+        public bool DigAgainClaimed;
+        public int DuplicateRelicDew;
+        public string[] NewlyUnlockedItems;
+        public bool MatchedMabelMood;
     }
 
     /// <summary>
@@ -62,6 +79,11 @@ namespace WormWake
     {
         public static string Evaluate(WormWakeSaveData save, MuseumShelfConfig[] shelves, GameTuningConfig tuning)
         {
+            return Evaluate(save, shelves, tuning, null);
+        }
+
+        public static string Evaluate(WormWakeSaveData save, MuseumShelfConfig[] shelves, GameTuningConfig tuning, UpgradeConfig[] upgrades)
+        {
             int best = save != null ? save.bestDistanceMeters : 0;
             int nextMeters;
             string nextLabel;
@@ -102,7 +124,10 @@ namespace WormWake
                 }
             }
 
-            if (save != null && save.totalDew >= 80)
+            bool hasUpgradeReady = upgrades != null && upgrades.Length > 0
+                ? EconomyAndProgressionService.HasAffordableUpgrade(save, upgrades)
+                : (save != null && save.totalDew >= 80);
+            if (hasUpgradeReady)
             {
                 return "UPGRADE READY IN LAST WELL";
             }

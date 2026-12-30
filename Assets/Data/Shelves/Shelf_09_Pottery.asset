@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_09_Pottery
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_pottery
+  title: Pottery
+  relics:
+  - {fileID: 11400000, guid: 9c08c3a8ec5d10446bf42769e0c4f989, type: 2}
+  - {fileID: 11400000, guid: 2c4e4af4ddbaf614a9e038d41be6a5b0, type: 2}
+  - {fileID: 11400000, guid: 9bdb6b24379f0a74e84e623d07cfd754, type: 2}
+  - {fileID: 11400000, guid: 499d8e42f1f7a2c468ef7acdc18235c0, type: 2}
+  - {fileID: 11400000, guid: 254741c435eb85b4cb92868e2031f1c9, type: 2}
+  - {fileID: 11400000, guid: 086a9e24a2b6d504293e21e0b134d788, type: 2}
+  rewardDescription: Clay Drum Song
+  rewardId: song_clay_drum
+  completionDewBonus: 150
+  townPropId: pottery_rack

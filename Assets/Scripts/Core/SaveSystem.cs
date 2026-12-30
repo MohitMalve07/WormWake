@@ -24,7 +24,7 @@ namespace WormWake
     [Serializable]
     public class WormWakeSaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 2;
 
         public int version = CurrentVersion;
         public int totalDew;
@@ -45,8 +45,10 @@ namespace WormWake
 
         public List<string> collectedRelicIds = new List<string>();
         public List<string> completedShelfIds = new List<string>();
+        public List<string> unlockedMuseumRewards = new List<string>();
         public List<string> unlockedKiteIds = new List<string>();
         public bool tutorialCompleted;
+        public int bestConsecutiveCleanLandings;
 
         // Monotonic daily tracking prevents device clock rollback exploits.
         public int lastDailyDateInt;
@@ -58,6 +60,7 @@ namespace WormWake
 
         public int mabelMoodDateInt;
         public string mabelWantedCategory = string.Empty;
+        public bool mabelGiftReady;
         public bool mabelGiftClaimed;
 
         public int peddlerCratesDateInt;
@@ -112,6 +115,7 @@ namespace WormWake
 
             if (collectedRelicIds == null) collectedRelicIds = new List<string>();
             if (completedShelfIds == null) completedShelfIds = new List<string>();
+            if (unlockedMuseumRewards == null) unlockedMuseumRewards = new List<string>();
             if (unlockedKiteIds == null) unlockedKiteIds = new List<string>();
             if (activeBounties == null) activeBounties = new List<BountyProgressEntry>();
 
@@ -120,6 +124,7 @@ namespace WormWake
             bestDistanceMeters = Mathf.Max(0, bestDistanceMeters);
             lastRunDistanceMeters = Mathf.Max(0, lastRunDistanceMeters);
             totalRuns = Mathf.Max(0, totalRuns);
+            bestConsecutiveCleanLandings = Mathf.Max(0, bestConsecutiveCleanLandings);
 
             masterVolume = Mathf.Clamp01(masterVolume);
             musicVolume = Mathf.Clamp01(musicVolume);
@@ -234,6 +239,7 @@ namespace WormWake
             Data.peddlerCratesClaimedToday = 0;
 
             Data.mabelMoodDateInt = todayDateInt;
+            Data.mabelGiftReady = false;
             Data.mabelGiftClaimed = false;
 
             return true;

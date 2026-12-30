@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_04_Royal
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_royal
+  title: Royal
+  relics:
+  - {fileID: 11400000, guid: 42455901e092eb042a9c8ad93502bbda, type: 2}
+  - {fileID: 11400000, guid: 5fdeb4c358a6962449d87ea7a0c81180, type: 2}
+  - {fileID: 11400000, guid: b1a0d3e6e5bde0a47a4dea7f0df7618a, type: 2}
+  - {fileID: 11400000, guid: 462ca93469505d14fb40cf6ee11f3acd, type: 2}
+  - {fileID: 11400000, guid: 7b8cc33d80ae29b47b3e2dd89845d488, type: 2}
+  - {fileID: 11400000, guid: 0d1443352721e304a99985c97ad7fb40, type: 2}
+  rewardDescription: Gilded Scarf
+  rewardId: scarf_gilded
+  completionDewBonus: 140
+  townPropId: royal_banner

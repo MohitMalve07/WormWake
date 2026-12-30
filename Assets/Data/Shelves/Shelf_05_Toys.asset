@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_05_Toys
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_toys
+  title: Toys
+  relics:
+  - {fileID: 11400000, guid: 7f18cda142108ac4fbcde10f72363568, type: 2}
+  - {fileID: 11400000, guid: 737436b3436820c4596108c2b15a8433, type: 2}
+  - {fileID: 11400000, guid: 90738cd9a7879ed4aaee3137bf27d9bf, type: 2}
+  - {fileID: 11400000, guid: 879cbbf51e3a8514e9fddc29cdfc3050, type: 2}
+  - {fileID: 11400000, guid: f0922fe31f0c7cf4d94d2a13e1279b07, type: 2}
+  - {fileID: 11400000, guid: 799e04c302b4a6540ab0680151bc7c08, type: 2}
+  rewardDescription: Confetti Scarf
+  rewardId: scarf_confetti
+  completionDewBonus: 120
+  townPropId: toy_cart

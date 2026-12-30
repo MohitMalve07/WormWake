@@ -95,6 +95,25 @@ namespace WormWake
             }
         }
 
+        public void SpawnDeterministicKiteOffer(float worldX, DuneHeightfield terrain, KiteType[] fixedThree)
+        {
+            EnsureRegistered();
+            ClearOffers();
+            if (poolManager == null || terrain == null || fixedThree == null || fixedThree.Length == 0) return;
+
+            float groundY = terrain.GetHeight(worldX);
+            float[] heights = { 24f, 64f, 104f };
+            int count = Mathf.Min(3, fixedThree.Length);
+            for (int i = 0; i < count; i++)
+            {
+                var item = poolManager.Spawn<KiteOfferItem>(KitePoolKey, Vector3.zero, Quaternion.identity);
+                if (item == null) continue;
+                KiteType k = fixedThree[i];
+                item.Configure(k, GetBadgeIndex(k), worldX, groundY + heights[i], artLibrary);
+                _active.Add(item);
+            }
+        }
+
         public bool CheckSelection(TaviController tavi, out KiteType selectedType)
         {
             selectedType = default;

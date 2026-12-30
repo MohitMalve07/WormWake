@@ -28,6 +28,28 @@ namespace WormWake
         [SerializeField] private GameObject dailyPanel;
         [SerializeField] private Button dailyCloseButton;
 
+        [SerializeField] private MuseumModalPresenter museumModal;
+        [SerializeField] private UpgradesModalPresenter upgradesModal;
+        [SerializeField] private BoardsModalPresenter boardsModal;
+        [SerializeField] private DailyModalPresenter dailyModal;
+
+        public MuseumModalPresenter MuseumModal => museumModal;
+        public UpgradesModalPresenter UpgradesModal => upgradesModal;
+        public BoardsModalPresenter BoardsModal => boardsModal;
+        public DailyModalPresenter DailyModal => dailyModal;
+
+        public void ConfigurePhase7Presenters(
+            MuseumModalPresenter mus,
+            UpgradesModalPresenter upg,
+            BoardsModalPresenter brd,
+            DailyModalPresenter day)
+        {
+            museumModal = mus;
+            upgradesModal = upg;
+            boardsModal = brd;
+            dailyModal = day;
+        }
+
         public void Configure(
             ArtLibrary art,
             WormWakeProfileService profile,
@@ -85,7 +107,14 @@ namespace WormWake
             if (boardsPanel != null) boardsPanel.SetActive(modal == UiModalKind.Boards);
             if (dailyPanel != null) dailyPanel.SetActive(modal == UiModalKind.Daily);
 
-            if (modal == UiModalKind.Museum) RefreshMuseum();
+            if (modal == UiModalKind.Museum)
+            {
+                if (museumModal != null) museumModal.Refresh();
+                else RefreshMuseum();
+            }
+            else if (modal == UiModalKind.Upgrades && upgradesModal != null) upgradesModal.Refresh();
+            else if (modal == UiModalKind.Boards && boardsModal != null) boardsModal.Refresh();
+            else if (modal == UiModalKind.Daily && dailyModal != null) dailyModal.Refresh();
         }
 
         public void HideAll()

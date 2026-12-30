@@ -103,7 +103,7 @@ namespace WormWake
 
             float tx = tavi.WorldX;
             float ty = tavi.WorldY + 12f;
-            float magnetRange = flowStage >= FlowStage.Breeze ? (28f + progMods.DewMagnetMeters) : 0f;
+            float magnetRange = (flowStage >= FlowStage.Breeze ? 28f : 0f) + progMods.DewMagnetMeters;
             float magnetRangeSq = magnetRange * magnetRange;
             const float collectRadiusSq = 14f * 14f;
 

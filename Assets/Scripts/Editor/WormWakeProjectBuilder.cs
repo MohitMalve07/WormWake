@@ -188,6 +188,19 @@ namespace WormWake.Editor
             Debug.Log($"[WormWake] Phase 6 Audio built. sfxEntries={audioLib.sfxEntries?.Length ?? 0}");
         }
 
+        [MenuItem("WormWake/Build Phase 7 Economy & Retention")]
+        public static void BuildPhase7EconomyAndRetention()
+        {
+            BuildPhase6Audio();
+            var tuning = AssetDatabase.LoadAssetAtPath<GameTuningConfig>(TuningPath);
+            var art = AssetDatabase.LoadAssetAtPath<ArtLibrary>(ArtLibraryPath);
+            WormWakePhase7Builder.BuildPhase7AssetsAndScene(tuning, art);
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[WormWake] Phase 7 Economy, Boards, Museum, Daily Route & Rewarded Ads built.");
+        }
+
         private static void EnsureDirectories()
         {
             Directory.CreateDirectory(DataRoot);

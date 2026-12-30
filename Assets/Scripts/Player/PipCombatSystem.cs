@@ -119,7 +119,7 @@ namespace WormWake
             if (dir.sqrMagnitude < 0.01f) dir = Vector2.right;
             else dir.Normalize();
 
-            int dmg = Mathf.Max(1, Mathf.RoundToInt(1f * (progMods.PipDamageMultiplier > 0f ? progMods.PipDamageMultiplier : 1f)));
+            float dmg = Mathf.Max(0.1f, progMods.PipDamageMultiplier > 0f ? progMods.PipDamageMultiplier : 1f);
             EnsureRegistered();
             if (poolManager != null)
             {

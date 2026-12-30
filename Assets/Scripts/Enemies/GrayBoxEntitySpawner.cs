@@ -166,12 +166,12 @@ namespace WormWake
             }
         }
 
-        public bool TryDamageEnemyByPip(GrayBoxEntity entity, int damage)
+        public bool TryDamageEnemyByPip(GrayBoxEntity entity, float damage)
         {
             if (entity == null || entity.IsConsumed || entity.Type == EnemyType.Prickler) return false;
-            entity.Hp -= Mathf.Max(1, damage);
+            entity.Hp -= Mathf.Max(0.1f, damage);
             entity.HitSquashTimer = 0.14f;
-            if (entity.Hp <= 0)
+            if (entity.Hp <= 0f)
             {
                 entity.IsConsumed = true;
                 int idx = _active.IndexOf(entity);
@@ -183,6 +183,11 @@ namespace WormWake
         }
 
         public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        {
+            CheckInteractions(tavi, tuning, kiteMods, default);
+        }
+
+        public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunKiteModifiers kiteMods, RunProgressionModifiers progMods)
         {
             if (tavi == null || !tavi.IsAlive) return;
 
@@ -231,7 +236,7 @@ namespace WormWake
                     if (tavi.Mode == TaviRideMode.Airborne || tavi.Simulation.Vy <= 15f)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
                     }
                 }
@@ -242,7 +247,7 @@ namespace WormWake
                     if (isSlam)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
                         OnSnatcherSlammed?.Invoke(20);
                     }

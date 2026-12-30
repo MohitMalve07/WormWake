@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_10_Oddballs
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_oddballs
+  title: Oddballs
+  relics:
+  - {fileID: 11400000, guid: 217de0ab8db9b724986a654d9f203e1f, type: 2}
+  - {fileID: 11400000, guid: e8283a2cc9b1b3f48908223904c85756, type: 2}
+  - {fileID: 11400000, guid: 1868d3d7bc2996845a1a460ded2f04ed, type: 2}
+  - {fileID: 11400000, guid: f05ff85214907064c870a51357f84249, type: 2}
+  - {fileID: 11400000, guid: 3a73cc33ffc60bc4183632daaeed8c5b, type: 2}
+  - {fileID: 11400000, guid: 8f880ac6774e79a4e8c61f15385a58f5, type: 2}
+  rewardDescription: Last Well Fountain
+  rewardId: town_fountain
+  completionDewBonus: 200
+  townPropId: grand_fountain

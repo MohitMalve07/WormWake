@@ -49,10 +49,15 @@ namespace WormWake
 
             int boardCanteenDelta = board != null ? board.startingCanteensDelta : 0;
             float boardTeethOverride = board != null ? board.teethDistanceOverrideMeters : 0f;
+            int maxCanteens = Mathf.Max(1, baseCanteens + canteenLv + boardCanteenDelta);
+            if (board != null && board.maxCanteensCap > 0)
+            {
+                maxCanteens = Mathf.Min(maxCanteens, board.maxCanteensCap);
+            }
 
             return new RunProgressionModifiers
             {
-                MaxCanteens = Mathf.Max(1, baseCanteens + canteenLv + boardCanteenDelta),
+                MaxCanteens = maxCanteens,
                 DewMagnetMeters = magnetLv * 6f,
                 PipDamageMultiplier = 1f + pipLv * 0.10f,
                 SlamSplashBonusMeters = slamLv * 10f,

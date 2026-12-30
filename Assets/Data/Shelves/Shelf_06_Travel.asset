@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4706a5a96b33c9740a30e436b9dc55ed, type: 3}
+  m_Name: Shelf_06_Travel
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.MuseumShelfConfig
+  shelfId: shelf_travel
+  title: Travel
+  relics:
+  - {fileID: 11400000, guid: 4896eac2bf34f6d4f805227c29f02c2a, type: 2}
+  - {fileID: 11400000, guid: dfa001f4d7a1ab54f9a2601d569ca4e8, type: 2}
+  - {fileID: 11400000, guid: f67f586daa7019440ac2171f5f6b0532, type: 2}
+  - {fileID: 11400000, guid: 53c952be20ee2a849998a35bdf8428d8, type: 2}
+  - {fileID: 11400000, guid: 2ac5b97f2fb86f346b6150656343daef, type: 2}
+  - {fileID: 11400000, guid: 0d7d710122e41694e9cdd4b6e62cf295, type: 2}
+  rewardDescription: Sweet Tooth Kite
+  rewardId: kite_sweet_tooth
+  completionDewBonus: 140
+  townPropId: travel_sign

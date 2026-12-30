@@ -47,6 +47,8 @@ namespace WormWake
         [SerializeField] private ToastService toastService;
         [SerializeField] private FloatingTextManager floatingText;
         [SerializeField] private ScreenRouter screenRouter;
+        [SerializeField] private BestRunFlagMarker bestRunFlag;
+        [SerializeField] private RewardedAdManager adManager;
         [SerializeField] private bool autoStartRun = true;
 
         private readonly FlowAndRewardSimulation _rewards = new FlowAndRewardSimulation();
@@ -69,8 +71,16 @@ namespace WormWake
         private string _deathCause = "BITE";
         private bool _runInitialized;
         private bool _eventsBound;
+        private bool _isDailyRoute;
+        private DailyRouteSpec _activeDailySpec;
+        private bool _dailyKiteOfferUsed;
+        private bool _tickleOfferedThisRun;
+        private bool _awaitingTickleDecision;
 
         public RunSummaryData LastRunSummary { get; private set; }
+        public bool IsDailyRouteRun => _isDailyRoute;
+        public DailyRouteSpec ActiveDailySpec => _activeDailySpec;
+        public bool AwaitingTickleDecision => _awaitingTickleDecision;
         public event System.Action<RunSummaryData> OnRunSummaryReady;
 
         public bool AutoStartRun { get => autoStartRun; set => autoStartRun = value; }
@@ -181,6 +191,12 @@ namespace WormWake
             screenRouter = router;
         }
 
+        public void ConfigurePhase7(BestRunFlagMarker flag, RewardedAdManager ads)
+        {
+            bestRunFlag = flag;
+            adManager = ads;
+        }
+
         public void SelectKite(KiteType kite)
         {
             if (!_activeKites.Contains(kite))
@@ -273,9 +289,15 @@ namespace WormWake
             if (autoStartRun && !_runInitialized) StartNewRun();
         }
 
-        public void StartNewRun(int? seed = null) => StartNewRun(seed, enableFirstRunOnboarding: false);
+        public void StartNewRun(int? seed = null) => StartRunInternal(seed, enableFirstRunOnboarding: false, isDaily: false, dailySpec: default);
 
-        public void StartNewRun(int? seed, bool enableFirstRunOnboarding)
+        public void StartNewRun(int? seed, bool enableFirstRunOnboarding) =>
+            StartRunInternal(seed, enableFirstRunOnboarding, isDaily: false, dailySpec: default);
+
+        public void StartDailyRouteRun(DailyRouteSpec spec) =>
+            StartRunInternal(spec.Seed, enableFirstRunOnboarding: false, isDaily: true, dailySpec: spec);
+
+        private void StartRunInternal(int? seed, bool enableFirstRunOnboarding, bool isDaily, DailyRouteSpec dailySpec)
         {
             if (stateManager == null) stateManager = GameStateManager.Instance;
             var tuning = stateManager != null ? stateManager.Tuning : null;
@@ -283,15 +305,49 @@ namespace WormWake
 
             BindEvents();
 
+            _isDailyRoute = isDaily;
+            _activeDailySpec = dailySpec;
+            _dailyKiteOfferUsed = false;
+            _tickleOfferedThisRun = false;
+            _awaitingTickleDecision = false;
+
             _activeRng = seed.HasValue
                 ? (IGeneratorRng)new SeededGeneratorRng(seed.Value)
                 : UnityGeneratorRng.Shared;
 
             _activeKites.Clear();
-            _progMods = RunProgressionModifiers.Compute(tuning, null, null);
+            if (_isDailyRoute)
+            {
+                if (dailySpec.Twist == DailyTwistType.TailwindAllDay) _activeKites.Add(KiteType.Tailwind);
+                else if (dailySpec.Twist == DailyTwistType.HeavySlamParty) _activeKites.Add(KiteType.HeavyHeart);
+            }
+
+            BoardConfig equippedBoard = profileService != null ? profileService.GetEquippedBoard() : null;
+            _progMods = RunProgressionModifiers.Compute(tuning, equippedBoard, profileService != null ? profileService.Data : null);
+            if (_isDailyRoute && dailySpec.Twist == DailyTwistType.LowGravityFloat)
+            {
+                _progMods.GravityScale *= 0.82f;
+            }
             _kiteMods = RunKiteModifiers.Build(_activeKites);
 
             _rewards.Reset(tuning);
+            if (profileService != null && profileService.AllRelics != null && profileService.AllRelics.Length > 0)
+            {
+                _rewards.ConfigureRelicPool(
+                    profileService.AllRelics,
+                    profileService.Data.collectedRelicIds,
+                    profileService.Data.mabelWantedCategory);
+            }
+            if (_isDailyRoute)
+            {
+                if (dailySpec.Twist == DailyTwistType.TeethDoubleDew) _rewards.DailyTeethDewMultiplier = 2f;
+                else if (dailySpec.Twist == DailyTwistType.SwiftMabel) _rewards.DailyDewMultiplier = 1.25f;
+                else if (dailySpec.Twist == DailyTwistType.GoldenHourRush)
+                {
+                    _rewards.StepGoldenHour(tuning.goldenHourIntervalSeconds * 0.5f, tuning);
+                }
+            }
+
             _scheduler.ResetFromDefaultSchedule(tuning);
             _runTime = 0f;
             _wakeEruptionTimer = 0f;
@@ -316,10 +372,24 @@ namespace WormWake
             terrain.ResetTerrain(_activeRng, 800f);
 
             const float startX = 12f;
+            tavi.SetBoardStyle(equippedBoard != null ? equippedBoard.boardType : BoardType.MabelsScale);
             tavi.ResetForRun(startX, terrain.Heightfield, tuning, _progMods, _kiteMods);
             mabel.ResetForRun(startX, tuning, _progMods, _kiteMods);
+            if (_isDailyRoute)
+            {
+                if (dailySpec.Twist == DailyTwistType.TeethDoubleDew) mabel.Simulation.ApplyDailyHeadOffset(45f);
+                else if (dailySpec.Twist == DailyTwistType.SwiftMabel) mabel.Simulation.DailySpeedBonus = 14f;
+            }
             mabel.SetVisibleRelicCount(0);
             mabel.Simulation.IsDormantForOnboarding = enableFirstRunOnboarding;
+
+            if (bestRunFlag != null)
+            {
+                int targetBest = profileService != null
+                    ? (_isDailyRoute ? profileService.Data.dailyBestDistance : profileService.Data.bestDistanceMeters)
+                    : 0;
+                bestRunFlag.SetTarget(targetBest, terrain.Heightfield);
+            }
 
             if (scarfRenderer != null) scarfRenderer.ResetScarf(tavi.WorldX - 4f, tavi.WorldY + 14f, FlowStage.Still);
             if (oasisMarker != null) oasisMarker.enabled = false;
@@ -342,13 +412,18 @@ namespace WormWake
             if (sandRenderer != null) sandRenderer.RebuildMesh();
 
             _runInitialized = true;
+            Time.timeScale = 1f;
             stateManager.SetState(GameState.Playing);
             if (AudioManager.Instance != null)
             {
                 AudioManager.Instance.SetMusicMode(AudioMusicMode.Gameplay);
                 AudioManager.Instance.SetAdaptiveState(WakeZone.Safe, FlowStage.Still, false);
             }
-            GameEvents.RaiseRunStarted(seed.HasValue);
+            GameEvents.RaiseRunStarted(_isDailyRoute);
+            if (_isDailyRoute && !string.IsNullOrEmpty(dailySpec.TwistTitle))
+            {
+                ShowCallout($"DAILY: {dailySpec.TwistTitle}", 2.0f);
+            }
             UpdateHudText();
         }
 
@@ -387,12 +462,14 @@ namespace WormWake
 
         private void FixedUpdate()
         {
+            if (_awaitingTickleDecision) return;
             if (stateManager == null || stateManager.CurrentState != GameState.Playing) return;
             StepFixed(Time.fixedDeltaTime);
         }
 
         public void StepFixed(float dt)
         {
+            if (_awaitingTickleDecision) return;
             if (stateManager == null || stateManager.Tuning == null || terrain == null || tavi == null || mabel == null)
                 return;
 
@@ -518,7 +595,7 @@ namespace WormWake
             if (entitySpawner != null)
             {
                 entitySpawner.StepEntities(dt, tavi.WorldX);
-                entitySpawner.CheckInteractions(tavi, tuning, _kiteMods);
+                entitySpawner.CheckInteractions(tavi, tuning, _kiteMods, _progMods);
                 if (_rewards.Stage >= FlowStage.Gale && scarfRenderer != null)
                     entitySpawner.CheckGaleScarfSlice(scarfRenderer);
 
@@ -580,6 +657,14 @@ namespace WormWake
             if (scarfRenderer != null)
                 scarfRenderer.SampleNeckPosition(tavi.WorldX - 4f, tavi.WorldY + 14f);
 
+            if (bestRunFlag != null && bestRunFlag.CheckAndStep(tavi.WorldX, terrain.Heightfield))
+            {
+                AudioManager.Instance?.PlaySfx("pickup_relic");
+                MobileHaptics.RelicSaved();
+                if (toastService != null) toastService.Enqueue("NEW BEST!", $"{bestRunFlag.TargetMeters}M PASSED", MiragePalette.SunCream, 1.5f);
+                else ShowCallout("NEW BEST!", 1.5f);
+            }
+
             // Scheduled encounters (Oases, Kite Oases, Toll Crab Boss).
             int distM = Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX));
             if (_scheduler.IsDue(distM))
@@ -590,7 +675,15 @@ namespace WormWake
                     TriggerOasis(tavi.WorldX + 18f, tuning);
                     if (ev.Type == EncounterType.KiteOasis && kiteOffers != null)
                     {
-                        kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
+                        if (_isDailyRoute && !_dailyKiteOfferUsed && _activeDailySpec.GuaranteedKiteOffer != null)
+                        {
+                            _dailyKiteOfferUsed = true;
+                            kiteOffers.SpawnDeterministicKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeDailySpec.GuaranteedKiteOffer);
+                        }
+                        else
+                        {
+                            kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
+                        }
                         ShowCallout("FLY THROUGH A KITE!", 1.8f);
                     }
                     _scheduler.End(distM);
@@ -609,35 +702,27 @@ namespace WormWake
 
             if (!tavi.IsAlive)
             {
-                var summary = new RunSummaryData
+                if (!_tickleOfferedThisRun
+                    && !_firstRunDirector.IsFirstRunProtected
+                    && screenRouter != null
+                    && screenRouter.CanShowTickleRevive())
                 {
-                    DistanceMeters = distM,
-                    BestFlowStage = _rewards.BestFlowStage,
-                    SecondsInTeeth = _rewards.SecondsInTeeth,
-                    RelicsSaved = _rewards.SavedRunRelics.Count,
-                    RunDew = _rewards.RunDew,
-                    RunDurationSeconds = _runTime,
-                    DefeatedTollCrab = _defeatedTollCrab,
-                    DeathCause = _deathCause,
-                    SavedRelicIds = _rewards.SavedRunRelics.ToArray(),
-                    DoubleDewClaimed = false
-                };
-
-                if (profileService != null)
-                {
-                    profileService.RecordRunResult(ref summary);
+                    _tickleOfferedThisRun = true;
+                    _awaitingTickleDecision = true;
+                    Time.timeScale = 0f;
+                    var ads = adManager != null ? adManager : RewardedAdManager.Instance;
+                    string disclosure = ads != null
+                        ? ads.GetUpfrontDisclosure(RewardedAdPlacement.Tickle)
+                        : "WATCH AD: PIP TICKLES MABEL (+1 CANTEEN, KEEP RELICS)";
+                    screenRouter.ShowTickleRevive(
+                        _rewards.SavedRunRelics.Count,
+                        disclosure,
+                        AcceptTickleRevive,
+                        DeclineTickleRevive);
+                    return;
                 }
 
-                LastRunSummary = summary;
-                if (hudBannerText != null)
-                {
-                    hudBannerText.text = $"CHOMPED AT {distM} M\nDEW {_rewards.RunDew}   RELICS {_rewards.SavedRunRelics.Count}\nTAP / SPACE TO RIDE AGAIN";
-                }
-                UpdateHudText();
-                OnRunSummaryReady?.Invoke(summary);
-                AudioManager.Instance?.PlaySfx("ui_results");
-                stateManager.SetState(GameState.Results);
-                GameEvents.RaiseRunEnded(distM, _rewards.RunDew, _rewards.SavedRunRelics.Count);
+                FinalizeRunToResults(distM);
                 return;
             }
 
@@ -654,6 +739,90 @@ namespace WormWake
                     UpdateHudText();
                 }
             }
+        }
+
+        public void AcceptTickleRevive()
+        {
+            if (!_awaitingTickleDecision) return;
+            var ads = adManager != null ? adManager : RewardedAdManager.Instance;
+            if (ads == null || !ads.IsAdReady(RewardedAdPlacement.Tickle))
+            {
+                DeclineTickleRevive();
+                return;
+            }
+
+            ads.ShowRewardedAd(RewardedAdPlacement.Tickle, result =>
+            {
+                if (result == RewardedAdResult.Completed)
+                {
+                    _awaitingTickleDecision = false;
+                    Time.timeScale = 1f;
+                    var tuning = stateManager != null ? stateManager.Tuning : null;
+                    tavi.Simulation.ReviveWithTickle(tuning);
+                    mabel.TriggerSneezeAnim();
+                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
+                    AudioManager.Instance?.PlaySfx("mabel_sneeze");
+                    ShowCallout("TICKLE! SNEEZED FREE!", 1.5f);
+                }
+                else
+                {
+                    DeclineTickleRevive();
+                }
+            });
+        }
+
+        public void DeclineTickleRevive()
+        {
+            if (!_awaitingTickleDecision) return;
+            _awaitingTickleDecision = false;
+            Time.timeScale = 1f;
+            int distM = tavi != null ? Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX)) : 0;
+            FinalizeRunToResults(distM);
+        }
+
+        private void FinalizeRunToResults(int distM)
+        {
+            var summary = new RunSummaryData
+            {
+                DistanceMeters = distM,
+                BestFlowStage = _rewards.BestFlowStage,
+                SecondsInTeeth = _rewards.SecondsInTeeth,
+                RelicsSaved = _rewards.SavedRunRelics.Count,
+                RunDew = _rewards.RunDew,
+                RunDurationSeconds = _runTime,
+                DefeatedTollCrab = _defeatedTollCrab,
+                DeathCause = _deathCause,
+                SavedRelicIds = _rewards.SavedRunRelics.ToArray(),
+                DoubleDewClaimed = false,
+                IsDailyRoute = _isDailyRoute,
+                DailyTwist = _isDailyRoute ? _activeDailySpec.Twist : DailyTwistType.None,
+                CleanLandingsInRun = tavi.Simulation.CleanLandingCount,
+                MaxConsecutiveCleanLandings = tavi.Simulation.MaxConsecutiveCleanLandings,
+                SlamsInRun = tavi.Simulation.SlamCount,
+                MaxSlamChainInRun = tavi.Simulation.MaxSlamChain,
+                GustSavesInRun = tavi.Simulation.GustSaveCount,
+                DentalWorksInRun = _rewards.DentalWorkCount,
+                ThreadersInRun = _rewards.ThreaderCount,
+                MaxRelicsInSingleRide = _rewards.MaxRelicsSavedInSingleRide,
+                LostWormRideRelicIds = _rewards.LastLostWormRideRelics.ToArray(),
+                DigAgainClaimed = false
+            };
+
+            if (profileService != null)
+            {
+                profileService.RecordRunResult(ref summary);
+            }
+
+            LastRunSummary = summary;
+            if (hudBannerText != null)
+            {
+                hudBannerText.text = $"CHOMPED AT {distM} M\nDEW {_rewards.RunDew}   RELICS {_rewards.SavedRunRelics.Count}\nTAP / SPACE TO RIDE AGAIN";
+            }
+            UpdateHudText();
+            OnRunSummaryReady?.Invoke(summary);
+            AudioManager.Instance?.PlaySfx("ui_results");
+            stateManager.SetState(GameState.Results);
+            GameEvents.RaiseRunEnded(distM, _rewards.RunDew, _rewards.SavedRunRelics.Count);
         }
 
         private void TriggerOasis(float worldX, GameTuningConfig tuning)
@@ -744,9 +913,10 @@ namespace WormWake
                     entitySpawner.ClearAllEnemiesOnScreen(tavi.WorldX + 60f, 240f);
                     ShowCallout("METEOR!", 1.5f);
                 }
-                else if (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart)
+                else if (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart || _progMods.SlamSplashBonusMeters > 0f || _progMods.SlamPowerScale > 1.05f)
                 {
-                    float radius = Mathf.Max(36f + _progMods.SlamSplashBonusMeters, _kiteMods.SlamAoERadiusMeters);
+                    float baseSplash = (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart) ? 36f : 18f;
+                    float radius = Mathf.Max(baseSplash + _progMods.SlamSplashBonusMeters, _kiteMods.SlamAoERadiusMeters) * Mathf.Max(1f, _progMods.SlamPowerScale);
                     entitySpawner.ApplyStormSlamShockwave(tavi.WorldX, tavi.WorldY, radius);
                 }
             }
@@ -755,6 +925,19 @@ namespace WormWake
         private void HandleGustTriggered()
         {
             AudioManager.Instance?.PlaySfx("surf_gust");
+            if (entitySpawner != null && tavi != null)
+            {
+                var enemies = entitySpawner.ActiveEntities;
+                for (int i = 0; i < enemies.Count; i++)
+                {
+                    var e = enemies[i];
+                    if (e != null && !e.IsConsumed && e.Type == EnemyType.Prickler && Mathf.Abs(e.WorldX - tavi.WorldX) <= 55f)
+                    {
+                        tavi.Simulation.RegisterGustSave();
+                        break;
+                    }
+                }
+            }
         }
 
         private void HandleWormRideStarted()

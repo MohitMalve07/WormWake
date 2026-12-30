@@ -24,6 +24,7 @@ namespace WormWake
         private float _lastToothFairyTime = -100f;
         private float _runTime;
         private int _runRelicSpawnOffset;
+        private readonly List<string> _relicPool = new List<string>(64);
 
         public int CleanMoves { get; private set; }
         public int CleanMovesSinceLastOasis { get; private set; }
@@ -33,10 +34,15 @@ namespace WormWake
         public bool HasActiveFlow => CleanMoves > 0;
 
         public int RunDew { get; private set; }
+        public float DailyDewMultiplier { get; set; } = 1f;
+        public float DailyTeethDewMultiplier { get; set; } = 1f;
         public float SecondsInSafe { get; private set; }
         public float SecondsInRumble { get; private set; }
         public float SecondsInTeeth { get; private set; }
         public int TricksAwardedCount { get; private set; }
+        public int DentalWorkCount { get; private set; }
+        public int ThreaderCount { get; private set; }
+        public int MaxRelicsSavedInSingleRide { get; private set; }
         public int TotalWormRidesCompleted { get; private set; }
 
         public readonly List<string> UnsavedWormRideRelics = new List<string>(8);
@@ -68,10 +74,15 @@ namespace WormWake
             BestFlowStage = FlowStage.Still;
 
             RunDew = 0;
+            DailyDewMultiplier = 1f;
+            DailyTeethDewMultiplier = 1f;
             SecondsInSafe = 0f;
             SecondsInRumble = 0f;
             SecondsInTeeth = 0f;
             TricksAwardedCount = 0;
+            DentalWorkCount = 0;
+            ThreaderCount = 0;
+            MaxRelicsSavedInSingleRide = 0;
             TotalWormRidesCompleted = 0;
 
             UnsavedWormRideRelics.Clear();
@@ -80,6 +91,7 @@ namespace WormWake
             WormRideRelicTimer = 0f;
             WormRideRelicCounter = 0;
             _runRelicSpawnOffset = 0;
+            _relicPool.Clear();
 
             IsGoldenHourActive = false;
             GoldenHourCooldown = tuning != null ? tuning.goldenHourIntervalSeconds : 60f;
@@ -110,6 +122,49 @@ namespace WormWake
             UpdateFlowStage(tuning);
         }
 
+        public void ConfigureRelicPool(RelicConfig[] catalog, IReadOnlyList<string> ownedIds, string wantedCategory)
+        {
+            _relicPool.Clear();
+            if (catalog == null || catalog.Length == 0) return;
+
+            var moodUnowned = new List<string>(8);
+            var unowned = new List<string>(60);
+            var owned = new List<string>(60);
+
+            for (int i = 0; i < catalog.Length; i++)
+            {
+                var r = catalog[i];
+                if (r == null || string.IsNullOrEmpty(r.relicId)) continue;
+                bool isOwned = ownedIds != null && ContainsString(ownedIds, r.relicId);
+                bool matchesMood = !string.IsNullOrEmpty(wantedCategory)
+                    && string.Equals(r.category, wantedCategory, StringComparison.OrdinalIgnoreCase);
+
+                if (!isOwned && matchesMood) moodUnowned.Add(r.relicId);
+                else if (!isOwned) unowned.Add(r.relicId);
+                else owned.Add(r.relicId);
+            }
+
+            _relicPool.AddRange(moodUnowned);
+            _relicPool.AddRange(unowned);
+            _relicPool.AddRange(owned);
+        }
+
+        private static bool ContainsString(IReadOnlyList<string> list, string target)
+        {
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] == target) return true;
+            return false;
+        }
+
+        public int RecoverLostWormRideRelics()
+        {
+            int count = LastLostWormRideRelics.Count;
+            if (count == 0) return 0;
+            SavedRunRelics.AddRange(LastLostWormRideRelics);
+            LastLostWormRideRelics.Clear();
+            return count;
+        }
+
         public int StepWake(float dt, WakeZone zone, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             _runTime += dt;
@@ -124,6 +179,7 @@ namespace WormWake
             if (!HasActiveFlow || tuning == null) return 0;
 
             float baseRate;
+            float zoneMult = DailyDewMultiplier;
             switch (zone)
             {
                 case WakeZone.Rumble:
@@ -133,6 +189,7 @@ namespace WormWake
                     break;
                 case WakeZone.Teeth:
                     baseRate = tuning.wakeTeethDewPerSec;
+                    zoneMult *= DailyTeethDewMultiplier;
                     break;
                 default:
                     baseRate = 0f;
@@ -141,7 +198,7 @@ namespace WormWake
 
             if (baseRate <= 0f) return 0;
 
-            int gained = _dewAccumulator.Add(baseRate * dt, FlowMultiplier * kiteMods.DewMultiplier);
+            int gained = _dewAccumulator.Add(baseRate * dt, FlowMultiplier * kiteMods.DewMultiplier * zoneMult);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -153,7 +210,7 @@ namespace WormWake
         public int AwardPickupDew(int baseDew, RunKiteModifiers kiteMods)
         {
             if (baseDew <= 0) return 0;
-            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier);
+            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -179,7 +236,7 @@ namespace WormWake
             RegisterCleanMove(tuning);
 
             int basePay = 2 * Mathf.Max(1, chainIndex);
-            int gained = _dewAccumulator.Add(basePay, FlowMultiplier * kiteMods.DewMultiplier);
+            int gained = _dewAccumulator.Add(basePay, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -204,7 +261,7 @@ namespace WormWake
             int baseDew = GetTrickBaseDew(trick);
             RegisterCleanMove(tuning);
 
-            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier);
+            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -212,6 +269,8 @@ namespace WormWake
             }
 
             TricksAwardedCount++;
+            if (trick == TrickType.DentalWork) DentalWorkCount++;
+            else if (trick == TrickType.Threader) ThreaderCount++;
             OnTrickAwarded?.Invoke(trick, gained);
             return gained;
         }
@@ -250,7 +309,9 @@ namespace WormWake
             WormRideRelicTimer += interval;
 
             int rarityTier = Mathf.Min(4, 1 + WormRideRelicCounter);
-            string relicId = GoldsandRelicIds[(_runRelicSpawnOffset + WormRideRelicCounter) % GoldsandRelicIds.Length];
+            string relicId = _relicPool.Count > 0
+                ? _relicPool[(_runRelicSpawnOffset + WormRideRelicCounter) % _relicPool.Count]
+                : GoldsandRelicIds[(_runRelicSpawnOffset + WormRideRelicCounter) % GoldsandRelicIds.Length];
             WormRideRelicCounter++;
             UnsavedWormRideRelics.Add(relicId);
             OnWormRideRelicSpawned?.Invoke(relicId, rarityTier);
@@ -260,7 +321,9 @@ namespace WormWake
         public int CompleteWormRideSafe(float rideTimeRemaining, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             int count = UnsavedWormRideRelics.Count;
-            _runRelicSpawnOffset = (_runRelicSpawnOffset + count) % GoldsandRelicIds.Length;
+            int poolLen = _relicPool.Count > 0 ? _relicPool.Count : GoldsandRelicIds.Length;
+            _runRelicSpawnOffset = (_runRelicSpawnOffset + count) % poolLen;
+            if (count > MaxRelicsSavedInSingleRide) MaxRelicsSavedInSingleRide = count;
             for (int i = 0; i < count; i++)
             {
                 string id = UnsavedWormRideRelics[i];

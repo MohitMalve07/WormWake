@@ -15,6 +15,7 @@ namespace WormWake
         public float cleanAngleDeltaDeg;
         public float teethDistanceOverrideMeters;
         public int startingCanteensDelta;
+        public int maxCanteensCap;
         public string unlockDescription;
     }
 }

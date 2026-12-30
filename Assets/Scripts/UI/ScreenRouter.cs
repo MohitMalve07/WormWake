@@ -32,6 +32,7 @@ namespace WormWake
         [SerializeField] private ResultsPresenter results;
         [SerializeField] private SettingsPresenter settings;
         [SerializeField] private LastWellSubPanelsPresenter subPanels;
+        [SerializeField] private TickleRevivePresenter tickleRevive;
 
         private UiModalKind _activeModal = UiModalKind.None;
         private bool _eventsBound;
@@ -43,6 +44,24 @@ namespace WormWake
         public ResultsPresenter Results => results;
         public SettingsPresenter Settings => settings;
         public LastWellSubPanelsPresenter SubPanels => subPanels;
+        public TickleRevivePresenter TickleRevive => tickleRevive;
+
+        public void ConfigureTickleRevive(TickleRevivePresenter presenter)
+        {
+            tickleRevive = presenter;
+        }
+
+        public bool CanShowTickleRevive() => tickleRevive != null;
+
+        public void ShowTickleRevive(int savedRelics, string disclosure, System.Action onAccept, System.Action onDecline)
+        {
+            if (tickleRevive == null)
+            {
+                onDecline?.Invoke();
+                return;
+            }
+            tickleRevive.Show(savedRelics, disclosure, onAccept, onDecline);
+        }
 
         public void Configure(
             GameStateManager gm,
@@ -185,6 +204,7 @@ namespace WormWake
             _activeModal = UiModalKind.None;
             if (settings != null) settings.gameObject.SetActive(false);
             if (subPanels != null) subPanels.HideAll();
+            if (tickleRevive != null) tickleRevive.Hide();
 
             if (restoreParent && stateManager != null)
             {
@@ -207,6 +227,32 @@ namespace WormWake
             if (runController != null)
             {
                 runController.StartNewRun(null, enableFirstRunOnboarding: firstRun);
+            }
+            else if (stateManager != null)
+            {
+                stateManager.SetState(GameState.Playing);
+            }
+        }
+
+        public void RequestStartDailyRun()
+        {
+            if (profileService == null) return;
+            profileService.EnsureDailyRolled();
+            if (!profileService.ConsumeDailyRouteAttempt())
+            {
+                AudioManager.Instance?.PlaySfx("ui_denied");
+                return;
+            }
+
+            CloseModal();
+            if (profileService != null) profileService.ApplySettingsToScene(cameraController, flashController);
+            if (hud != null) hud.ResetForNewRun();
+            if (toastService != null) toastService.ClearQueue();
+
+            var spec = profileService.GetDailyRouteSpec();
+            if (runController != null)
+            {
+                runController.StartDailyRouteRun(spec);
             }
             else if (stateManager != null)
             {

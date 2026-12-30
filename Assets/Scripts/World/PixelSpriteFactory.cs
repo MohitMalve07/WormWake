@@ -20,6 +20,10 @@ namespace WormWake
         private static Sprite _relicSprite;
         private static Sprite _oasisSprite;
         private static Sprite _goldenFlareSprite;
+        private static Sprite _bestRunFlagSprite;
+        private static Sprite _bestRunFlagPassedSprite;
+        private static Sprite _townFountainSprite;
+        private static Sprite _townBannerSprite;
 
         public static Sprite[] GetTaviTiltSprites()
         {
@@ -399,6 +403,77 @@ namespace WormWake
 
             _goldenFlareSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_GoldenHourFlare");
             return _goldenFlareSprite;
+        }
+
+        public static Sprite GetBestRunFlagSprite(bool passed = false)
+        {
+            if (!passed && _bestRunFlagSprite != null) return _bestRunFlagSprite;
+            if (passed && _bestRunFlagPassedSprite != null) return _bestRunFlagPassedSprite;
+
+            const int w = 14, h = 26;
+            var grid = NewGrid(w, h);
+            Color32 ink = MiragePalette.GetColor32(MirageColor.I0);
+            Color32 pole = MiragePalette.GetColor32(MirageColor.N1);
+            Color32 flagMain = passed ? MiragePalette.GetColor32(MirageColor.W2) : MiragePalette.GetColor32(MirageColor.S5);
+            Color32 flagShade = passed ? MiragePalette.GetColor32(MirageColor.W1) : MiragePalette.GetColor32(MirageColor.S3);
+
+            FillRect(grid, w, h, 2, 1, 2, 23, pole);
+            FillRect(grid, w, h, 4, 15, 8, 8, flagMain);
+            FillRect(grid, w, h, 4, 15, 8, 2, flagShade);
+            FillRect(grid, w, h, 10, 17, 2, 4, flagShade);
+            SetPx(grid, w, h, 3, 24, flagMain);
+
+            ApplyOutline(grid, w, h, ink);
+            var sp = ToSprite(grid, w, h, new Vector2(0.22f, 0.04f), passed ? "GB_BestRunFlag_Passed" : "GB_BestRunFlag");
+            if (passed) _bestRunFlagPassedSprite = sp;
+            else _bestRunFlagSprite = sp;
+            return sp;
+        }
+
+        public static Sprite GetTownFountainSprite()
+        {
+            if (_townFountainSprite != null) return _townFountainSprite;
+            const int w = 26, h = 22;
+            var grid = NewGrid(w, h);
+            Color32 stone = MiragePalette.GetColor32(MirageColor.N0);
+            Color32 lightStone = MiragePalette.GetColor32(MirageColor.N1);
+            Color32 cyan = MiragePalette.GetColor32(MirageColor.W2);
+            Color32 glint = MiragePalette.GetColor32(MirageColor.W3);
+            Color32 blue = MiragePalette.GetColor32(MirageColor.W1);
+
+            FillRect(grid, w, h, 2, 1, 22, 4, stone);
+            FillRect(grid, w, h, 3, 5, 20, 2, lightStone);
+            FillRect(grid, w, h, 4, 5, 18, 2, blue);
+            FillRect(grid, w, h, 11, 6, 4, 8, stone);
+            FillRect(grid, w, h, 10, 13, 6, 2, lightStone);
+            FillRect(grid, w, h, 12, 15, 2, 5, cyan);
+            FillRect(grid, w, h, 9, 15, 2, 3, cyan);
+            FillRect(grid, w, h, 15, 15, 2, 3, cyan);
+            SetPx(grid, w, h, 12, 19, glint);
+            SetPx(grid, w, h, 6, 6, glint);
+            SetPx(grid, w, h, 18, 6, glint);
+
+            _townFountainSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.05f), "GB_TownFountain");
+            return _townFountainSprite;
+        }
+
+        public static Sprite GetTownBannerSprite()
+        {
+            if (_townBannerSprite != null) return _townBannerSprite;
+            const int w = 14, h = 24;
+            var grid = NewGrid(w, h);
+            Color32 pole = MiragePalette.GetColor32(MirageColor.S1);
+            Color32 banner = MiragePalette.GetColor32(MirageColor.V2);
+            Color32 trim = MiragePalette.GetColor32(MirageColor.S5);
+
+            FillRect(grid, w, h, 6, 0, 2, 22, pole);
+            FillRect(grid, w, h, 2, 18, 10, 2, pole);
+            FillRect(grid, w, h, 3, 9, 8, 9, banner);
+            FillRect(grid, w, h, 3, 9, 8, 2, trim);
+            FillRect(grid, w, h, 5, 13, 4, 2, trim);
+
+            _townBannerSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0f), "GB_TownBanner");
+            return _townBannerSprite;
         }
 
         private static Sprite BuildTaviTiltSprite(int deltaY, string name)
