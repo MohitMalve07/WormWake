@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8be4d47a0ce5df46b3b3571a19ed742, type: 3}
+  m_Name: ArtLibrary
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.ArtLibrary
+  taviRiding: []
+  taviDiving: []
+  taviCheering: []
+  taviHurt: []
+  taviStuck: []
+  pipIdle: []
+  pipShooting: []
+  pipScared: []
+  boardTilts: []
+  mabelHeadFrames: []
+  mabelRingAngles: []
+  mabelTail: {fileID: 0}
+  mabelThorns: []
+  dewSprite: {fileID: 0}
+  canteenFull: {fileID: 0}
+  canteenEmpty: {fileID: 0}
+  kiteSprites: []
+  relicSprites: []
+  dangerEdgeMark: {fileID: 0}

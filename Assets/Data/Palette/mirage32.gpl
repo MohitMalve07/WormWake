@@ -1,0 +1,36 @@
+GIMP Palette
+Name: Mirage 32
+Columns: 8
+#
+ 26  16  38	I0 Night Ink
+ 59  34  66	I1 Deep Plum
+ 94  43  54	S0 Buried Clay
+150  70  58	S1 Red Earth
+204 110  60	S2 Burnt Dune
+236 156  78	S3 Dune Orange
+249 199 122	S4 Warm Sand
+255 233 184	S5 Sun Cream
+ 35  64 107	K0 High Blue
+ 60 110 140	K1 Dusk Teal
+120 168 168	K2 Haze Teal
+188 211 188	K3 Horizon Mist
+116  70 106	F0 Mesa Shade
+174 108 122	F1 Mesa Rose
+221 162 144	F2 Mesa Blush
+ 11  74 102	W0 Well Shadow
+ 18 143 176	W1 Well Blue
+ 67 230 234	W2 Dew Cyan
+214 255 246	W3 Dew Glint
+ 92  12  68	D0 Thorn Shadow
+176  18  92	D1 Thorn Red
+255  47 124	D2 Hot Magenta
+255 180 207	D3 Hot Tip
+ 53  32  94	V0 Worm Night
+100  60 160	V1 Worm Violet
+160 108 218	V2 Worm Lilac
+ 37  80  63	G0 Cactus Shade
+ 85 148  71	G1 Cactus Green
+178 208  92	G2 Oasis Lime
+138 118 132	N0 Dust Gray
+208 191 180	N1 Linen
+255 250 238	N2 Bone White

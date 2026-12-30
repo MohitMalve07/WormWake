@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 487906525c5886b4d8bc30ac2ad616e9, type: 3}
+  m_Name: Region_03_SunkenCity
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.RegionConfig
+  regionId: 2
+  displayName: Sunken City
+  startDistanceMeters: 6000
+  skyBands: 0c0000000d0000000e00000006000000i
+  sandLayers: 0600000005000000040000000300000002000000i
+  farMesaColor: 12
+  nearMesaColor: 1
+  driftingSpeckColor: 28
+  isSlickSalt: 0
+  hasDualRoads: 1
+  hasThermalVents: 0
+  featuredEnemies: 0500000002000000i

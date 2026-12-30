@@ -1,0 +1,80 @@
+using UnityEngine;
+
+namespace WormWake
+{
+    /// <summary>
+    /// Single source of truth for WormWake's GDD starting numbers and pacing constants.
+    /// One meter equals one pixel of the 216 x 384 portrait canvas (16 PPU).
+    /// </summary>
+    [CreateAssetMenu(menuName = "WormWake/Game Tuning Config", fileName = "GameTuningConfig")]
+    public class GameTuningConfig : ScriptableObject
+    {
+        [Header("Canvas & Camera")]
+        public int refResolutionX = 216;
+        public int refResolutionY = 384;
+        public int pixelsPerUnit = 16;
+        public int taviLeftOffsetPx = 52;
+        public int taviCloseOffsetPx = 100;
+        public int lookAheadMeters = 164;
+
+        [Header("Surfing Physics")]
+        public float minSpeed = 70f;
+        public float maxSpeed = 190f;
+        public float lightGravity = 210f;
+        public float heavyGravity = 640f;
+        public float cleanLandingAngleDeg = 22f;
+        public float cleanLandingSpeedBoost = 14f;
+        public float slamBounceUp = 175f;
+        public float slamBounceForward = 16f;
+        public float gustUpSpeed = 120f;
+        public float flickMinPixels = 12f;
+        public float flickMaxSeconds = 0.10f;
+        public float facePlantStuckSeconds = 0.35f;
+
+        [Header("Dunes")]
+        public float duneMinWidth = 100f;
+        public float duneMaxWidth = 175f;
+        public float duneMaxHeight = 44f;
+
+        [Header("Mabel & The Wake")]
+        public float mabelStartSpeed = 96f;
+        public float mabelMaxSpeed = 132f;
+        public float mabelSpeedRampDistance = 9000f;
+        public float mabelLungeSpeedBonus = 34f;
+        public float mabelLungeDuration = 4f;
+        public float mabelLungeInterval = 18f;
+        public float mabelMaxLagMeters = 200f;
+        public float wakeRumbleDistance = 130f;
+        public float wakeTeethDistance = 70f;
+        public float wakeRumbleDewPerSec = 3f;
+        public float wakeTeethDewPerSec = 16f;
+        public float wormRideDuration = 6f;
+        public float wormRideRelicInterval = 1.2f;
+
+        [Header("Flow & Combat")]
+        public int flowBreezeThreshold = 3;
+        public int flowGaleThreshold = 6;
+        public int flowStormThreshold = 9;
+        public int startingCanteens = 3;
+        public float invulnerabilitySeconds = 1.6f;
+        public float enemyWarningFlashSeconds = 0.3f;
+        public float bossWarningFlashSeconds = 0.5f;
+        public float dangerEdgeMarkSeconds = 0.4f;
+        public float slamHitstopSeconds = 0.05f;
+        public float slamShakeStrength = 0.24f;
+
+        [Header("Pacing & Milestones")]
+        public int oasisIntervalMeters = 1500;
+        public int oasisHealMovesRequired = 5;
+        public float goldenHourIntervalSeconds = 60f;
+        public float goldenHourDurationSeconds = 6f;
+        public int saltMirrorDistance = 3000;
+        public int tollCrabDistance = 5000;
+        public int sunkenCityDistance = 6000;
+        public int kiteBaronDistance = 8500;
+        public int blackGlassDistance = 9000;
+        public int mabelBossDistance = 12000;
+        public int difficultyBlendMeters = 400;
+        public int minEncounterGapMeters = 300;
+    }
+}

@@ -1,0 +1,70 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c9c43fd3ec0c1145adde95b1c5b68cc, type: 3}
+  m_Name: GameTuningConfig
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.GameTuningConfig
+  refResolutionX: 216
+  refResolutionY: 384
+  pixelsPerUnit: 16
+  taviLeftOffsetPx: 52
+  taviCloseOffsetPx: 100
+  lookAheadMeters: 164
+  minSpeed: 70
+  maxSpeed: 190
+  lightGravity: 210
+  heavyGravity: 640
+  cleanLandingAngleDeg: 22
+  cleanLandingSpeedBoost: 14
+  slamBounceUp: 175
+  slamBounceForward: 16
+  gustUpSpeed: 120
+  flickMinPixels: 12
+  flickMaxSeconds: 0.1
+  facePlantStuckSeconds: 0.35
+  duneMinWidth: 100
+  duneMaxWidth: 175
+  duneMaxHeight: 44
+  mabelStartSpeed: 96
+  mabelMaxSpeed: 132
+  mabelSpeedRampDistance: 9000
+  mabelLungeSpeedBonus: 34
+  mabelLungeDuration: 4
+  mabelLungeInterval: 18
+  mabelMaxLagMeters: 200
+  wakeRumbleDistance: 130
+  wakeTeethDistance: 70
+  wakeRumbleDewPerSec: 3
+  wakeTeethDewPerSec: 16
+  wormRideDuration: 6
+  wormRideRelicInterval: 1.2
+  flowBreezeThreshold: 3
+  flowGaleThreshold: 6
+  flowStormThreshold: 9
+  startingCanteens: 3
+  invulnerabilitySeconds: 1.6
+  enemyWarningFlashSeconds: 0.3
+  bossWarningFlashSeconds: 0.5
+  dangerEdgeMarkSeconds: 0.4
+  slamHitstopSeconds: 0.05
+  slamShakeStrength: 0.24
+  oasisIntervalMeters: 1500
+  oasisHealMovesRequired: 5
+  goldenHourIntervalSeconds: 60
+  goldenHourDurationSeconds: 6
+  saltMirrorDistance: 3000
+  tollCrabDistance: 5000
+  sunkenCityDistance: 6000
+  kiteBaronDistance: 8500
+  blackGlassDistance: 9000
+  mabelBossDistance: 12000
+  difficultyBlendMeters: 400
+  minEncounterGapMeters: 300

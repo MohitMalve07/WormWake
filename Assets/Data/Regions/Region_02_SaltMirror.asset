@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 487906525c5886b4d8bc30ac2ad616e9, type: 3}
+  m_Name: Region_02_SaltMirror
+  m_EditorClassIdentifier: WormWake.Runtime::WormWake.RegionConfig
+  regionId: 1
+  displayName: Salt Mirror
+  startDistanceMeters: 3000
+  skyBands: 090000000a0000000b00000007000000i
+  sandLayers: 1f0000001e0000000e0000000d0000000c000000i
+  farMesaColor: 10
+  nearMesaColor: 9
+  driftingSpeckColor: 31
+  isSlickSalt: 1
+  hasDualRoads: 0
+  hasThermalVents: 0
+  featuredEnemies: 0300000004000000i
