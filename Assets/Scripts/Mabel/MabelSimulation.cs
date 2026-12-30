@@ -44,6 +44,8 @@ namespace WormWake
         public float RideTimeRemaining => Mathf.Max(0f, RideDuration - RideElapsed);
         public bool HasDiveTimerExpired { get; private set; }
         public bool IsArchRideable => State == MabelState.Arching || State == MabelState.Riding;
+        public bool IsGoldenHourWatching { get; set; }
+        public bool IsDormantForOnboarding { get; set; }
 
         public event Action<WakeZone> OnWakeZoneChanged;
 
@@ -52,6 +54,8 @@ namespace WormWake
             State = MabelState.Stalking;
             HeadX = taviStartX - 145f;
             DistanceToTavi = taviStartX - HeadX;
+            IsGoldenHourWatching = false;
+            IsDormantForOnboarding = false;
             CurrentWakeZone = EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
             float lungeInterval = tuning != null ? tuning.mabelLungeInterval : 18f;
@@ -75,6 +79,28 @@ namespace WormWake
             EnterArching(taviX, terrain);
         }
 
+        public void ForceEasyOnboardingLunge(float taviX, DuneHeightfield terrain, GameTuningConfig tuning, RunProgressionModifiers progMods, RunKiteModifiers kiteMods)
+        {
+            IsDormantForOnboarding = false;
+            RideDuration = (tuning != null ? tuning.wormRideDuration : 6f)
+                + progMods.WormRideExtraSeconds
+                + kiteMods.WormRideExtraSeconds;
+            HasDiveTimerExpired = false;
+            RideElapsed = 0f;
+            State = MabelState.Arching;
+            ArchStartX = taviX + 12f;
+            ArchWidth = 210f;
+            ArchPeakHeight = 52f;
+            ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
+            ArchTimer = 4.5f;
+            HeadX = ArchEndX;
+        }
+
+        public void NotifyFreeSneezeCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        {
+            ReturnToStalking(taviX - 135f, tuning, kiteMods);
+        }
+
         public void Step(
             float dt,
             float taviX,
@@ -86,6 +112,15 @@ namespace WormWake
         {
             if (tuning == null) return;
 
+            if (IsDormantForOnboarding)
+            {
+                State = MabelState.Stalking;
+                HeadX = taviX - 280f;
+                DistanceToTavi = taviX - HeadX;
+                CurrentWakeZone = WakeZone.Safe;
+                return;
+            }
+
             float rampT = Mathf.Clamp01(Mathf.Max(0f, taviX) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
             float baseSpeed = Mathf.Lerp(tuning.mabelStartSpeed, tuning.mabelMaxSpeed, rampT);
             RideDuration = tuning.wormRideDuration + progMods.WormRideExtraSeconds + kiteMods.WormRideExtraSeconds;
@@ -93,13 +128,17 @@ namespace WormWake
             switch (State)
             {
                 case MabelState.Stalking:
-                    HeadX += baseSpeed * dt;
+                    float stalkSpeed = IsGoldenHourWatching ? baseSpeed * 0.55f : baseSpeed;
+                    HeadX += stalkSpeed * dt;
                     HeadX = Mathf.Max(HeadX, taviX - tuning.mabelMaxLagMeters);
-                    LungeCooldownTimer -= dt;
-                    if (LungeCooldownTimer <= 0f)
+                    if (!IsGoldenHourWatching)
                     {
-                        State = MabelState.Lunging;
-                        LungeTimer = LungeWindupSeconds;
+                        LungeCooldownTimer -= dt;
+                        if (LungeCooldownTimer <= 0f)
+                        {
+                            State = MabelState.Lunging;
+                            LungeTimer = LungeWindupSeconds;
+                        }
                     }
                     break;
 

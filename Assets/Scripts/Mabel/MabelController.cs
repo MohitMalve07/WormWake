@@ -9,12 +9,15 @@ namespace WormWake
     public class MabelController : MonoBehaviour
     {
         private const int RingCount = 12;
+        private const int MaxRelicMarkers = 6;
 
         [SerializeField] private int sortingOrder = 18;
 
         private readonly MabelSimulation _simulation = new MabelSimulation();
         private SpriteRenderer _headRenderer;
         private SpriteRenderer[] _ringRenderers;
+        private SpriteRenderer[] _relicRenderers;
+        private int _visibleRelicCount;
 
         public MabelSimulation Simulation => _simulation;
         public IMabelArchSurface ArchSurface => _simulation;
@@ -56,6 +59,27 @@ namespace WormWake
                     _ringRenderers[i] = sr;
                 }
             }
+
+            if (_relicRenderers == null || _relicRenderers.Length != MaxRelicMarkers)
+            {
+                _relicRenderers = new SpriteRenderer[MaxRelicMarkers];
+                Sprite relicSprite = PixelSpriteFactory.GetRelicSprite();
+                for (int i = 0; i < MaxRelicMarkers; i++)
+                {
+                    var relGo = new GameObject($"Mabel_Relic_{i:00}");
+                    relGo.transform.SetParent(transform, false);
+                    var sr = relGo.AddComponent<SpriteRenderer>();
+                    sr.sprite = relicSprite;
+                    sr.sortingOrder = sortingOrder + 2;
+                    sr.enabled = false;
+                    _relicRenderers[i] = sr;
+                }
+            }
+        }
+
+        public void SetVisibleRelicCount(int count)
+        {
+            _visibleRelicCount = Mathf.Clamp(count, 0, MaxRelicMarkers);
         }
 
         public void ResetForRun(
@@ -116,12 +140,37 @@ namespace WormWake
                         _ringRenderers[i].enabled = false;
                     }
                 }
+
+                // Relics protrude 2/3 out of Mabel's arch back with intact Night Ink outline.
+                int showCount = _simulation.State == MabelState.Riding ? _visibleRelicCount : 0;
+                for (int i = 0; i < MaxRelicMarkers; i++)
+                {
+                    if (i < showCount)
+                    {
+                        float u = (i + 1f) / (showCount + 1f);
+                        float wx = Mathf.Lerp(_simulation.ArchStartX + 20f, _simulation.ArchEndX - 20f, u);
+                        if (_simulation.TrySampleArch(wx, out float wy, out _))
+                        {
+                            _relicRenderers[i].enabled = true;
+                            _relicRenderers[i].transform.position = WorldScale.MetersToWorld(
+                                WorldScale.SnapMetersToPixel(wx),
+                                WorldScale.SnapMetersToPixel(wy + 3f),
+                                0f);
+                            continue;
+                        }
+                    }
+                    _relicRenderers[i].enabled = false;
+                }
             }
             else
             {
                 for (int i = 0; i < RingCount; i++)
                 {
                     _ringRenderers[i].enabled = false;
+                }
+                for (int i = 0; i < MaxRelicMarkers; i++)
+                {
+                    _relicRenderers[i].enabled = false;
                 }
 
                 _headRenderer.enabled = true;

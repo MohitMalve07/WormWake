@@ -33,6 +33,7 @@ namespace WormWake.Editor
         private const string GoldsandRegionPath = "Assets/Data/Regions/Region_01_GoldsandSea.asset";
         private const string ScuttlePrefabPath = "Assets/Prefabs/GrayBox_Scuttle.prefab";
         private const string PricklerPrefabPath = "Assets/Prefabs/GrayBox_Prickler.prefab";
+        private const string DewPrefabPath = "Assets/Prefabs/GrayBox_Dew.prefab";
         private const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
 
         [MenuItem("WormWake/Build Phase 0 Foundation")]
@@ -80,6 +81,33 @@ namespace WormWake.Editor
             AssetDatabase.Refresh();
 
             Debug.Log($"[WormWake] Phase 1 gray box built. chunks={chunks.Length}, spritePackerMode={EditorSettings.spritePackerMode}, fixedDeltaTime={Time.fixedDeltaTime}");
+        }
+
+        [MenuItem("WormWake/Build Phase 2 Core Rewards")]
+        public static void BuildPhase2CoreRewards()
+        {
+            EnsureDirectories();
+            ConfigureProjectSettings();
+            GenerateMiragePaletteAssets();
+
+            var tuning = CreateOrUpdateTuningAsset();
+            CreateAssetIfMissing<ArtLibrary>(ArtLibraryPath);
+            CreateAssetIfMissing<AudioLibrary>(AudioLibraryPath);
+            CreateOrUpdateRegionAssets();
+
+            var chunks = CreateOrUpdateDuneChunks();
+            var goldsand = AssetDatabase.LoadAssetAtPath<RegionConfig>(GoldsandRegionPath);
+            var scuttlePrefab = CreateOrUpdateEnemyPrefab(ScuttlePrefabPath, EnemyType.Scuttle, 12f);
+            var pricklerPrefab = CreateOrUpdateEnemyPrefab(PricklerPrefabPath, EnemyType.Prickler, 13f);
+            var dewPrefab = CreateOrUpdateDewPrefab(DewPrefabPath);
+
+            BuildPhase2Scene(tuning, goldsand, chunks, scuttlePrefab, pricklerPrefab, dewPrefab);
+            UpdateBuildSettings();
+
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Debug.Log($"[WormWake] Phase 2 core rewards built. chunks={chunks.Length}, spritePackerMode={EditorSettings.spritePackerMode}, fixedDeltaTime={Time.fixedDeltaTime}");
         }
 
         private static void EnsureDirectories()
@@ -547,6 +575,136 @@ namespace WormWake.Editor
             runController.Configure(stateManager, terrainSys, sandRenderer, tavi, mabel, spawner, surfCam, topText, bannerText);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
+        }
+
+        private static GameObject CreateOrUpdateDewPrefab(string prefabPath)
+        {
+            var tempGo = new GameObject(Path.GetFileNameWithoutExtension(prefabPath));
+            var sr = tempGo.AddComponent<SpriteRenderer>();
+            sr.sortingOrder = 15;
+            var dew = tempGo.AddComponent<DewPickup>();
+            dew.Configure(0f, 0f, 0f, 0f, false, 1);
+
+            var prefab = PrefabUtility.SaveAsPrefabAsset(tempGo, prefabPath);
+            UnityEngine.Object.DestroyImmediate(tempGo);
+            return prefab;
+        }
+
+        private static void BuildPhase2Scene(
+            GameTuningConfig tuning,
+            RegionConfig goldsand,
+            DuneChunkConfig[] chunks,
+            GameObject scuttlePrefab,
+            GameObject pricklerPrefab,
+            GameObject dewPrefab)
+        {
+            BuildPhase1GrayBoxScene(tuning, goldsand, chunks, scuttlePrefab, pricklerPrefab);
+
+            var stateManager = UnityEngine.Object.FindFirstObjectByType<GameStateManager>();
+            var poolManager = UnityEngine.Object.FindFirstObjectByType<PoolManager>();
+            var tavi = UnityEngine.Object.FindFirstObjectByType<TaviController>();
+            var skyGo = GameObject.Find("SkyBackdrop");
+            var runController = UnityEngine.Object.FindFirstObjectByType<GrayBoxRunController>();
+            var canvas = UnityEngine.Object.FindFirstObjectByType<Canvas>();
+
+            // Code-drawn Flow scarf attached under Tavi.
+            var scarfGo = new GameObject("FlowScarf");
+            scarfGo.transform.SetParent(tavi.transform, false);
+            scarfGo.AddComponent<MeshFilter>();
+            scarfGo.AddComponent<MeshRenderer>();
+            var scarf = scarfGo.AddComponent<FlowScarfRenderer>();
+            scarf.Configure(tavi);
+
+            // Pooled Dew field manager.
+            var dewGo = new GameObject("DewFieldManager");
+            var dewField = dewGo.AddComponent<DewFieldManager>();
+            dewField.Configure(poolManager, dewPrefab);
+
+            // Golden Hour sun flare (child of SkyBackdrop, hidden until active).
+            SpriteRenderer flareSr = null;
+            if (skyGo != null)
+            {
+                var flareGo = new GameObject("GoldenHourFlare");
+                flareGo.transform.SetParent(skyGo.transform, false);
+                flareGo.transform.localPosition = WorldScale.MetersToWorld(54f, 44f, -0.5f);
+                flareSr = flareGo.AddComponent<SpriteRenderer>();
+                flareSr.sprite = PixelSpriteFactory.GetGoldenHourSunFlareSprite();
+                flareSr.sortingOrder = -45;
+                flareSr.enabled = false;
+            }
+
+            // Reusable background Oasis prop (no Night Ink outline).
+            var oasisGo = new GameObject("OasisMarker");
+            var oasisSr = oasisGo.AddComponent<SpriteRenderer>();
+            oasisSr.sprite = PixelSpriteFactory.GetOasisSprite();
+            oasisSr.sortingOrder = -10;
+            oasisSr.enabled = false;
+
+            // Teeth shadow overlay on left edge + Worm Ride countdown bar + callout text (top half only).
+            GameObject teethShadow = null;
+            GameObject rideBarRoot = null;
+            Image rideBarFill = null;
+            TextMeshProUGUI callout = null;
+            if (canvas != null)
+            {
+                teethShadow = new GameObject("TeethShadowOverlay");
+                teethShadow.transform.SetParent(canvas.transform, false);
+                teethShadow.transform.SetAsFirstSibling();
+                var shadowImg = teethShadow.AddComponent<Image>();
+                shadowImg.color = MiragePalette.NightInk;
+                shadowImg.raycastTarget = false;
+                var shadowRt = shadowImg.rectTransform;
+                shadowRt.anchorMin = new Vector2(0f, 0.25f);
+                shadowRt.anchorMax = new Vector2(0.08f, 1f);
+                shadowRt.offsetMin = Vector2.zero;
+                shadowRt.offsetMax = Vector2.zero;
+                teethShadow.SetActive(false);
+
+                rideBarRoot = new GameObject("WormRideBar");
+                rideBarRoot.transform.SetParent(canvas.transform, false);
+                var barBg = rideBarRoot.AddComponent<Image>();
+                barBg.color = MiragePalette.ThornShadow;
+                barBg.raycastTarget = false;
+                var barRt = barBg.rectTransform;
+                barRt.anchorMin = new Vector2(0.2f, 1f);
+                barRt.anchorMax = new Vector2(0.8f, 1f);
+                barRt.pivot = new Vector2(0.5f, 1f);
+                barRt.anchoredPosition = new Vector2(0f, -86f);
+                barRt.sizeDelta = new Vector2(0f, 12f);
+
+                var fillGo = new GameObject("Fill");
+                fillGo.transform.SetParent(rideBarRoot.transform, false);
+                rideBarFill = fillGo.AddComponent<Image>();
+                rideBarFill.color = MiragePalette.DewCyan;
+                rideBarFill.type = Image.Type.Filled;
+                rideBarFill.fillMethod = Image.FillMethod.Horizontal;
+                rideBarFill.fillAmount = 1f;
+                rideBarFill.raycastTarget = false;
+                var fillRt = rideBarFill.rectTransform;
+                fillRt.anchorMin = Vector2.zero;
+                fillRt.anchorMax = Vector2.one;
+                fillRt.offsetMin = new Vector2(2f, 2f);
+                fillRt.offsetMax = new Vector2(-2f, -2f);
+                rideBarRoot.SetActive(false);
+
+                var calloutGo = new GameObject("CalloutText");
+                calloutGo.transform.SetParent(canvas.transform, false);
+                callout = calloutGo.AddComponent<TextMeshProUGUI>();
+                callout.fontSize = 22;
+                callout.color = MiragePalette.DewGlint;
+                callout.alignment = TextAlignmentOptions.Center;
+                callout.raycastTarget = false;
+                callout.text = string.Empty;
+                var callRt = callout.rectTransform;
+                callRt.anchorMin = new Vector2(0.5f, 0.72f);
+                callRt.anchorMax = new Vector2(0.5f, 0.72f);
+                callRt.pivot = new Vector2(0.5f, 0.5f);
+                callRt.sizeDelta = new Vector2(380f, 48f);
+            }
+
+            runController.ConfigurePhase2(scarf, dewField, oasisSr, flareSr, teethShadow, rideBarRoot, rideBarFill, callout);
+            EditorUtility.SetDirty(runController);
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
         }
 
         private static void UpdateBuildSettings()

@@ -19,6 +19,9 @@ namespace WormWake
         public float WorldY { get; private set; }
         public float RadiusMeters => radiusMeters;
         public bool IsConsumed { get; set; }
+        public bool HitTavi { get; set; }
+        public bool ThreaderChecked { get; set; }
+        public float MinClearanceMeters { get; set; } = float.PositiveInfinity;
 
         private void Awake()
         {
@@ -32,6 +35,9 @@ namespace WormWake
             WorldY = worldY;
             radiusMeters = radius;
             IsConsumed = false;
+            HitTavi = false;
+            ThreaderChecked = false;
+            MinClearanceMeters = float.PositiveInfinity;
 
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
             _spriteRenderer.sprite = type == EnemyType.Scuttle

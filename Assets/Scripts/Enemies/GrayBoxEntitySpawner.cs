@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -6,6 +7,8 @@ namespace WormWake
     /// <summary>
     /// Spawns pooled Scuttles near crests and Pricklers on downhill lazy-dive zones
     /// (7% rising toward 45% across 9,000 m per GDD p. 10) with zero per-frame allocations.
+    /// Supports Golden Hour conversion, Threader near-miss detection, Gale scarf slicing,
+    /// and Storm slam shockwaves.
     /// </summary>
     public class GrayBoxEntitySpawner : MonoBehaviour
     {
@@ -21,7 +24,12 @@ namespace WormWake
         private IGeneratorRng _rng = UnityGeneratorRng.Shared;
         private bool _subscribed;
 
+        public bool IsGoldenHourActive { get; set; }
+        public bool SuppressProceduralSpawns { get; set; }
         public IReadOnlyList<GrayBoxEntity> ActiveEntities => _active;
+
+        public event Action OnThreaderPassed;
+        public event Action OnScuttleSliced;
 
         public void Configure(DuneTerrainSystem terrainSystem, PoolManager pool, GameObject scuttle, GameObject prickler)
         {
@@ -67,6 +75,8 @@ namespace WormWake
         public void ResetSpawner(IGeneratorRng rng = null)
         {
             _rng = rng ?? UnityGeneratorRng.Shared;
+            IsGoldenHourActive = false;
+            SuppressProceduralSpawns = false;
             EnsurePoolsRegistered();
             EnsureSubscribed();
 
@@ -122,7 +132,26 @@ namespace WormWake
                 float dx = tx - entity.WorldX;
                 float dy = ty - entity.WorldY;
                 float hitR = taviRadius + entity.RadiusMeters;
-                if (dx * dx + dy * dy > hitR * hitR) continue;
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+
+                if (entity.Type == EnemyType.Prickler && !entity.ThreaderChecked)
+                {
+                    float clearance = dist - hitR;
+                    if (clearance > 0f && clearance < entity.MinClearanceMeters)
+                    {
+                        entity.MinClearanceMeters = clearance;
+                    }
+                    if (!entity.HitTavi && entity.WorldX < tx - 6f)
+                    {
+                        entity.ThreaderChecked = true;
+                        if (entity.MinClearanceMeters > 0f && entity.MinClearanceMeters <= 8f)
+                        {
+                            OnThreaderPassed?.Invoke();
+                        }
+                    }
+                }
+
+                if (dist > hitR) continue;
 
                 if (entity.Type == EnemyType.Scuttle)
                 {
@@ -135,6 +164,8 @@ namespace WormWake
                 }
                 else if (entity.Type == EnemyType.Prickler)
                 {
+                    entity.HitTavi = true;
+                    entity.ThreaderChecked = true;
                     if (tavi.Simulation.ApplyDamage(1, tuning))
                     {
                         if (tavi.IsAlive)
@@ -153,6 +184,72 @@ namespace WormWake
             }
         }
 
+        public void ConvertAheadPricklersToScuttles(float taviX, float aheadMeters = 220f)
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var entity = _active[i];
+                if (entity == null || entity.Type != EnemyType.Prickler) continue;
+                if (entity.WorldX >= taviX && entity.WorldX <= taviX + aheadMeters)
+                {
+                    float ex = entity.WorldX;
+                    float ey = entity.WorldY;
+                    DespawnAt(i);
+                    SpawnDirect(EnemyType.Scuttle, ex, ey + 2f);
+                }
+            }
+        }
+
+        public int CheckGaleScarfSlice(FlowScarfRenderer scarf)
+        {
+            if (scarf == null || scarf.ActiveBlockCount <= 0) return 0;
+
+            int sliced = 0;
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var entity = _active[i];
+                if (entity == null || entity.IsConsumed || entity.Type != EnemyType.Scuttle) continue;
+
+                float hitR = entity.RadiusMeters + 3f;
+                float hitRSq = hitR * hitR;
+                for (int b = 0; b < scarf.ActiveBlockCount; b++)
+                {
+                    Vector2 bp = scarf.GetBlockPositionMeters(b);
+                    float dx = bp.x - entity.WorldX;
+                    float dy = bp.y - entity.WorldY;
+                    if (dx * dx + dy * dy <= hitRSq)
+                    {
+                        entity.IsConsumed = true;
+                        DespawnAt(i);
+                        sliced++;
+                        OnScuttleSliced?.Invoke();
+                        break;
+                    }
+                }
+            }
+            return sliced;
+        }
+
+        public int ApplyStormSlamShockwave(float originX, float originY, float radiusMeters)
+        {
+            float rSq = radiusMeters * radiusMeters;
+            int popped = 0;
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                var entity = _active[i];
+                if (entity == null || entity.IsConsumed || entity.Type != EnemyType.Scuttle) continue;
+                float dx = entity.WorldX - originX;
+                float dy = entity.WorldY - originY;
+                if (dx * dx + dy * dy <= rSq)
+                {
+                    entity.IsConsumed = true;
+                    DespawnAt(i);
+                    popped++;
+                }
+            }
+            return popped;
+        }
+
         private void DespawnAt(int index)
         {
             var entity = _active[index];
@@ -165,18 +262,20 @@ namespace WormWake
 
         private void HandleDuneAdded(DuneSegment seg)
         {
-            if (seg.isOpeningRunway || seg.index < 2 || terrain == null || poolManager == null) return;
+            if (SuppressProceduralSpawns || seg.isOpeningRunway || seg.index < 2 || terrain == null || poolManager == null) return;
 
             float placedScuttleX = float.NegativeInfinity;
 
-            // Scuttle near dune crests (bouncy slam target).
-            if (_rng.Value() < 0.55f)
+            // Scuttle near dune crests (100% during Golden Hour, 55% normally).
+            if (IsGoldenHourActive || _rng.Value() < 0.55f)
             {
                 float sx = seg.crestX + _rng.Range(-8f, 10f);
                 float sy = terrain.Heightfield.GetHeight(sx) + 6f;
                 SpawnDirect(EnemyType.Scuttle, sx, sy);
                 placedScuttleX = sx;
             }
+
+            if (IsGoldenHourActive) return;
 
             // Prickler on downhill lazy-dive zone: 7% -> 45% across 9,000 m (GDD p. 10).
             float progress = Mathf.Clamp01(Mathf.Max(0f, seg.crestX) / 9000f);

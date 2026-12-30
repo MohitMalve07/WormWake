@@ -16,6 +16,10 @@ namespace WormWake
         private static Sprite _mabelHeadSprite;
         private static Sprite _mabelRingSprite;
         private static Sprite _skySprite;
+        private static Sprite _dewSprite;
+        private static Sprite _relicSprite;
+        private static Sprite _oasisSprite;
+        private static Sprite _goldenFlareSprite;
 
         public static Sprite[] GetTaviTiltSprites()
         {
@@ -254,6 +258,147 @@ namespace WormWake
 
             _skySprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_Sky_GoldsandSea");
             return _skySprite;
+        }
+
+        public static Sprite GetDewSprite()
+        {
+            if (_dewSprite != null) return _dewSprite;
+            const int w = 7, h = 9;
+            var grid = NewGrid(w, h);
+            Color32 cyan = MiragePalette.GetColor32(MirageColor.W2);
+            Color32 blue = MiragePalette.GetColor32(MirageColor.W1);
+            Color32 glint = MiragePalette.GetColor32(MirageColor.W3);
+            Color32 ink = MiragePalette.GetColor32(MirageColor.I0);
+
+            SetPx(grid, w, h, 3, 7, cyan);
+            FillRect(grid, w, h, 2, 5, 3, 2, cyan);
+            FillRect(grid, w, h, 1, 2, 5, 3, cyan);
+            FillRect(grid, w, h, 2, 1, 3, 1, blue);
+            SetPx(grid, w, h, 5, 2, blue);
+            SetPx(grid, w, h, 5, 3, blue);
+            SetPx(grid, w, h, 2, 4, glint);
+            SetPx(grid, w, h, 3, 5, glint);
+
+            ApplyOutline(grid, w, h, ink);
+            _dewSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_Dew");
+            return _dewSprite;
+        }
+
+        public static Sprite GetRelicSprite()
+        {
+            if (_relicSprite != null) return _relicSprite;
+            const int w = 14, h = 14;
+            var grid = NewGrid(w, h);
+            Color32 white = MiragePalette.GetColor32(MirageColor.N2);
+            Color32 linen = MiragePalette.GetColor32(MirageColor.N1);
+            Color32 cyan = MiragePalette.GetColor32(MirageColor.W2);
+            Color32 gray = MiragePalette.GetColor32(MirageColor.N0);
+            Color32 ink = MiragePalette.GetColor32(MirageColor.I0);
+
+            // Round pocket-clock relic silhouette readable in solid black.
+            for (int y = 2; y <= 10; y++)
+            {
+                for (int x = 3; x <= 10; x++)
+                {
+                    float dx = (x - 6.5f) / 3.8f;
+                    float dy = (y - 6f) / 4f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        grid[y * w + x] = y > 6 && x < 7 ? white : linen;
+                    }
+                }
+            }
+            FillRect(grid, w, h, 5, 11, 4, 1, gray);
+            FillRect(grid, w, h, 6, 12, 2, 1, white);
+            SetPx(grid, w, h, 6, 6, ink);
+            SetPx(grid, w, h, 6, 7, ink);
+            SetPx(grid, w, h, 7, 6, ink);
+            SetPx(grid, w, h, 4, 8, cyan);
+
+            ApplyOutline(grid, w, h, ink);
+            _relicSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.15f), "GB_Relic");
+            return _relicSprite;
+        }
+
+        public static Sprite GetOasisSprite()
+        {
+            if (_oasisSprite != null) return _oasisSprite;
+            const int w = 64, h = 40;
+            var grid = NewGrid(w, h);
+            Color32 trunk = MiragePalette.GetColor32(MirageColor.S1);
+            Color32 trunkShade = MiragePalette.GetColor32(MirageColor.S0);
+            Color32 leaf = MiragePalette.GetColor32(MirageColor.G1);
+            Color32 leafLite = MiragePalette.GetColor32(MirageColor.G2);
+            Color32 water = MiragePalette.GetColor32(MirageColor.W2);
+            Color32 waterShade = MiragePalette.GetColor32(MirageColor.W1);
+            Color32 glint = MiragePalette.GetColor32(MirageColor.W3);
+
+            // Background oasis pool (no outline per Art Bible rule 5).
+            for (int y = 0; y <= 6; y++)
+            {
+                for (int x = 10; x <= 54; x++)
+                {
+                    float dx = (x - 32f) / 21f;
+                    float dy = (y - 3f) / 3.2f;
+                    if (dx * dx + dy * dy <= 1f)
+                    {
+                        grid[y * w + x] = y >= 4 ? water : waterShade;
+                    }
+                }
+            }
+            FillRect(grid, w, h, 20, 4, 8, 1, glint);
+            FillRect(grid, w, h, 36, 3, 5, 1, glint);
+
+            // Palm trunk curving gently up-left.
+            for (int y = 5; y < 29; y++)
+            {
+                int px = 19 - ((y - 5) / 8);
+                FillRect(grid, w, h, px, y, 2, 1, trunk);
+                SetPx(grid, w, h, px + 2, y, trunkShade);
+            }
+
+            // Palm fronds.
+            FillRect(grid, w, h, 6, 28, 12, 3, leaf);
+            FillRect(grid, w, h, 10, 31, 9, 2, leafLite);
+            FillRect(grid, w, h, 18, 29, 13, 3, leaf);
+            FillRect(grid, w, h, 19, 32, 9, 2, leafLite);
+            FillRect(grid, w, h, 13, 34, 8, 2, leafLite);
+
+            // Small oasis tent on the right.
+            for (int y = 4; y < 17; y++)
+            {
+                int half = (17 - y);
+                FillRect(grid, w, h, 44 - half / 2, y, half, 1, MiragePalette.GetColor32(MirageColor.F2));
+            }
+            FillRect(grid, w, h, 42, 4, 4, 6, MiragePalette.GetColor32(MirageColor.I1));
+
+            _oasisSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.08f), "GB_Oasis");
+            return _oasisSprite;
+        }
+
+        public static Sprite GetGoldenHourSunFlareSprite()
+        {
+            if (_goldenFlareSprite != null) return _goldenFlareSprite;
+            const int w = 56, h = 56;
+            var grid = NewGrid(w, h);
+            Color32 cream = MiragePalette.GetColor32(MirageColor.S5);
+            Color32 warm = MiragePalette.GetColor32(MirageColor.S4);
+
+            // Stepped pixel sun-flare ring (no alpha fade).
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 0.25f);
+                for (int r = 18; r <= 26; r++)
+                {
+                    int x = Mathf.RoundToInt(28f + Mathf.Cos(ang) * r);
+                    int y = Mathf.RoundToInt(28f + Mathf.Sin(ang) * r);
+                    Color32 c = r >= 23 ? cream : warm;
+                    FillRect(grid, w, h, x - 1, y - 1, 2, 2, c);
+                }
+            }
+
+            _goldenFlareSprite = ToSprite(grid, w, h, new Vector2(0.5f, 0.5f), "GB_GoldenHourFlare");
+            return _goldenFlareSprite;
         }
 
         private static Sprite BuildTaviTiltSprite(int deltaY, string name)

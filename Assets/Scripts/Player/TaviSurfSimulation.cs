@@ -38,6 +38,8 @@ namespace WormWake
         public int PlainLandingCount { get; private set; }
         public int FacePlantCount { get; private set; }
         public int SlamCount { get; private set; }
+        public int TakeoffDuneIndex { get; private set; } = -1;
+        public int LastLandingDuneIndex { get; private set; } = -1;
 
         public bool IsAlive => Canteens > 0;
 
@@ -47,6 +49,7 @@ namespace WormWake
         public event Action<int, int> OnCanteensChanged;
         public event Action OnWormRideStarted;
         public event Action<bool> OnWormRideExited;
+        public event Action OnExpressDuneCleared;
 
         public void Reset(
             float startX,
@@ -78,6 +81,34 @@ namespace WormWake
             PlainLandingCount = 0;
             FacePlantCount = 0;
             SlamCount = 0;
+            TakeoffDuneIndex = -1;
+            LastLandingDuneIndex = -1;
+        }
+
+        public void SetTakeoffDuneIndex(int index)
+        {
+            TakeoffDuneIndex = index;
+        }
+
+        public void RefillCanteen(int amount)
+        {
+            if (amount <= 0) return;
+            int prev = Canteens;
+            Canteens = Mathf.Min(MaxCanteens, Canteens + amount);
+            if (Canteens != prev)
+            {
+                OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
+            }
+        }
+
+        public void ApplyFreeSneeze(GameTuningConfig tuning)
+        {
+            Mode = TaviRideMode.Airborne;
+            Vy = 120f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 40f);
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+            InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
+            UpdateBoardTiltFromVelocity();
         }
 
         public void PlaceForTest(
@@ -235,6 +266,7 @@ namespace WormWake
                 float ballisticY = Y + vy * dt - 0.5f * g * dt * dt;
                 if (ballisticY > groundNextY + 0.08f)
                 {
+                    TakeoffDuneIndex = terrain.TryGetSegmentAt(X, out var seg) ? seg.index : -1;
                     X = nextX;
                     Y = ballisticY;
                     Vx = vx;
@@ -345,6 +377,11 @@ namespace WormWake
             GustsRemaining = kiteMods.MaxGustsPerFlight;
             SlamChainCount = 0;
 
+            int landingIndex = terrain.TryGetSegmentAt(X, out var landSeg) ? landSeg.index : -1;
+            LastLandingDuneIndex = landingIndex;
+            bool clearedWholeDune = TakeoffDuneIndex >= 0 && landingIndex - TakeoffDuneIndex >= 2;
+            TakeoffDuneIndex = -1;
+
             if ((isHolding && slopeAngleDeg > 6f) || (slopeAngleDeg > 10f && velAngleDeg < -20f))
             {
                 Mode = TaviRideMode.FacePlantStuck;
@@ -356,6 +393,11 @@ namespace WormWake
                 FacePlantCount++;
                 OnLandingResolved?.Invoke(LandingOutcome.FacePlant);
                 return;
+            }
+
+            if (clearedWholeDune)
+            {
+                OnExpressDuneCleared?.Invoke();
             }
 
             if (isHolding && slopeAngleDeg < -4f && angleDiff <= cleanTolerance)
