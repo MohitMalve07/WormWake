@@ -113,5 +113,16 @@ namespace WormWake
             if (distanceMeters >= salt) return RegionId.SaltMirror;
             return RegionId.GoldsandSea;
         }
+
+        public static int GetRegionStartMeters(RegionId region, GameTuningConfig tuning)
+        {
+            switch (region)
+            {
+                case RegionId.SaltMirror: return tuning.saltMirrorDistance;
+                case RegionId.SunkenCity: return tuning.sunkenCityDistance;
+                case RegionId.BlackGlass: return tuning.blackGlassDistance;
+                default: return 0;
+            }
+        }
     }
 }

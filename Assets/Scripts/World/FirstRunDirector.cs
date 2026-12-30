@@ -49,7 +49,11 @@ namespace WormWake
             new OnboardingBeat(62.0f, OnboardingBeatKind.CompleteTutorial,         string.Empty)
         };
 
+        /// <summary>A missed easy lunge comes back this often until the first ride happens.</summary>
+        private const float EasyLungeRetrySeconds = 8f;
+
         private int _nextBeatIndex;
+        private float _easyLungeRetryTimer;
 
         public bool IsActive { get; private set; }
         public float ElapsedSeconds { get; private set; }
@@ -64,6 +68,7 @@ namespace WormWake
             ElapsedSeconds = 0f;
             HasCompletedFirstWormRide = false;
             _nextBeatIndex = 0;
+            _easyLungeRetryTimer = 0f;
 
             if (IsActive)
             {
@@ -83,12 +88,31 @@ namespace WormWake
             ElapsedSeconds += dt;
             while (_nextBeatIndex < Schedule.Length && ElapsedSeconds >= Schedule[_nextBeatIndex].TimeSeconds)
             {
-                var beat = Schedule[_nextBeatIndex++];
+                var beat = Schedule[_nextBeatIndex];
+                // The first Prickler, and the end of protection, wait for the first Worm Ride.
+                if (beat.Kind == OnboardingBeatKind.SpawnFirstPrickler && !HasCompletedFirstWormRide)
+                {
+                    ElapsedSeconds = beat.TimeSeconds;
+                    break;
+                }
+
+                _nextBeatIndex++;
+                if (beat.Kind == OnboardingBeatKind.TriggerEasyWormRide) _easyLungeRetryTimer = EasyLungeRetrySeconds;
                 OnBeatTriggered?.Invoke(beat.Kind, beat.Message);
                 if (beat.Kind == OnboardingBeatKind.CompleteTutorial)
                 {
                     IsActive = false;
                     break;
+                }
+            }
+
+            if (_easyLungeRetryTimer > 0f && !HasCompletedFirstWormRide)
+            {
+                _easyLungeRetryTimer -= dt;
+                if (_easyLungeRetryTimer <= 0f)
+                {
+                    _easyLungeRetryTimer = EasyLungeRetrySeconds;
+                    OnBeatTriggered?.Invoke(OnboardingBeatKind.TriggerEasyWormRide, "LAND ON MABEL'S BACK!");
                 }
             }
         }

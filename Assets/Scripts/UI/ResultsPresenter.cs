@@ -153,7 +153,8 @@ namespace WormWake
             var save = profileService != null ? profileService.Data : null;
             var shelves = profileService != null ? profileService.Shelves : null;
 
-            int nextMilestone = ResultsHeadlineSelector.GetNextMilestoneMeters(summary.DistanceMeters, tuning);
+            int nextMilestone = summary.ScheduleStartMeters
+                + ResultsHeadlineSelector.GetNextMilestoneMeters(summary.DistanceMeters - summary.ScheduleStartMeters, tuning);
             if (headlineText != null) headlineText.text = ResultsHeadlineSelector.Pick(in summary, nextMilestone);
 
             if (distanceDeltaText != null)
@@ -272,7 +273,11 @@ namespace WormWake
         public void RefreshDoubleDewButton()
         {
             bool canClaim = profileService != null && profileService.CanClaimDoubleDew(in _currentSummary);
-            if (doubleDewButton != null) doubleDewButton.interactable = canClaim;
+            if (doubleDewButton != null)
+            {
+                doubleDewButton.gameObject.SetActive(_currentSummary.DoubleDewClaimed || RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.DoubleDew));
+                doubleDewButton.interactable = canClaim;
+            }
             if (doubleDewLabel != null)
             {
                 if (_currentSummary.DoubleDewClaimed)
@@ -289,7 +294,7 @@ namespace WormWake
             if (digAgainButton == null) return;
             bool hasLost = _currentSummary.LostWormRideRelicIds != null && _currentSummary.LostWormRideRelicIds.Length > 0;
             bool canClaim = profileService != null && profileService.CanClaimDigAgain(in _currentSummary);
-            digAgainButton.gameObject.SetActive(hasLost);
+            digAgainButton.gameObject.SetActive(hasLost && (_currentSummary.DigAgainClaimed || RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.DigAgain)));
             digAgainButton.interactable = canClaim;
             if (digAgainLabel != null)
             {
@@ -304,16 +309,12 @@ namespace WormWake
         {
             if (profileService == null || !profileService.CanClaimDoubleDew(in _currentSummary)) return;
             var ads = adManager != null ? adManager : RewardedAdManager.Instance;
-            if (ads != null)
+            if (ads == null) return;
+            ads.ShowRewardedAd(RewardedAdPlacement.DoubleDew, result =>
             {
-                ads.ShowRewardedAd(RewardedAdPlacement.DoubleDew, result =>
-                {
-                    if (result == RewardedAdResult.Completed) CompleteDoubleDewClaim();
-                    else AudioManager.Instance?.PlaySfx("ui_denied");
-                });
-                return;
-            }
-            CompleteDoubleDewClaim();
+                if (result == RewardedAdResult.Completed) CompleteDoubleDewClaim();
+                else AudioManager.Instance?.PlaySfx("ui_denied");
+            });
         }
 
         private void CompleteDoubleDewClaim()
@@ -330,16 +331,12 @@ namespace WormWake
         {
             if (profileService == null || !profileService.CanClaimDigAgain(in _currentSummary)) return;
             var ads = adManager != null ? adManager : RewardedAdManager.Instance;
-            if (ads != null)
+            if (ads == null) return;
+            ads.ShowRewardedAd(RewardedAdPlacement.DigAgain, result =>
             {
-                ads.ShowRewardedAd(RewardedAdPlacement.DigAgain, result =>
-                {
-                    if (result == RewardedAdResult.Completed) CompleteDigAgainClaim();
-                    else AudioManager.Instance?.PlaySfx("ui_denied");
-                });
-                return;
-            }
-            CompleteDigAgainClaim();
+                if (result == RewardedAdResult.Completed) CompleteDigAgainClaim();
+                else AudioManager.Instance?.PlaySfx("ui_denied");
+            });
         }
 
         private void CompleteDigAgainClaim()

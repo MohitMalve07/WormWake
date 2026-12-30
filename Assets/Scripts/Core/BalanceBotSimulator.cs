@@ -126,10 +126,7 @@ namespace WormWake
                     rewards.FailWormRideDive();
                 }
             };
-            tavi.OnCanteensChanged += (cur, max) =>
-            {
-                if (cur < max) rewards.HandleHit(tuning);
-            };
+            tavi.OnDamaged += () => rewards.HandleHit(tuning);
 
             const float startX = 12f;
             tavi.Reset(startX, terrain.GetHeight(startX), tuning, prog, kites);

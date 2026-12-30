@@ -21,6 +21,7 @@ namespace WormWake
 
         public KiteBaronSimulation Simulation => _simulation;
         public event Action OnBossDefeated;
+        public event Action OnBossLeft;
 
         private void Awake()
         {
@@ -28,12 +29,14 @@ namespace WormWake
             _sr.sortingOrder = sortingOrder;
             _sr.enabled = false;
             _simulation.OnDefeated += HandleDefeated;
+            _simulation.OnLeft += HandleLeft;
             _simulation.OnKnotPopped += HandleKnotPopped;
         }
 
         private void OnDestroy()
         {
             _simulation.OnDefeated -= HandleDefeated;
+            _simulation.OnLeft -= HandleLeft;
             _simulation.OnKnotPopped -= HandleKnotPopped;
         }
 
@@ -96,9 +99,7 @@ namespace WormWake
             }
 
             // Any airborne slam contacting the kite hitbox pops one white knot!
-            float dx = tavi.WorldX - _simulation.WorldX;
-            float dy = (tavi.WorldY + 12f) - _simulation.WorldY;
-            if (dx * dx + dy * dy <= 44f * 44f && _simulation.IsKnotVulnerable && tavi.Mode == TaviRideMode.Airborne)
+            if (_simulation.IsKnotVulnerable && tavi.Mode == TaviRideMode.Airborne && _simulation.IsKnotTouching(tavi.WorldX, tavi.WorldY))
             {
                 if (_simulation.TryPopKnot())
                 {
@@ -143,6 +144,12 @@ namespace WormWake
         private void HandleKnotPopped(int popped, int total)
         {
             AudioManager.Instance?.PlaySfx("boss_tollcrab_crack", 1f + popped * 0.08f);
+        }
+
+        private void HandleLeft()
+        {
+            if (_sr != null) _sr.enabled = false;
+            OnBossLeft?.Invoke();
         }
 
         private void HandleDefeated()

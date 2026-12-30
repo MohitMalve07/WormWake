@@ -23,6 +23,8 @@ namespace WormWake
         public string TwistTitle;
         public string TwistDescription;
         public KiteType[] GuaranteedKiteOffer;
+        /// <summary>Every kite of the day in deal order, three per offer, so all players see the same ones.</summary>
+        public KiteType[] KiteDeck;
     }
 
     /// <summary>
@@ -67,13 +69,19 @@ namespace WormWake
             GetTwistCopy(twist, out string title, out string desc);
 
             var pool = new List<KiteType>(KiteOfferManager.GoldsandKitePool);
-            var offer = new KiteType[3];
-            for (int i = 0; i < 3 && pool.Count > 0; i++)
+            var rest = new List<KiteType>(KiteOfferManager.FullKitePool);
+            // The day's free kite is already flying, so it is never dealt.
+            if (TryGetTwistKite(twist, out KiteType free))
             {
-                int idx = rng.Range(0, pool.Count);
-                offer[i] = pool[idx];
-                pool.RemoveAt(idx);
+                pool.Remove(free);
+                rest.Remove(free);
             }
+
+            var deck = new List<KiteType>(rest.Count);
+            for (int i = 0; i < 3; i++) DealOne(pool, deck, rng);
+            foreach (var dealt in deck) rest.Remove(dealt);
+            KiteType[] offer = deck.ToArray();
+            while (rest.Count > 0) DealOne(rest, deck, rng);
 
             return new DailyRouteSpec
             {
@@ -82,8 +90,31 @@ namespace WormWake
                 Twist = twist,
                 TwistTitle = title,
                 TwistDescription = desc,
-                GuaranteedKiteOffer = offer
+                GuaranteedKiteOffer = offer,
+                KiteDeck = deck.ToArray()
             };
+        }
+
+        private static void DealOne(List<KiteType> from, List<KiteType> to, IGeneratorRng rng)
+        {
+            int idx = rng.Range(0, from.Count);
+            to.Add(from[idx]);
+            from.RemoveAt(idx);
+        }
+
+        /// <summary>The kite a daily twist hands out at the start, if any.</summary>
+        public static bool TryGetTwistKite(DailyTwistType twist, out KiteType kite)
+        {
+            kite = twist == DailyTwistType.HeavySlamParty ? KiteType.HeavyHeart : KiteType.Tailwind;
+            return twist == DailyTwistType.HeavySlamParty || twist == DailyTwistType.TailwindAllDay;
+        }
+
+        /// <summary>The three kites of the given offer (0 is the first kite oasis).</summary>
+        public static KiteType[] GetDailyKiteOffer(in DailyRouteSpec spec, int offerIndex)
+        {
+            var offer = new KiteType[3];
+            for (int i = 0; i < 3; i++) offer[i] = spec.KiteDeck[(offerIndex * 3 + i) % spec.KiteDeck.Length];
+            return offer;
         }
 
         public static void GetTwistCopy(DailyTwistType twist, out string title, out string desc)

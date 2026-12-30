@@ -10,7 +10,8 @@ namespace WormWake
         Warning,
         Vulnerable,
         HitStagger,
-        Defeated
+        Defeated,
+        Leaving
     }
 
     /// <summary>
@@ -25,8 +26,18 @@ namespace WormWake
         public const float VulnerableSeconds = 2.0f;
         public const float StaggerSeconds = 0.45f;
         public const float BirdSupplyInterval = 2.2f;
+        /// <summary>Seconds an unbeaten boss stays before leaving with no reward.</summary>
+        public const float MaxEncounterSeconds = 60f;
+        private const float LeaveSeconds = 1.2f;
+        private const float LeaveGapMeters = 260f;
+        private const float FarGapMeters = 96f;
+        private const float ReachGapMeters = 20f;
+        private const float GapSpeed = 180f;
+        private const float KnotRadius = 44f;
 
         private float _hoverClock;
+        private float _gap = FarGapMeters;
+        private float _encounterSeconds;
 
         public KiteBaronPhase Phase { get; private set; } = KiteBaronPhase.Inactive;
         public float WorldX { get; private set; }
@@ -41,6 +52,23 @@ namespace WormWake
 
         public event Action<int, int> OnKnotPopped;
         public event Action OnDefeated;
+        public event Action OnLeft;
+
+        private float TargetGap
+        {
+            get
+            {
+                if (Phase == KiteBaronPhase.Leaving) return LeaveGapMeters;
+                return IsKnotVulnerable ? ReachGapMeters : FarGapMeters;
+            }
+        }
+
+        public bool IsKnotTouching(float taviX, float taviY)
+        {
+            float dx = taviX - WorldX;
+            float dy = (taviY + 12f) - WorldY;
+            return dx * dx + dy * dy <= KnotRadius * KnotRadius;
+        }
 
         public void Reset()
         {
@@ -63,7 +91,9 @@ namespace WormWake
             PhaseTimer = HoverSeconds;
             BirdSupplyTimer = 1.0f;
             _hoverClock = 0f;
-            WorldX = taviX + 98f;
+            _encounterSeconds = 0f;
+            _gap = FarGapMeters;
+            WorldX = taviX + _gap;
             float gy = terrain != null ? terrain.GetHeight(WorldX) : 0f;
             WorldY = gy + 66f;
         }
@@ -73,6 +103,7 @@ namespace WormWake
             if (Phase == KiteBaronPhase.Inactive) return;
             Phase = KiteBaronPhase.Vulnerable;
             PhaseTimer = VulnerableSeconds;
+            _gap = ReachGapMeters;
         }
 
         public void Step(float dt, float taviX, DuneHeightfield terrain, out bool requestBird)
@@ -81,10 +112,30 @@ namespace WormWake
             if (!IsActive) return;
 
             _hoverClock += dt;
-            float targetX = taviX + 96f;
-            WorldX = Mathf.Lerp(WorldX, targetX, Mathf.Min(1f, 5.5f * dt));
+            // Ease the gap to Tavi, not a world position, so top speed can never outrun or lag the boss.
+            _encounterSeconds += dt;
+            _gap = Mathf.MoveTowards(_gap, TargetGap, GapSpeed * dt);
+            WorldX = taviX + _gap;
             float gy = terrain != null ? terrain.GetHeight(WorldX) : 0f;
             WorldY = gy + 62f + Mathf.Sin(_hoverClock * 2.2f) * 8f;
+
+            if (Phase == KiteBaronPhase.Leaving)
+            {
+                PhaseTimer -= dt;
+                if (PhaseTimer <= 0f)
+                {
+                    Phase = KiteBaronPhase.Inactive;
+                    OnLeft?.Invoke();
+                }
+                return;
+            }
+
+            if (_encounterSeconds >= MaxEncounterSeconds && !IsKnotVulnerable)
+            {
+                Phase = KiteBaronPhase.Leaving;
+                PhaseTimer = LeaveSeconds;
+                return;
+            }
 
             BirdSupplyTimer -= dt;
             if (BirdSupplyTimer <= 0f)

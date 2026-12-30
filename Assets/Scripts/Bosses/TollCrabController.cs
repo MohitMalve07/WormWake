@@ -21,6 +21,7 @@ namespace WormWake
 
         public TollCrabSimulation Simulation => _simulation;
         public event Action OnBossDefeated;
+        public event Action OnBossLeft;
 
         private void Awake()
         {
@@ -28,12 +29,14 @@ namespace WormWake
             _sr.sortingOrder = sortingOrder;
             _sr.enabled = false;
             _simulation.OnDefeated += HandleDefeated;
+            _simulation.OnLeft += HandleLeft;
             _simulation.OnTowerCracked += HandleTowerCracked;
         }
 
         private void OnDestroy()
         {
             _simulation.OnDefeated -= HandleDefeated;
+            _simulation.OnLeft -= HandleLeft;
             _simulation.OnTowerCracked -= HandleTowerCracked;
         }
 
@@ -96,22 +99,20 @@ namespace WormWake
             }
 
             // Claw hitbox lies on the front-left side of the 120x112 boss facing Tavi.
-            float clawX = _simulation.WorldX - 34f;
-            float clawY = _simulation.WorldY + 34f;
-            float dx = tavi.WorldX - clawX;
-            float dy = (tavi.WorldY + 10f) - clawY;
-            if (dx * dx + dy * dy <= 34f * 34f)
+            if (_simulation.IsClawTouching(tavi.WorldX, tavi.WorldY))
             {
-                if (_simulation.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne)
+                // A slam comes down onto the claw; rising through it does not count.
+                if (_simulation.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Simulation.Vy <= 20f)
                 {
                     if (_simulation.TryRegisterClawSlam())
                     {
                         tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
-                        if (vfx != null) vfx.PlaySlam(clawX, clawY);
+                        if (vfx != null) vfx.PlaySlam(_simulation.ClawX, _simulation.ClawY);
                         if (cam != null) cam.AddShake(0.32f);
                     }
                 }
-                else if (_simulation.Phase == TollCrabPhase.ClawStrike)
+                // The strike sweeps the sand, so being in the air dodges it.
+                else if (_simulation.Phase == TollCrabPhase.ClawStrike && tavi.Mode != TaviRideMode.Airborne)
                 {
                     if (tavi.Simulation.ApplyDamage(1, tuning, "BOSS") && cam != null)
                     {
@@ -161,6 +162,12 @@ namespace WormWake
         private void HandleTowerCracked(int hits, int max)
         {
             AudioManager.Instance?.PlaySfx("boss_tollcrab_crack");
+        }
+
+        private void HandleLeft()
+        {
+            if (_sr != null) _sr.enabled = false;
+            OnBossLeft?.Invoke();
         }
 
         private void HandleDefeated()

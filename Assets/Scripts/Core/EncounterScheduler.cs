@@ -48,7 +48,7 @@ namespace WormWake
             _events.Sort(CompareEvents);
         }
 
-        public void ResetFromDefaultSchedule(GameTuningConfig tuning)
+        public void ResetFromDefaultSchedule(GameTuningConfig tuning, int startMeters = 0)
         {
             if (tuning == null)
             {
@@ -57,7 +57,7 @@ namespace WormWake
             }
 
             var list = new List<EncounterEvent>(16);
-            AppendLoopEvents(list, 0, tuning, includeReturnToGoldsand: false);
+            AppendLoopEvents(list, startMeters, tuning, includeReturnToGoldsand: false);
             Reset(list, tuning.minEncounterGapMeters);
         }
 

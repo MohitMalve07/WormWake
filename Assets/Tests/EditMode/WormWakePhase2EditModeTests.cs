@@ -202,11 +202,14 @@ namespace WormWake.Tests
             Assert.Contains(OnboardingBeatKind.WakeMabel, beats);
             Assert.Contains(OnboardingBeatKind.TriggerOasis, beats);
             Assert.Contains(OnboardingBeatKind.TriggerEasyWormRide, beats);
-            Assert.Contains(OnboardingBeatKind.SpawnFirstPrickler, beats);
-            Assert.Contains(OnboardingBeatKind.CompleteTutorial, beats);
+            CollectionAssert.DoesNotContain(beats, OnboardingBeatKind.SpawnFirstPrickler, "The first Prickler waits for the first ride.");
+            Assert.IsTrue(director.IsFirstRunProtected, "Protection lasts until the first ride.");
 
             director.NotifyFirstWormRideCompleted();
             Assert.IsFalse(director.IsFirstRunProtected);
+            for (int i = 0; i < 5; i++) director.Step(1f);
+            Assert.Contains(OnboardingBeatKind.SpawnFirstPrickler, beats);
+            Assert.Contains(OnboardingBeatKind.CompleteTutorial, beats);
         }
     }
 }

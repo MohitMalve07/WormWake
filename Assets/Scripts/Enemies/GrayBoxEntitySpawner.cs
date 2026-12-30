@@ -30,10 +30,14 @@ namespace WormWake
         private readonly List<GrayBoxEntity> _active = new List<GrayBoxEntity>(48);
         private IGeneratorRng _rng = UnityGeneratorRng.Shared;
         private bool _subscribed;
+        private GameTuningConfig _dailyTuning;
+        private string _dailySalt;
 
         public bool IsGoldenHourActive { get; set; }
         public bool SuppressProceduralSpawns { get; set; }
         public RegionId ActiveRegion { get; set; } = RegionId.GoldsandSea;
+        /// <summary>Where the active region began, so its enemies blend in from there.</summary>
+        public float RegionStartMeters { get; set; }
         public int RegionLoopCount { get; set; }
         public IReadOnlyList<GrayBoxEntity> ActiveEntities => _active;
 
@@ -103,6 +107,7 @@ namespace WormWake
         public void ResetSpawner(IGeneratorRng rng = null)
         {
             _rng = rng ?? UnityGeneratorRng.Shared;
+            _dailyTuning = null;
             IsGoldenHourActive = false;
             SuppressProceduralSpawns = false;
             EnsurePoolsRegistered();
@@ -114,6 +119,13 @@ namespace WormWake
                     poolManager.Despawn(_active[i].gameObject);
             }
             _active.Clear();
+        }
+
+        /// <summary>Call after ResetSpawner: spawns then depend only on the day's seed and the dune.</summary>
+        public void UseDailyRoute(int seed, GameTuningConfig tuning)
+        {
+            _dailyTuning = tuning;
+            _dailySalt = "DAILY_SPAWN_" + seed;
         }
 
         public GrayBoxEntity SpawnDirect(EnemyType type, float worldX, float worldY)
@@ -276,6 +288,8 @@ namespace WormWake
 
             for (int i = _active.Count - 1; i >= 0; i--)
             {
+                // A slam's shockwave can remove several enemies from this list mid-loop.
+                if (i >= _active.Count) continue;
                 var entity = _active[i];
                 if (entity == null || !entity.gameObject.activeInHierarchy || entity.IsConsumed)
                 {
@@ -323,8 +337,8 @@ namespace WormWake
                     if (tavi.Mode == TaviRideMode.Airborne || tavi.Simulation.Vy <= 15f)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                     }
                 }
                 else if (entity.Type == EnemyType.Sinker)
@@ -340,8 +354,8 @@ namespace WormWake
                     if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                     }
                     else if (tavi.Simulation.ApplyDamage(1, tuning, "TUMBLER") && tavi.IsAlive)
                     {
@@ -355,8 +369,8 @@ namespace WormWake
                     if (isSlam)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         OnSnatcherSlammed?.Invoke(20);
                     }
                     else if (!entity.HasStolenDew)
@@ -371,8 +385,8 @@ namespace WormWake
                     if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
                     {
                         entity.IsConsumed = true;
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         DespawnAt(i);
+                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
                         continue;
                     }
                     entity.HitTavi = true;
@@ -505,11 +519,26 @@ namespace WormWake
         {
             if (SuppressProceduralSpawns || seg.isOpeningRunway || seg.index < 2 || terrain == null || poolManager == null) return;
 
+            IGeneratorRng rng = _rng;
+            RegionId region = ActiveRegion;
+            float regionStart = RegionStartMeters;
+            if (_dailyTuning != null)
+            {
+                // Each dune rolls from its own seed, so nothing a player does can shift later dunes.
+                rng = new SeededGeneratorRng(SeededGeneratorRng.HashDateKey(seg.index.ToString(), _dailySalt));
+                // Later loops start wherever Mabel was beaten, so they follow the region on screen instead.
+                if (RegionLoopCount == 0)
+                {
+                    region = RegionProgressionRules.GetRegionForDistance(Mathf.FloorToInt(seg.crestX), _dailyTuning);
+                    regionStart = RegionProgressionRules.GetRegionStartMeters(region, _dailyTuning);
+                }
+            }
+
             float placedScuttleX = float.NegativeInfinity;
 
-            if (IsGoldenHourActive || _rng.Value() < 0.55f)
+            if (IsGoldenHourActive || rng.Value() < 0.55f)
             {
-                float sx = seg.crestX + _rng.Range(-8f, 10f);
+                float sx = seg.crestX + rng.Range(-8f, 10f);
                 float sy = terrain.Heightfield.GetHeight(sx);
                 SpawnDirect(EnemyType.Scuttle, sx, sy);
                 placedScuttleX = sx;
@@ -518,19 +547,19 @@ namespace WormWake
             if (IsGoldenHourActive) return;
 
             // Snatcher swoops in from 450 m onward.
-            if (seg.crestX >= 450f && _rng.Value() < 0.25f)
+            if (seg.crestX >= 450f && rng.Value() < 0.25f)
             {
-                float bx = seg.crestX + _rng.Range(10f, 36f);
-                float by = terrain.Heightfield.GetHeight(bx) + _rng.Range(38f, 62f);
+                float bx = seg.crestX + rng.Range(10f, 36f);
+                float by = terrain.Heightfield.GetHeight(bx) + rng.Range(38f, 62f);
                 SpawnDirect(EnemyType.Snatcher, bx, by);
             }
 
             // Prickler: 7% -> 45% across 9,000 m blended smoothly (GDD p. 10).
             float pricklerChance = RegionProgressionRules.ComputePricklerChance(seg.crestX, RegionLoopCount);
-            if (_rng.Value() < pricklerChance)
+            if (rng.Value() < pricklerChance)
             {
                 float fallWidth = seg.endX - seg.crestX;
-                float px = seg.crestX + fallWidth * _rng.Range(0.45f, 0.72f);
+                float px = seg.crestX + fallWidth * rng.Range(0.45f, 0.72f);
                 if (Mathf.Abs(px - placedScuttleX) >= 28f)
                 {
                     float py = terrain.Heightfield.GetHeight(px);
@@ -539,38 +568,38 @@ namespace WormWake
             }
 
             // Region signature enemies blended in smoothly over 400 m past region border.
-            if (ActiveRegion == RegionId.SaltMirror)
+            if (region == RegionId.SaltMirror)
             {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 3000, 400);
-                if (_rng.Value() < 0.35f * w)
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
+                if (rng.Value() < 0.35f * w)
                 {
                     float tx = seg.crestX + 20f;
                     SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);
                 }
-                else if (_rng.Value() < 0.30f * w)
+                else if (rng.Value() < 0.30f * w)
                 {
                     float fx = seg.endX - 10f;
                     SpawnDirect(EnemyType.Finback, fx, terrain.Heightfield.GetHeight(fx) - 6f);
                 }
             }
-            else if (ActiveRegion == RegionId.SunkenCity)
+            else if (region == RegionId.SunkenCity)
             {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 6000, 400);
-                if (_rng.Value() < 0.35f * w)
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
+                if (rng.Value() < 0.35f * w)
                 {
                     float px = seg.crestX + 18f;
                     SpawnDirect(EnemyType.Potshot, px, terrain.Heightfield.GetHeight(px));
                 }
             }
-            else if (ActiveRegion == RegionId.BlackGlass)
+            else if (region == RegionId.BlackGlass)
             {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, 9000, 400);
-                if (_rng.Value() < 0.35f * w)
+                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
+                if (rng.Value() < 0.35f * w)
                 {
                     float sx = seg.endX - 6f;
                     SpawnDirect(EnemyType.Sinker, sx, terrain.Heightfield.GetHeight(sx) - 2f);
                 }
-                else if (_rng.Value() < 0.25f * w)
+                else if (rng.Value() < 0.25f * w)
                 {
                     float tx = seg.crestX + 20f;
                     SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);

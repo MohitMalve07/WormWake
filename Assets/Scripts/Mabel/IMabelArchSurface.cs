@@ -7,6 +7,8 @@ namespace WormWake
     public interface IMabelArchSurface
     {
         bool IsArchRideable { get; }
+        /// <summary>The scripted first lunge lifts Tavi off the sand too, not only out of the air.</summary>
+        bool ScoopsUpTavi { get; }
         bool HasDiveTimerExpired { get; }
         float RideTimeRemaining { get; }
         float RideDuration { get; }

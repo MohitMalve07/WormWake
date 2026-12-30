@@ -22,6 +22,18 @@ namespace WormWake
         void ShowRewardedAd(RewardedAdPlacement placement, Action<RewardedAdResult> onFinished);
     }
 
+    /// <summary>Used in release builds until a real ad provider is wired: no offers, no free rewards.</summary>
+    public class UnavailableRewardedAdService : IRewardedAdService
+    {
+        public bool IsAdReady(RewardedAdPlacement placement) => false;
+        public string GetUpfrontDisclosure(RewardedAdPlacement placement) => string.Empty;
+
+        public void ShowRewardedAd(RewardedAdPlacement placement, Action<RewardedAdResult> onFinished)
+        {
+            onFinished?.Invoke(RewardedAdResult.Unavailable);
+        }
+    }
+
     /// <summary>
     /// Deterministic editor/test provider supporting Completed, Declined, and Failed simulation.
     /// </summary>

@@ -5,6 +5,8 @@ namespace WormWake
     public struct RunSummaryData
     {
         public int DistanceMeters;
+        /// <summary>Where the milestones start counting: 0, or the end of the tutorial on a first run.</summary>
+        public int ScheduleStartMeters;
         public FlowStage BestFlowStage;
         public float SecondsInTeeth;
         public int RelicsSaved;

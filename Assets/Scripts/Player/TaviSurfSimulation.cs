@@ -18,6 +18,7 @@ namespace WormWake
     public class TaviSurfSimulation
     {
         private const float MinimumWormRideLatchSeconds = 0.18f;
+        private const float FirstRideHoldSeconds = 0.5f;
 
         public float X { get; private set; }
         public float Y { get; private set; }
@@ -35,6 +36,8 @@ namespace WormWake
         public float FacePlantTimer { get; private set; }
         public float InvulnerabilityTimer { get; private set; }
         public float WormRideElapsed { get; private set; }
+        /// <summary>First ride only: a player who has not held yet stays on, with time to read "HOLD TO RIDE!".</summary>
+        public bool KeepOnMabelUntilHeld { get; set; }
 
         public int CleanLandingCount { get; private set; }
         public int CurrentConsecutiveCleanLandings { get; private set; }
@@ -58,6 +61,8 @@ namespace WormWake
         public event Action<int> OnSlam;
         public event Action OnGustTriggered;
         public event Action<int, int> OnCanteensChanged;
+        /// <summary>Raised only by real damage, never by a refill or revive.</summary>
+        public event Action OnDamaged;
         public event Action OnWormRideStarted;
         public event Action<bool> OnWormRideExited;
         public event Action OnExpressDuneCleared;
@@ -223,6 +228,25 @@ namespace WormWake
                     StepWormRide(dt, input, mabelArch, tuning);
                     break;
             }
+
+            // Riders who stay on the sand would otherwise slide under her arch and never get their first ride.
+            if (Mode != TaviRideMode.WormRide && mabelArch != null && mabelArch.ScoopsUpTavi
+                && mabelArch.TrySampleArch(X, out float archY, out _) && Y <= archY + 2f)
+            {
+                StartWormRide(archY, mabelArch, kiteMods);
+            }
+        }
+
+        private void StartWormRide(float archY, IMabelArchSurface mabelArch, RunKiteModifiers kiteMods)
+        {
+            Y = archY;
+            Vy = 0f;
+            Mode = TaviRideMode.WormRide;
+            WormRideElapsed = 0f;
+            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            SlamChainCount = 0;
+            mabelArch.NotifyTaviLandedOnArch();
+            OnWormRideStarted?.Invoke();
         }
 
         public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods, float slamPowerScale = 1f)
@@ -249,6 +273,7 @@ namespace WormWake
             Canteens = Mathf.Max(0, Canteens - canteensLost);
             InvulnerabilityTimer = tuning.invulnerabilitySeconds;
             OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
+            OnDamaged?.Invoke();
             return true;
         }
 
@@ -426,14 +451,7 @@ namespace WormWake
                     && prevY >= archY - 8f
                     && Y <= archY + 2f)
                 {
-                    Y = archY;
-                    Vy = 0f;
-                    Mode = TaviRideMode.WormRide;
-                    WormRideElapsed = 0f;
-                    GustsRemaining = kiteMods.MaxGustsPerFlight;
-                    SlamChainCount = 0;
-                    mabelArch.NotifyTaviLandedOnArch();
-                    OnWormRideStarted?.Invoke();
+                    StartWormRide(archY, mabelArch, kiteMods);
                     return;
                 }
             }
@@ -550,11 +568,13 @@ namespace WormWake
             }
 
             WormRideElapsed += dt;
+            // The hold that dived onto her does not count, only one kept up on her back.
+            if (input.IsHolding && WormRideElapsed >= FirstRideHoldSeconds) KeepOnMabelUntilHeld = false;
             Speed = Mathf.Clamp(Speed + 18f * dt, tuning.minSpeed + 25f, tuning.maxSpeed);
             X += Speed * dt;
 
             bool stillOnArch = mabelArch.TrySampleArch(X, out float archY, out float archSlope);
-            if (!stillOnArch || (!input.IsHolding && WormRideElapsed >= MinimumWormRideLatchSeconds))
+            if (!stillOnArch || (!input.IsHolding && !KeepOnMabelUntilHeld && WormRideElapsed >= MinimumWormRideLatchSeconds))
             {
                 Mode = TaviRideMode.Airborne;
                 Vx = Speed;

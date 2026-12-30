@@ -221,6 +221,7 @@ namespace WormWake
             // Peddler free crate (3/day rewarded ad).
             if (peddlerButton != null && profileService != null)
             {
+                peddlerButton.gameObject.SetActive(RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.Peddler));
                 int rem = profileService.GetPeddlerCratesRemaining();
                 peddlerButton.interactable = rem > 0;
                 if (peddlerLabel != null)

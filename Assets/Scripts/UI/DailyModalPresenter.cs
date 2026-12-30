@@ -116,7 +116,11 @@ namespace WormWake
 
             if (rideDailyButton != null) rideDailyButton.interactable = rem > 0;
             bool canExtra = profileService.CanClaimExtraDailyRoute() && rem == 0;
-            if (extraTryButton != null) extraTryButton.interactable = canExtra;
+            if (extraTryButton != null)
+            {
+                extraTryButton.interactable = canExtra;
+                extraTryButton.gameObject.SetActive(RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.ExtraRoute));
+            }
             if (extraTryLabel != null)
             {
                 extraTryLabel.text = save.dailyExtraAttemptUsed

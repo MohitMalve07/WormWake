@@ -48,6 +48,10 @@ namespace WormWake
         public bool IsDormantForOnboarding { get; set; }
         public float DailySpeedBonus { get; set; }
         public bool IsBossLungeCadence { get; private set; }
+        /// <summary>Set before the first Worm Ride, so her own lunges never beat the scripted easy one.</summary>
+        public bool HoldLunges { get; set; }
+        private bool _isEasyArch;
+        public bool ScoopsUpTavi => _isEasyArch && IsArchRideable;
 
         public void SetBossLungeCadence(bool active)
         {
@@ -106,6 +110,7 @@ namespace WormWake
             ArchPeakHeight = 52f;
             ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
             ArchTimer = 4.5f;
+            _isEasyArch = true;
             HeadX = ArchEndX;
         }
 
@@ -149,7 +154,7 @@ namespace WormWake
                     float stalkSpeed = IsGoldenHourWatching ? baseSpeed * 0.55f : baseSpeed;
                     HeadX += stalkSpeed * dt;
                     HeadX = Mathf.Max(HeadX, taviX - tuning.mabelMaxLagMeters);
-                    if (!IsGoldenHourWatching)
+                    if (!IsGoldenHourWatching && !HoldLunges)
                     {
                         LungeCooldownTimer -= dt;
                         if (LungeCooldownTimer <= 0f)
@@ -170,7 +175,8 @@ namespace WormWake
                     break;
 
                 case MabelState.Arching:
-                    float archDrift = Mathf.Max(baseSpeed, taviSpeed * 0.72f);
+                    // The scripted first arch always drifts slower than Tavi, or a slow new player never catches it.
+                    float archDrift = _isEasyArch ? taviSpeed * 0.72f : Mathf.Max(baseSpeed, taviSpeed * 0.72f);
                     ArchStartX += archDrift * dt;
                     if (terrain != null)
                     {
@@ -274,6 +280,7 @@ namespace WormWake
             ArchPeakHeight = DefaultArchPeakHeight;
             ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
             ArchTimer = ArchWindowSeconds;
+            _isEasyArch = false;
             RideElapsed = 0f;
             HasDiveTimerExpired = false;
             HeadX = ArchEndX;

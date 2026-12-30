@@ -11,7 +11,8 @@ namespace WormWake
         ClawOpen,
         ClawStrike,
         HitStagger,
-        Defeated
+        Defeated,
+        Leaving
     }
 
     /// <summary>
@@ -27,6 +28,19 @@ namespace WormWake
         public const float StrikeSeconds = 0.4f;
         public const float StaggerSeconds = 0.45f;
         public const float ScuttleSupplyInterval = 2.6f;
+        /// <summary>Seconds an unbeaten boss stays before leaving with no reward.</summary>
+        public const float MaxEncounterSeconds = 60f;
+        private const float LeaveSeconds = 1.2f;
+        private const float LeaveGapMeters = 260f;
+        private const float FarGapMeters = 104f;
+        private const float ReachGapMeters = 50f;
+        private const float GapSpeed = 150f;
+        private const float ClawOffsetX = -34f;
+        private const float ClawOffsetY = 34f;
+        private const float ClawRadius = 34f;
+
+        private float _gap = FarGapMeters;
+        private float _encounterSeconds;
 
         public TollCrabPhase Phase { get; private set; } = TollCrabPhase.Inactive;
         public float WorldX { get; private set; }
@@ -41,6 +55,26 @@ namespace WormWake
 
         public event Action<int, int> OnTowerCracked;
         public event Action OnDefeated;
+        public event Action OnLeft;
+
+        public float ClawX => WorldX + ClawOffsetX;
+        public float ClawY => WorldY + ClawOffsetY;
+
+        private float TargetGap
+        {
+            get
+            {
+                if (Phase == TollCrabPhase.Leaving) return LeaveGapMeters;
+                return IsClawVulnerable || Phase == TollCrabPhase.ClawStrike ? ReachGapMeters : FarGapMeters;
+            }
+        }
+
+        public bool IsClawTouching(float taviX, float taviY)
+        {
+            float dx = taviX - ClawX;
+            float dy = (taviY + 10f) - ClawY;
+            return dx * dx + dy * dy <= ClawRadius * ClawRadius;
+        }
 
         public void Reset()
         {
@@ -61,7 +95,9 @@ namespace WormWake
             Phase = TollCrabPhase.Idle;
             PhaseTimer = IdleSeconds;
             ScuttleSupplyTimer = 1.2f;
-            WorldX = taviX + 108f;
+            _encounterSeconds = 0f;
+            _gap = FarGapMeters;
+            WorldX = taviX + _gap;
             WorldY = terrain != null ? terrain.GetHeight(WorldX) : 0f;
         }
 
@@ -70,6 +106,7 @@ namespace WormWake
             if (Phase == TollCrabPhase.Inactive) return;
             Phase = TollCrabPhase.ClawOpen;
             PhaseTimer = ClawOpenSeconds;
+            _gap = ReachGapMeters;
         }
 
         public void Step(float dt, float taviX, DuneHeightfield terrain, out bool requestSupplyScuttle)
@@ -77,9 +114,29 @@ namespace WormWake
             requestSupplyScuttle = false;
             if (!IsActive) return;
 
-            float targetX = taviX + 104f;
-            WorldX = Mathf.Lerp(WorldX, targetX, Mathf.Min(1f, 6f * dt));
+            // Ease the gap to Tavi, not a world position, so top speed can never outrun or lag the boss.
+            _encounterSeconds += dt;
+            _gap = Mathf.MoveTowards(_gap, TargetGap, GapSpeed * dt);
+            WorldX = taviX + _gap;
             WorldY = terrain != null ? terrain.GetHeight(WorldX) : 0f;
+
+            if (Phase == TollCrabPhase.Leaving)
+            {
+                PhaseTimer -= dt;
+                if (PhaseTimer <= 0f)
+                {
+                    Phase = TollCrabPhase.Inactive;
+                    OnLeft?.Invoke();
+                }
+                return;
+            }
+
+            if (_encounterSeconds >= MaxEncounterSeconds && !IsClawVulnerable)
+            {
+                Phase = TollCrabPhase.Leaving;
+                PhaseTimer = LeaveSeconds;
+                return;
+            }
 
             ScuttleSupplyTimer -= dt;
             if (ScuttleSupplyTimer <= 0f)

@@ -47,6 +47,7 @@ namespace WormWake
             _simulation.OnLandingResolved += HandleLandingResolved;
             _simulation.OnSlam += HandleSlam;
             _simulation.OnCanteensChanged += HandleCanteensChanged;
+            _simulation.OnDamaged += HandleDamaged;
         }
 
         private void OnDestroy()
@@ -54,6 +55,7 @@ namespace WormWake
             _simulation.OnLandingResolved -= HandleLandingResolved;
             _simulation.OnSlam -= HandleSlam;
             _simulation.OnCanteensChanged -= HandleCanteensChanged;
+            _simulation.OnDamaged -= HandleDamaged;
         }
 
         public void SetInputHandler(OneThumbInputHandler handler) => inputHandler = handler;
@@ -240,8 +242,9 @@ namespace WormWake
 
         private void HandleCanteensChanged(int current, int max)
         {
-            if (current < max) TriggerHurt();
             GameEvents.RaiseCanteensChanged(current, max);
         }
+
+        private void HandleDamaged() => TriggerHurt();
     }
 }

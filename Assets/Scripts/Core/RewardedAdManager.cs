@@ -18,7 +18,7 @@ namespace WormWake
         {
             get
             {
-                if (_provider == null) _provider = _mock;
+                if (_provider == null) _provider = CreateDefaultProvider(Application.isEditor || Debug.isDebugBuild);
                 return _provider;
             }
         }
@@ -33,7 +33,12 @@ namespace WormWake
                 return;
             }
             Instance = this;
-            if (_provider == null) _provider = _mock;
+        }
+
+        /// <summary>The mock pays out for free, so only the Editor and development builds may use it.</summary>
+        public IRewardedAdService CreateDefaultProvider(bool allowMock)
+        {
+            return allowMock ? _mock : (IRewardedAdService)new UnavailableRewardedAdService();
         }
 
         private void OnDestroy()
@@ -43,7 +48,14 @@ namespace WormWake
 
         public void SetProvider(IRewardedAdService provider)
         {
-            _provider = provider ?? _mock;
+            _provider = provider;
+        }
+
+        /// <summary>True when an ad offer may be shown. Falls back to the scene singleton.</summary>
+        public static bool CanOffer(RewardedAdManager manager, RewardedAdPlacement placement)
+        {
+            var ads = manager != null ? manager : Instance;
+            return ads != null && ads.IsAdReady(placement);
         }
 
         public bool IsAdReady(RewardedAdPlacement placement) => Provider.IsAdReady(placement);
