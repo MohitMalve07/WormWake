@@ -126,7 +126,6 @@ namespace WormWake.Tests
             var sim = new MabelSimulation();
             sim.Reset(12f, tuning, default, kiteMods);
             Assert.IsFalse(sim.IsBossLungeCadence);
-            Assert.Greater(sim.LungeCooldownTimer, 6f);
 
             sim.SetBossLungeCadence(true);
             Assert.IsTrue(sim.IsBossLungeCadence);

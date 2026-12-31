@@ -109,9 +109,9 @@ namespace WormWake.Tests
             foreach (int date in new[] { 20261230, 20261231, 20270101 })
             {
                 var spec = DailyRouteService.BuildDailyRouteSpec(date);
-                var a = RideDaily(spec, skilled: true, 11900f);
+                var a = RideDaily(spec, skilled: true, WorldScale.TraveledToWorldX(11900f));
                 yield return null;
-                var b = RideDaily(spec, skilled: false, 11900f);
+                var b = RideDaily(spec, skilled: false, WorldScale.TraveledToWorldX(11900f));
                 yield return null;
 
                 int dunes = Mathf.Min(a.Crests.Count, b.Crests.Count);
@@ -120,7 +120,7 @@ namespace WormWake.Tests
 
                 var shared = a.Spawns.Keys.Where(b.Spawns.ContainsKey).ToList();
                 Assert.Greater(shared.Count, 40);
-                TestContext.WriteLine($"{date}: compared {shared.Count} dunes, {shared.Count(x => x > 9000f)} in Black Glass");
+                TestContext.WriteLine($"{date}: compared {shared.Count} dunes, {shared.Count(x => WorldScale.ToTraveled(x) > 9000f)} in Black Glass");
                 foreach (float x in shared) Assert.AreEqual(a.Spawns[x], b.Spawns[x], $"{date}: spawns differ at {x:F0} m.");
                 Assert.IsTrue(shared.Any(x => a.Spawns[x].Contains("Sinker")), "Compared dunes should reach Black Glass.");
 
@@ -213,7 +213,7 @@ namespace WormWake.Tests
                     OnboardingBeatKind.WakeMabel, OnboardingBeatKind.TriggerOasis, OnboardingBeatKind.TriggerEasyWormRide,
                     OnboardingBeatKind.SpawnFirstPrickler, OnboardingBeatKind.CompleteTutorial
                 }, beats.Distinct().ToList(), who);
-                Assert.AreEqual(_tavi.WorldX + 1500f, _run.Scheduler.Next.TriggerDistanceMeters, 5f, who);
+                Assert.AreEqual(WorldScale.TraveledMeters(_tavi.WorldX) + 1500f, _run.Scheduler.Next.TriggerDistanceMeters, 5f, who);
                 yield return null;
             }
 

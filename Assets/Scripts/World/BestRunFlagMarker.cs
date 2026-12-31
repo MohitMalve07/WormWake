@@ -50,7 +50,7 @@ namespace WormWake
             if (!_hasTarget) return false;
             SyncPosition(terrain);
 
-            if (!_passed && taviX >= _targetMeters)
+            if (!_passed && WorldScale.ToTraveled(taviX) >= _targetMeters)
             {
                 _passed = true;
                 if (_sr != null) _sr.sprite = PixelSpriteFactory.GetBestRunFlagSprite(passed: true);
@@ -62,9 +62,10 @@ namespace WormWake
         private void SyncPosition(DuneHeightfield terrain)
         {
             if (terrain == null) return;
-            float gy = terrain.GetHeight(_targetMeters);
+            float x = WorldScale.TraveledToWorldX(_targetMeters);
+            float gy = terrain.GetHeight(x);
             transform.position = WorldScale.MetersToWorld(
-                WorldScale.SnapMetersToPixel(_targetMeters),
+                WorldScale.SnapMetersToPixel(x),
                 WorldScale.SnapMetersToPixel(gy),
                 0f);
         }

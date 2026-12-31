@@ -29,6 +29,8 @@ namespace WormWake.Tests
             var tavi = Object.FindAnyObjectByType<TaviController>();
             var input = Object.FindAnyObjectByType<OneThumbInputHandler>();
 
+            var mabel = Object.FindAnyObjectByType<MabelController>();
+
             run.StartNewRun(901);
             input.SetSimulatedInput(true, true, 0f);
             int total = run.Scheduler.RemainingCount;
@@ -42,7 +44,11 @@ namespace WormWake.Tests
                 run.StepFixed(Dt);
                 tavi.Simulation.RefillCanteen(3);
                 // Compared with the last step, not with before StepFixed: the game also runs by itself during a yield.
-                if (run.Scheduler.RemainingCount < before) fired.Add(next);
+                if (run.Scheduler.RemainingCount < before)
+                {
+                    fired.Add(next);
+                    if (next.Type == EncounterType.Boss) Assert.IsFalse(mabel.Simulation.IsVisiting, "One big event at a time.");
+                }
                 next = run.Scheduler.HasNext ? run.Scheduler.Next : default;
                 before = run.Scheduler.RemainingCount;
                 seconds += Dt;
@@ -51,11 +57,47 @@ namespace WormWake.Tests
 
             Assert.IsTrue(run.MabelBoss.IsActive, $"Stuck at {tavi.WorldX:F0} m after {fired.Count}/{total} events.");
             Assert.AreEqual(total, fired.Count, "Every scheduled event must fire.");
-            Assert.GreaterOrEqual(tavi.WorldX, 12000f);
+            Assert.GreaterOrEqual(WorldScale.TraveledMeters(tavi.WorldX), 12000);
             for (int i = 1; i < fired.Count; i++)
                 Assert.GreaterOrEqual(fired[i].TriggerDistanceMeters, fired[i - 1].TriggerDistanceMeters);
             Assert.AreEqual(RegionId.BlackGlass, run.ActiveRegion);
             input.SetSimulatedInput(false, false, 0f);
+        }
+
+        /// <summary>Counter, queue, regions and the record flag must all mean the same meters.</summary>
+        [UnityTest]
+        public IEnumerator Distance_IsTheSameForCounterEventsAndRecordFlag()
+        {
+            yield return LoadScene();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var spawner = Object.FindAnyObjectByType<GrayBoxEntitySpawner>();
+            var terrain = Object.FindAnyObjectByType<DuneTerrainSystem>();
+            var flag = new GameObject("Flag", typeof(SpriteRenderer)).AddComponent<BestRunFlagMarker>();
+
+            run.StartNewRun(905);
+            var mabel = Object.FindAnyObjectByType<MabelController>();
+            var counter = Object.FindObjectsByType<TMPro.TMP_Text>(FindObjectsInactive.Include).First(t => t.name == "DistanceText");
+            flag.SetTarget(1500, terrain.Heightfield);
+            int before = run.Scheduler.RemainingCount;
+            int last = WorldScale.TraveledMeters(tavi.WorldX);
+            bool flagPassed = false;
+            for (int i = 0; i < 60 * 120 && run.ActiveRegion != RegionId.SaltMirror; i++)
+            {
+                run.StepFixed(Dt);
+                tavi.Simulation.RefillCanteen(3);
+                int now = WorldScale.TraveledMeters(tavi.WorldX);
+                Assert.LessOrEqual(now - last, 2, "The counter must climb smoothly.");
+                last = now;
+                Assert.AreEqual($"{now}M", counter.text);
+                flagPassed |= flag.CheckAndStep(tavi.WorldX, terrain.Heightfield);
+                if (!mabel.Simulation.IsArchRideable) // Her leap holds the queue.
+                    Assert.AreEqual(now >= 1500, run.Scheduler.RemainingCount < before, $"first oasis at {now} m");
+                Assert.AreEqual(WorldScale.ToTraveled(tavi.WorldX) >= 1500f, flagPassed, $"record flag at {now} m");
+            }
+            Assert.GreaterOrEqual(last, 3000);
+            Assert.AreEqual(last, spawner.RegionStartMeters, 2f);
+            Object.Destroy(flag.gameObject);
         }
 
         [UnityTest]
