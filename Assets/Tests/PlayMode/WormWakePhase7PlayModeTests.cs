@@ -187,10 +187,10 @@ namespace WormWake.Tests
 
             flag.SetTarget(200, terrain.Heightfield);
             Assert.IsTrue(flag.IsVisible);
-            Assert.IsFalse(flag.CheckAndStep(150f, terrain.Heightfield));
-            Assert.IsTrue(flag.CheckAndStep(205f, terrain.Heightfield));
+            Assert.IsFalse(flag.CheckAndStep(WorldScale.TraveledToWorldX(195f), terrain.Heightfield));
+            Assert.IsTrue(flag.CheckAndStep(WorldScale.TraveledToWorldX(205f), terrain.Heightfield));
             Assert.IsTrue(flag.IsPassed);
-            Assert.IsFalse(flag.CheckAndStep(210f, terrain.Heightfield), "Should trigger celebration only once.");
+            Assert.IsFalse(flag.CheckAndStep(WorldScale.TraveledToWorldX(210f), terrain.Heightfield), "Should trigger celebration only once.");
         }
     }
 }

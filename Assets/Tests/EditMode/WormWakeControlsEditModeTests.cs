@@ -295,7 +295,7 @@ namespace WormWake.Tests
             float Average(BotPolicy p, float late)
             {
                 float sum = 0f;
-                for (int i = 0; i < 40; i++) sum += BalanceBotSimulator.SimulateRun(p, 5000 + i, _tuning, _chunks, 90f, late).DistanceMeters;
+                for (int i = 0; i < 40; i++) sum += BalanceBotSimulator.SimulateRun(p, 5000 + i, _tuning, _chunks, 150f, late).DistanceMeters;
                 return sum / 40f;
             }
             float quick = Average(BotPolicy.LookAheadSkilled, 0.05f);
@@ -313,7 +313,7 @@ namespace WormWake.Tests
         {
             int reached = 0;
             for (int i = 0; i < 200; i++)
-                if (BalanceBotSimulator.SimulateRun(BotPolicy.LookAheadSkilled, 1000 + i, _tuning, _chunks, 90f, 0.10f).ReachedTollCrab) reached++;
+                if (BalanceBotSimulator.SimulateRun(BotPolicy.LookAheadSkilled, 1000 + i, _tuning, _chunks, 150f, 0.10f).ReachedTollCrab) reached++;
             Assert.That(reached / 2f, Is.InRange(36f, 52f), "GDD: 44% for a thumb 0.10 s late.");
         }
 

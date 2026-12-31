@@ -252,7 +252,9 @@ namespace WormWake.Tests
             Assert.AreEqual(WormWakeSaveData.CurrentVersion, v1.version);
             Assert.IsNotNull(v1.unlockedMuseumRewards);
             Assert.AreEqual(250, v1.totalDew);
-            Assert.AreEqual(1400, v1.bestDistanceMeters);
+            Assert.AreEqual(840, v1.bestDistanceMeters, "Old records move to the new meters once.");
+            v1.EnsureDefaults();
+            Assert.AreEqual(840, v1.bestDistanceMeters);
         }
     }
 }

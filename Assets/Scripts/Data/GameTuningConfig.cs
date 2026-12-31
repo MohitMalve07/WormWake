@@ -4,7 +4,8 @@ namespace WormWake
 {
     /// <summary>
     /// Single source of truth for WormWake's GDD starting numbers and pacing constants.
-    /// One meter equals one pixel of the 216 x 384 portrait canvas (16 PPU).
+    /// One world meter equals one pixel of the 216 x 384 portrait canvas (16 PPU). Milestones, difficulty and visits are in
+    /// traveled meters, see <see cref="WorldScale.ToTraveled"/>.
     /// </summary>
     [CreateAssetMenu(menuName = "WormWake/Game Tuning Config", fileName = "GameTuningConfig")]
     public class GameTuningConfig : ScriptableObject
@@ -50,12 +51,20 @@ namespace WormWake
         public float duneMaxHeight = 44f;
 
         [Header("Mabel & The Wake")]
-        public float mabelStartSpeed = 77f;
-        public float mabelMaxSpeed = 138f;
-        public float mabelSpeedRampDistance = 5000f;
+        /// <summary>Her speed while she chases, at the start and after the ramp.</summary>
+        public float mabelStartSpeed = 90f;
+        public float mabelMaxSpeed = 158f;
+        public float mabelSpeedRampDistance = 4000f;
         public float mabelLungeSpeedBonus = 27f;
         public float mabelLungeDuration = 4f;
-        public float mabelLungeInterval = 18f;
+        /// <summary>Behind Tavi between visits. Faster than someone who does nothing, slower than anyone who surfs.</summary>
+        public float mabelTrailSpeed = 85f;
+        /// <summary>Quiet traveled meters between two visits, at the start and from 9,000 m.</summary>
+        public float mabelVisitGapEarly = 950f;
+        public float mabelVisitGapLate = 700f;
+        /// <summary>Seconds she chases before she leaps, at the start and once she is at full speed.</summary>
+        public float mabelHuntSecondsEarly = 6f;
+        public float mabelHuntSecondsLate = 9f;
         public float mabelMaxLagMeters = 200f;
         public float wakeRumbleDistance = 130f;
         public float wakeTeethDistance = 70f;

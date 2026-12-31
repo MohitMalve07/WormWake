@@ -64,22 +64,13 @@ namespace WormWake.Editor
             canvasGo.AddComponent<ResponsiveCanvasScaler>();
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            // Screen Flash Controller (1-frame magenta border + Teeth shadow).
+            // Screen Flash Controller (1-frame magenta border).
             var flashRoot = CreateRect("ScreenFlashes", canvasGo.transform);
             StretchFull(flashRoot);
             var hitBorder = CreateHitBorder(flashRoot);
-            var teethShadow = CreateRect("TeethShadowOverlay", flashRoot);
-            teethShadow.anchorMin = new Vector2(0f, 0.25f);
-            teethShadow.anchorMax = new Vector2(0.08f, 1f);
-            teethShadow.offsetMin = Vector2.zero;
-            teethShadow.offsetMax = Vector2.zero;
-            var teethImg = teethShadow.gameObject.AddComponent<Image>();
-            teethImg.color = MiragePalette.NightInk;
-            teethImg.raycastTarget = false;
-            teethShadow.gameObject.SetActive(false);
 
             var flashCtrl = canvasGo.AddComponent<ScreenFlashController>();
-            flashCtrl.Configure(hitBorder, teethShadow.gameObject);
+            flashCtrl.Configure(hitBorder);
 
             // Safe area container for all menus and HUD.
             var safeGo = new GameObject("SafeAreaRoot");
@@ -116,7 +107,6 @@ namespace WormWake.Editor
                     Object.FindAnyObjectByType<DewFieldManager>(),
                     GameObject.Find("OasisMarker")?.GetComponent<SpriteRenderer>(),
                     Object.FindAnyObjectByType<ParallaxBackdropController>()?.GoldenHourFlare,
-                    teethShadow.gameObject,
                     null,
                     null,
                     null);

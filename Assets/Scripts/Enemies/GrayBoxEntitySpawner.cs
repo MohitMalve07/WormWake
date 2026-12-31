@@ -143,8 +143,8 @@ namespace WormWake
             _dailySalt = "DAILY_SPAWN_" + seed;
         }
 
-        /// <summary>Counts difficulty from here instead of from 0 m.</summary>
-        public void StartDifficultyAt(float meters) => _planner.Reset(meters);
+        /// <summary>Counts difficulty from here instead of from the start.</summary>
+        public void StartDifficultyAt(float worldX) => _planner.Reset(worldX);
 
         /// <summary>The fight is over: the groups planned meanwhile take the road back, starting out of sight.</summary>
         private void ResumeGroups(float fromX)
@@ -559,7 +559,7 @@ namespace WormWake
                 // Later loops start wherever Mabel was beaten, so they follow the region on screen instead.
                 if (RegionLoopCount == 0)
                 {
-                    region = RegionProgressionRules.GetRegionForDistance(Mathf.FloorToInt(seg.crestX), _dailyTuning);
+                    region = RegionProgressionRules.GetRegionForDistance(WorldScale.TraveledMeters(seg.crestX), _dailyTuning);
                     regionStart = RegionProgressionRules.GetRegionStartMeters(region, _dailyTuning);
                 }
             }

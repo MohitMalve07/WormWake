@@ -758,26 +758,12 @@ namespace WormWake.Editor
             oasisSr.sortingOrder = -10;
             oasisSr.enabled = false;
 
-            // Teeth shadow overlay on left edge + Worm Ride countdown bar + callout text (top half only).
-            GameObject teethShadow = null;
+            // Worm Ride countdown bar + callout text (top half only).
             GameObject rideBarRoot = null;
             Image rideBarFill = null;
             TextMeshProUGUI callout = null;
             if (canvas != null)
             {
-                teethShadow = new GameObject("TeethShadowOverlay");
-                teethShadow.transform.SetParent(canvas.transform, false);
-                teethShadow.transform.SetAsFirstSibling();
-                var shadowImg = teethShadow.AddComponent<Image>();
-                shadowImg.color = MiragePalette.NightInk;
-                shadowImg.raycastTarget = false;
-                var shadowRt = shadowImg.rectTransform;
-                shadowRt.anchorMin = new Vector2(0f, 0.25f);
-                shadowRt.anchorMax = new Vector2(0.08f, 1f);
-                shadowRt.offsetMin = Vector2.zero;
-                shadowRt.offsetMax = Vector2.zero;
-                teethShadow.SetActive(false);
-
                 rideBarRoot = new GameObject("WormRideBar");
                 rideBarRoot.transform.SetParent(canvas.transform, false);
                 var barBg = rideBarRoot.AddComponent<Image>();
@@ -820,7 +806,7 @@ namespace WormWake.Editor
                 callRt.sizeDelta = new Vector2(380f, 48f);
             }
 
-            runController.ConfigurePhase2(scarf, dewField, oasisSr, flareSr, teethShadow, rideBarRoot, rideBarFill, callout);
+            runController.ConfigurePhase2(scarf, dewField, oasisSr, flareSr, rideBarRoot, rideBarFill, callout);
             EditorUtility.SetDirty(runController);
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
         }
@@ -1041,11 +1027,10 @@ namespace WormWake.Editor
             var existingRideBar = GameObject.Find("WormRideBar");
             var existingRideFill = existingRideBar != null ? existingRideBar.transform.Find("Fill")?.GetComponent<Image>() : null;
             var existingCallout = GameObject.Find("CalloutText")?.GetComponent<TextMeshProUGUI>();
-            var existingShadow = GameObject.Find("TeethShadowOverlay");
             var existingOasisSr = GameObject.Find("OasisMarker")?.GetComponent<SpriteRenderer>();
             var existingScarf = UnityEngine.Object.FindAnyObjectByType<FlowScarfRenderer>();
 
-            runController.ConfigurePhase2(existingScarf, dewField, existingOasisSr, parallax.GoldenHourFlare, existingShadow, existingRideBar, existingRideFill, existingCallout);
+            runController.ConfigurePhase2(existingScarf, dewField, existingOasisSr, parallax.GoldenHourFlare, existingRideBar, existingRideFill, existingCallout);
             runController.ConfigurePhase4(art, vfx, pip, kites, boss, oasisRoot, bBarRoot, bBarFill, bNameText, dangerImg, hitBorder);
             EditorUtility.SetDirty(runController);
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);

@@ -24,7 +24,7 @@ namespace WormWake
     [Serializable]
     public class WormWakeSaveData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         public int version = CurrentVersion;
         public int totalDew;
@@ -139,6 +139,13 @@ namespace WormWake
             sfxVolume = Mathf.Clamp01(sfxVolume);
             uiVolume = Mathf.Clamp01(uiVolume);
 
+            if (version < 4)
+            {
+                // Records from before version 4 counted every world meter.
+                bestDistanceMeters = WorldScale.TraveledMeters(bestDistanceMeters);
+                lastRunDistanceMeters = WorldScale.TraveledMeters(lastRunDistanceMeters);
+                dailyBestDistance = WorldScale.TraveledMeters(dailyBestDistance);
+            }
             if (version < CurrentVersion) version = CurrentVersion;
         }
     }

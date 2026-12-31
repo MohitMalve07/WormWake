@@ -57,6 +57,8 @@ namespace WormWake
             if (tavi == null || tuning == null) return;
             _currentLeftOffsetPx = ComputeTargetLeftOffset();
             _currentCamYMeters = ComputeTargetCamY();
+            _shakeTrauma = 0f;
+            _cleanStretchOffset = 0f;
             ApplyPosition();
         }
 

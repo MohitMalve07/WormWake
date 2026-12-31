@@ -7,6 +7,7 @@ namespace WormWake
     /// the active RegionConfig's 5 flat Mirage 32 sand layers. Every column is 1 art pixel wide with a flat top,
     /// so the sand sits on the same grid as the sprites. Zero heap allocations per frame.
     /// </summary>
+    [DefaultExecutionOrder(50)] // After the camera has moved.
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class DuneSandRenderer : MonoBehaviour
     {
@@ -33,9 +34,14 @@ namespace WormWake
         private Color[] _colors;
         private int[] _triangles;
         private readonly Color[] _bandColors = new Color[6];
+        private readonly Color[] _fromBands = new Color[6];
+        private readonly Color[] _toBands = new Color[6];
         private readonly bool[] _faceShaded = new bool[Columns + ShadeHistory];
         private readonly int[] _tops = new int[Columns + 2];
         private int _quadCount;
+
+        /// <summary>Mabel's shadow: sand behind this point is drawn in its shaded colors.</summary>
+        public float ShadowFrontX { get; set; } = float.NegativeInfinity;
 
         private void Awake()
         {
@@ -58,19 +64,23 @@ namespace WormWake
             regionConfig = region;
             targetCamera = cam;
             EnsureInitialized();
-            RefreshPalette();
+            SetRegion(region);
         }
 
-        public void SetRegion(RegionConfig region)
+        /// <summary>Without immediate, the colors stay as they are until <see cref="SetBlend"/> moves them.</summary>
+        public void SetRegion(RegionConfig region, bool immediate = true)
         {
             regionConfig = region;
             RefreshPalette();
+            System.Array.Copy(_bandColors, _fromBands, 6);
+            if (immediate) SetBlend(1f);
         }
 
-        public void SetDiscreteTransitionBands(Color32[] bands)
+        public void SetBlend(float t)
         {
-            if (bands == null || bands.Length < 6) return;
-            for (int i = 0; i < 6; i++) _bandColors[i] = ((Color)bands[i]).linear;
+            float blend = RegionProgressionRules.LayerBlend(t, RegionProgressionRules.GroundBlendStart);
+            for (int i = 0; i < 6; i++) _bandColors[i] = Color.Lerp(_fromBands[i], _toBands[i], blend);
+            if (t >= 1f) System.Array.Copy(_toBands, _fromBands, 6);
         }
 
         private void EnsureInitialized()
@@ -100,6 +110,7 @@ namespace WormWake
                 _mesh = new Mesh { name = "WormWake_DuneSandMesh" };
                 _mesh.MarkDynamic();
                 _meshFilter.sharedMesh = _mesh;
+                SetRegion(regionConfig);
             }
 
             if (_meshRenderer.sharedMaterial == null)
@@ -114,15 +125,14 @@ namespace WormWake
 
             _meshRenderer.sortingLayerName = sortingLayerName;
             _meshRenderer.sortingOrder = sortingOrder;
-            RefreshPalette();
         }
 
         private void RefreshPalette()
         {
             bool hasRegion = regionConfig != null && regionConfig.sandLayers != null && regionConfig.sandLayers.Length >= 5;
             for (int i = 0; i < 5; i++)
-                _bandColors[i] = Band(hasRegion ? regionConfig.sandLayers[i] : (MirageColor)((int)MirageColor.S5 - i));
-            _bandColors[5] = !hasRegion || regionConfig.regionId == RegionId.GoldsandSea ? Band(MirageColor.S0) : _bandColors[4];
+                _toBands[i] = Band(hasRegion ? regionConfig.sandLayers[i] : (MirageColor)((int)MirageColor.S5 - i));
+            _toBands[5] = !hasRegion || regionConfig.regionId == RegionId.GoldsandSea ? Band(MirageColor.S0) : _toBands[4];
         }
 
         // Unity does not convert mesh vertex colors, so in linear color space the sand came out washed out.
@@ -152,7 +162,8 @@ namespace WormWake
 
             int firstColumn = (int)startXM;
             for (int i = 0; i < _faceShaded.Length; i++)
-                _faceShaded[i] = heightfield.GetSlope(firstColumn - ShadeHistory + i + 0.5f) < RightFacingSlopeThreshold;
+                _faceShaded[i] = firstColumn - ShadeHistory + i < ShadowFrontX
+                    || heightfield.GetSlope(firstColumn - ShadeHistory + i + 0.5f) < RightFacingSlopeThreshold;
             for (int i = 0; i < _tops.Length; i++)
                 _tops[i] = Mathf.RoundToInt(heightfield.GetHeight(firstColumn + i - 0.5f));
 

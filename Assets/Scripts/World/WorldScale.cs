@@ -13,6 +13,19 @@ namespace WormWake
         public const float RefWidthMeters = 216f;
         public const float RefHeightMeters = 384f;
 
+        /// <summary>
+        /// Traveled meters counted per world meter ridden. Everything the player reads or that waits for a distance
+        /// (counter, records, oases, regions, bosses, difficulty, Mabel's visits) goes through <see cref="ToTraveled"/>.
+        /// Physics and everything on screen stay in world meters.
+        /// </summary>
+        public const float TraveledPerWorldMeter = 0.6f;
+
+        public static float ToTraveled(float worldX) => worldX * TraveledPerWorldMeter;
+
+        public static float TraveledToWorldX(float traveledMeters) => traveledMeters / TraveledPerWorldMeter;
+
+        public static int TraveledMeters(float worldX) => Mathf.Max(0, Mathf.RoundToInt(ToTraveled(worldX)));
+
         public static float MetersToUnits(float meters) => meters * UnitsPerMeter;
 
         public static float UnitsToMeters(float units) => units * PixelsPerUnit;

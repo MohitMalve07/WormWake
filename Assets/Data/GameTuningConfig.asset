@@ -40,12 +40,16 @@ MonoBehaviour:
   duneMinWidth: 100
   duneMaxWidth: 175
   duneMaxHeight: 44
-  mabelStartSpeed: 77
-  mabelMaxSpeed: 138
-  mabelSpeedRampDistance: 5000
+  mabelStartSpeed: 90
+  mabelMaxSpeed: 158
+  mabelSpeedRampDistance: 4000
   mabelLungeSpeedBonus: 27
   mabelLungeDuration: 4
-  mabelLungeInterval: 18
+  mabelTrailSpeed: 85
+  mabelVisitGapEarly: 950
+  mabelVisitGapLate: 700
+  mabelHuntSecondsEarly: 6
+  mabelHuntSecondsLate: 9
   mabelMaxLagMeters: 200
   wakeRumbleDistance: 130
   wakeTeethDistance: 70

@@ -31,6 +31,17 @@ namespace WormWake
         public EncounterEvent Next => _events[_next];
         public int NextDueDistance => Mathf.Max(_events[_next].TriggerDistanceMeters, _earliestDistance);
 
+        /// <summary>Where the next boss waits, whatever comes before it.</summary>
+        public int NextBossDistance
+        {
+            get
+            {
+                for (int i = _next; i < _events.Count; i++)
+                    if (_events[i].Type == EncounterType.Boss) return Mathf.Max(_events[i].TriggerDistanceMeters, _earliestDistance);
+                return int.MaxValue;
+            }
+        }
+
         public void Reset(IEnumerable<EncounterEvent> events, int minGapMeters = 0)
         {
             _events.Clear();

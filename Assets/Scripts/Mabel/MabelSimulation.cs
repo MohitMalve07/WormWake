@@ -10,12 +10,14 @@ namespace WormWake
         Arching,
         Riding,
         Diving,
-        Recovering
+        Recovering,
+        Hunting
     }
 
     /// <summary>
-    /// Pure C# simulation of Mabel's chase pacing, proximity Wake zone, periodic lunges,
-    /// and moving rideable arch spline.
+    /// Pure C# simulation of Mabel's visits, proximity Wake zone and moving rideable arch spline.
+    /// She trails out of sight, then comes for a visit: rumble, chase, leap. Every visit ends in a leap to ride, bitten or not,
+    /// and the next one waits for a stretch of quiet road that gets shorter with distance.
     /// </summary>
     public class MabelSimulation : IMabelArchSurface
     {
@@ -23,12 +25,24 @@ namespace WormWake
         private const float DefaultArchPeakHeight = 58f;
         private const float LungeWindupSeconds = 0.85f;
         private const float ArchWindowSeconds = 4f;
+        private const float BossLungeSeconds = 6f;
+        /// <summary>A visit starts by closing in to here, just short of the Teeth: near enough to see her head.</summary>
+        private const float HuntGapMeters = 80f;
+        private const float ClosingSpeed = 35f;
+        /// <summary>A visit takes about this many traveled meters, so none may start this near a boss.</summary>
+        public const int VisitLengthMeters = 800;
+        /// <summary>One visit alone never empties the three canteens a run starts with.</summary>
+        public const int MaxBitesPerVisit = 2;
+        private const float QuietAfterHoldMeters = 400f;
 
         public MabelState State { get; private set; } = MabelState.Stalking;
         public float HeadX { get; private set; }
         public float DistanceToTavi { get; private set; }
         public WakeZone CurrentWakeZone { get; private set; } = WakeZone.Safe;
+        /// <summary>Only runs in her own boss fight.</summary>
         public float LungeCooldownTimer { get; private set; }
+        public float NextVisitMeters { get; private set; }
+        public float HuntTimer { get; private set; }
         public float LungeTimer { get; private set; }
         public float ArchTimer { get; private set; }
 
@@ -47,12 +61,17 @@ namespace WormWake
         public bool IsGoldenHourWatching { get; set; }
         public bool IsDormantForOnboarding { get; set; }
         public float DailySpeedBonus { get; set; }
-        /// <summary>Her speed ramp counts from here, so a run that begins after the tutorial begins gently.</summary>
+        /// <summary>Traveled meters. Her speed ramp counts from here, so a run that begins after the tutorial begins gently.</summary>
         public float RampStartMeters { get; set; }
         public bool IsBossLungeCadence { get; private set; }
         /// <summary>Set before the first Worm Ride, so her own lunges never beat the scripted easy one.</summary>
         public bool HoldLunges { get; set; }
+        /// <summary>Another boss is on, or about to be: one big event at a time.</summary>
+        public bool HoldVisits { get; set; }
+        /// <summary>From the first rumble until she dives away.</summary>
+        public bool IsVisiting => State != MabelState.Stalking;
         private bool _isEasyArch;
+        private int _bitesThisVisit;
         public bool ScoopsUpTavi => _isEasyArch && IsArchRideable;
 
         public void SetBossLungeCadence(bool active)
@@ -69,6 +88,7 @@ namespace WormWake
         public void Reset(float taviStartX, GameTuningConfig tuning, RunProgressionModifiers progMods, RunKiteModifiers kiteMods)
         {
             State = MabelState.Stalking;
+            _bitesThisVisit = 0;
             HeadX = taviStartX - 145f;
             DistanceToTavi = taviStartX - HeadX;
             IsGoldenHourWatching = false;
@@ -78,8 +98,10 @@ namespace WormWake
             IsBossLungeCadence = false;
             CurrentWakeZone = EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
-            float lungeInterval = tuning != null ? tuning.mabelLungeInterval : 18f;
-            LungeCooldownTimer = lungeInterval * kiteMods.LungeIntervalMultiplier;
+            HoldVisits = false;
+            LungeCooldownTimer = BossLungeSeconds * kiteMods.LungeIntervalMultiplier;
+            HuntTimer = 0f;
+            NextVisitMeters = WorldScale.ToTraveled(taviStartX) + VisitGap(0f, tuning, kiteMods);
             LungeTimer = 0f;
             ArchTimer = 0f;
             RideElapsed = 0f;
@@ -124,7 +146,7 @@ namespace WormWake
 
         public void NotifyFreeSneezeCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
-            ReturnToStalking(taviX - 135f, tuning, kiteMods);
+            ReturnToStalking(taviX - 135f, taviX, tuning, kiteMods);
         }
 
         public void Step(
@@ -147,25 +169,42 @@ namespace WormWake
                 return;
             }
 
-            float rampT = Mathf.Clamp01(Mathf.Max(0f, taviX - RampStartMeters) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
+            float traveled = WorldScale.ToTraveled(taviX);
+            float rampT = Mathf.Clamp01(Mathf.Max(0f, traveled - RampStartMeters) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
             float baseSpeed = Mathf.Lerp(tuning.mabelStartSpeed, tuning.mabelMaxSpeed, rampT) + DailySpeedBonus;
             RideDuration = tuning.wormRideDuration + progMods.WormRideExtraSeconds + kiteMods.WormRideExtraSeconds;
+
+            // Golden Hour is a truce, also for a chase that has begun.
+            if (IsGoldenHourWatching && (State == MabelState.Hunting || State == MabelState.Lunging)) Leave(taviX, tuning, kiteMods);
 
             switch (State)
             {
                 case MabelState.Stalking:
-                    float stalkSpeed = IsGoldenHourWatching ? baseSpeed * 0.55f : baseSpeed;
-                    HeadX += stalkSpeed * dt;
+                    // Riders leave her behind; braking lets her near for the Wake, and doing nothing gets eaten.
+                    HeadX += (tuning.mabelTrailSpeed + DailySpeedBonus) * (IsGoldenHourWatching ? 0.55f : 1f) * dt;
                     HeadX = Mathf.Max(HeadX, taviX - tuning.mabelMaxLagMeters);
-                    if (!IsGoldenHourWatching && !HoldLunges)
+                    if (IsBossLungeCadence)
                     {
                         LungeCooldownTimer -= dt;
-                        if (LungeCooldownTimer <= 0f)
-                        {
-                            State = MabelState.Lunging;
-                            LungeTimer = LungeWindupSeconds;
-                        }
+                        if (LungeCooldownTimer <= 0f) StartLunge();
                     }
+                    else if (IsGoldenHourWatching || HoldLunges || HoldVisits)
+                    {
+                        NextVisitMeters = Mathf.Max(NextVisitMeters, traveled + QuietAfterHoldMeters);
+                    }
+                    else if (traveled >= NextVisitMeters)
+                    {
+                        State = MabelState.Hunting;
+                        HuntTimer = Mathf.Lerp(tuning.mabelHuntSecondsEarly, tuning.mabelHuntSecondsLate, rampT);
+                    }
+                    break;
+
+                case MabelState.Hunting:
+                    float behind = taviX - HeadX;
+                    if (behind > HuntGapMeters) HeadX += (taviSpeed + ClosingSpeed) * dt;
+                    else HeadX = Mathf.Max(HeadX + baseSpeed * dt, taviX - HuntGapMeters);
+                    HuntTimer -= dt;
+                    if (HuntTimer <= 0f) StartLunge();
                     break;
 
                 case MabelState.Lunging:
@@ -189,7 +228,7 @@ namespace WormWake
                     ArchTimer -= dt;
                     if (ArchTimer <= 0f)
                     {
-                        ReturnToStalking(taviX - 110f, tuning, kiteMods);
+                        Leave(taviX, tuning, kiteMods);
                     }
                     break;
 
@@ -212,7 +251,7 @@ namespace WormWake
 
                 case MabelState.Diving:
                 case MabelState.Recovering:
-                    ReturnToStalking(taviX - 125f, tuning, kiteMods);
+                    Leave(taviX, tuning, kiteMods);
                     break;
             }
 
@@ -230,12 +269,37 @@ namespace WormWake
 
         public bool CanBiteTavi(float taviX)
         {
-            return (State == MabelState.Stalking || State == MabelState.Lunging) && HeadX >= taviX - 12f;
+            return (State == MabelState.Stalking || State == MabelState.Hunting || State == MabelState.Lunging)
+                && _bitesThisVisit < MaxBitesPerVisit && HeadX >= taviX - 12f;
         }
 
         public void NotifyBiteCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
-            ReturnToStalking(taviX - 125f, tuning, kiteMods);
+            if (State != MabelState.Hunting && State != MabelState.Lunging)
+            {
+                Leave(taviX, tuning, kiteMods);
+                return;
+            }
+            // A bite costs a canteen, never the ride: the visit goes on to its leap, at once when she has had enough.
+            HeadX = taviX - HuntGapMeters;
+            if (++_bitesThisVisit >= MaxBitesPerVisit && State == MabelState.Hunting) StartLunge();
+        }
+
+        private void StartLunge()
+        {
+            State = MabelState.Lunging;
+            LungeTimer = LungeWindupSeconds;
+        }
+
+        /// <summary>The visit is over: out of sight, and quiet road until the next one.</summary>
+        private void Leave(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods) =>
+            ReturnToStalking(taviX - (tuning != null ? tuning.mabelMaxLagMeters : 200f), taviX, tuning, kiteMods);
+
+        private float VisitGap(float traveled, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        {
+            if (tuning == null) return 1000f;
+            float t = Mathf.Clamp01((traveled - RampStartMeters) / EncounterPlanner.FullDifficultyMeters);
+            return Mathf.Lerp(tuning.mabelVisitGapEarly, tuning.mabelVisitGapLate, t) * kiteMods.LungeIntervalMultiplier;
         }
 
         public bool TrySampleArch(float worldX, out float archY, out float archSlope)
@@ -289,15 +353,16 @@ namespace WormWake
             HeadX = ArchEndX;
         }
 
-        private void ReturnToStalking(float resetHeadX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        private void ReturnToStalking(float resetHeadX, float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
             State = MabelState.Stalking;
+            _bitesThisVisit = 0;
             HeadX = resetHeadX;
             HasDiveTimerExpired = false;
             RideElapsed = 0f;
-            float interval = tuning != null ? tuning.mabelLungeInterval : 18f;
-            if (IsBossLungeCadence) interval = Mathf.Min(interval, 6f);
-            LungeCooldownTimer = interval * kiteMods.LungeIntervalMultiplier;
+            LungeCooldownTimer = BossLungeSeconds * kiteMods.LungeIntervalMultiplier;
+            float traveled = WorldScale.ToTraveled(taviX);
+            NextVisitMeters = traveled + VisitGap(traveled, tuning, kiteMods);
         }
 
         private static WakeZone EvaluateWakeZone(float distance, GameTuningConfig tuning, RunProgressionModifiers progMods)

@@ -95,7 +95,7 @@ namespace WormWake
             terrain.OnDuneAdded += seg =>
             {
                 if (seg.isOpeningRunway) return;
-                RegionId region = RegionProgressionRules.GetRegionForDistance(Mathf.FloorToInt(seg.crestX), tuning);
+                RegionId region = RegionProgressionRules.GetRegionForDistance(WorldScale.TraveledMeters(seg.crestX), tuning);
                 planner.PlanDune(seg, region, RegionProgressionRules.GetRegionStartMeters(region, tuning), 0, tuning, rng, planned);
                 foreach (var spawn in planned)
                     if (spawn.Type == EnemyType.Prickler)
@@ -161,6 +161,8 @@ namespace WormWake
 
                 InputFrame input = thumb.Apply(EvaluatePolicy(policy, elapsed, tavi, mabel, terrain, hazards, tuning), elapsed);
                 tavi.Step(FixedDt, input, terrain, mabel, tuning, prog, kites);
+                int toCrab = tuning.tollCrabDistance - WorldScale.TraveledMeters(tavi.X);
+                mabel.HoldVisits = toCrab > 0 && toCrab < MabelSimulation.VisitLengthMeters;
                 mabel.Step(FixedDt, tavi.X, tavi.Speed, terrain, tuning, prog, kites);
 
                 if (mabel.CanBiteTavi(tavi.X))
@@ -194,7 +196,7 @@ namespace WormWake
                 }
 
                 // Oasis heal milestone
-                if (tavi.X >= nextOasis)
+                if (WorldScale.ToTraveled(tavi.X) >= nextOasis)
                 {
                     rewards.TryOasisHeal(tavi, tuning);
                     nextOasis += oasisDist;
@@ -216,7 +218,7 @@ namespace WormWake
                 }
             }
 
-            int distM = Mathf.Max(0, Mathf.RoundToInt(tavi.X));
+            int distM = WorldScale.TraveledMeters(tavi.X);
             return new BotRunResult
             {
                 Seed = seed,
@@ -232,7 +234,7 @@ namespace WormWake
                 SecondsInRumble = secRumble,
                 SecondsInTeeth = secTeeth,
                 DeathCause = deathCause,
-                ReachedFirstOasis = distM >= 1500,
+                ReachedFirstOasis = distM >= oasisDist,
                 ReachedTollCrab = distM >= (tuning.tollCrabDistance > 0 ? tuning.tollCrabDistance : 5000)
             };
         }

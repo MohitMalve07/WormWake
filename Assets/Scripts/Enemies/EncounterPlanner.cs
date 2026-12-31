@@ -18,7 +18,7 @@ namespace WormWake
     /// </summary>
     public class EncounterPlanner
     {
-        /// <summary>Meters over which the desert goes from its easiest to its hardest.</summary>
+        /// <summary>Traveled meters over which the desert goes from its easiest to its hardest.</summary>
         public const float FullDifficultyMeters = 9000f;
         private const float FirstGroupMeters = 420f;
         private const float SnatcherFromMeters = 450f;
@@ -118,29 +118,30 @@ namespace WormWake
         private float _difficultyStart;
         private RegionId _introducedRegion;
 
-        public void Reset(float startMeters = 0f)
+        public void Reset(float startX = 0f)
         {
             _group = null;
             _last = null;
             _groupDune = 0;
-            _difficultyStart = startMeters;
-            _restUntilX = startMeters + FirstGroupMeters;
+            _difficultyStart = WorldScale.ToTraveled(startX);
+            _restUntilX = startX + FirstGroupMeters;
             _introducedRegion = RegionId.GoldsandSea;
         }
 
         /// <summary>0 at the start, 1 from 9,000 m, 1.1 on every loop after Mabel.</summary>
-        public float DifficultyAt(float meters, int loopCount = 0) =>
-            Mathf.Clamp01((meters - _difficultyStart) / FullDifficultyMeters) + (loopCount > 0 ? 0.1f : 0f);
+        public float DifficultyAt(float traveledMeters, int loopCount = 0) =>
+            Mathf.Clamp01((traveledMeters - _difficultyStart) / FullDifficultyMeters) + (loopCount > 0 ? 0.1f : 0f);
 
         /// <summary>Call once for every dune, in order, even when its enemies will not be used.</summary>
         public void PlanDune(in DuneSegment dune, RegionId region, float regionStart, int loopCount, GameTuningConfig tuning, IGeneratorRng rng, List<PlannedSpawn> into)
         {
             into.Clear();
-            float difficulty = DifficultyAt(dune.crestX, loopCount);
+            float traveled = WorldScale.ToTraveled(dune.crestX);
+            float difficulty = DifficultyAt(traveled, loopCount);
             if (_group == null)
             {
                 if (dune.crestX - CrestSpreadMeters < _restUntilX) return;
-                _group = PickGroup(difficulty, region, RegionProgressionRules.ComputeRegionEnemyBlend(dune.crestX, Mathf.RoundToInt(regionStart), RegionBlendMeters), rng);
+                _group = PickGroup(difficulty, region, RegionProgressionRules.ComputeRegionEnemyBlend(traveled, Mathf.RoundToInt(regionStart), RegionBlendMeters), rng);
                 _groupDune = 0;
             }
 
