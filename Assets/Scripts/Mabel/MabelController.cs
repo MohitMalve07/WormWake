@@ -9,11 +9,13 @@ namespace WormWake
     /// </summary>
     public class MabelController : MonoBehaviour
     {
-        private const int RingCount = 12;
+        private const int RingCount = 11;
+        private const float RingRadius = 35f;
+        // She lives in the sand: every body part draws behind the dune (order 0) and in front of the backdrop.
+        private const int BodyOrder = -19;
         private const int MaxRelicMarkers = 6;
 
         [SerializeField] private ArtLibrary artLibrary;
-        [SerializeField] private int sortingOrder = 18;
 
         private readonly MabelSimulation _simulation = new MabelSimulation();
         private SpriteRenderer _headRenderer;
@@ -56,14 +58,14 @@ namespace WormWake
             {
                 var headGo = FindOrCreateChild("Mabel_Head");
                 _headRenderer = EnsureComponent<SpriteRenderer>(headGo);
-                _headRenderer.sortingOrder = sortingOrder + 1;
+                _headRenderer.sortingOrder = -1;
             }
 
             if (_tailRenderer == null)
             {
                 var tailGo = FindOrCreateChild("Mabel_Tail");
                 _tailRenderer = EnsureComponent<SpriteRenderer>(tailGo);
-                _tailRenderer.sortingOrder = sortingOrder - 2;
+                _tailRenderer.sortingOrder = BodyOrder;
                 _tailRenderer.enabled = false;
             }
 
@@ -71,7 +73,7 @@ namespace WormWake
             {
                 var wakeGo = FindOrCreateChild("Mabel_WakeFx");
                 var wakeSr = EnsureComponent<SpriteRenderer>(wakeGo);
-                wakeSr.sortingOrder = sortingOrder + 2;
+                wakeSr.sortingOrder = 2;
                 _wakeFxAnimator = EnsureComponent<PixelSpriteAnimator>(wakeGo);
                 wakeSr.enabled = false;
             }
@@ -83,7 +85,7 @@ namespace WormWake
                 {
                     var ringGo = FindOrCreateChild($"Mabel_Ring_{i:00}");
                     var sr = EnsureComponent<SpriteRenderer>(ringGo);
-                    sr.sortingOrder = sortingOrder - (i % 2);
+                    sr.sortingOrder = BodyOrder + i; // each segment overlaps the one behind it
                     sr.enabled = false;
                     _ringRenderers[i] = sr;
                 }
@@ -96,7 +98,7 @@ namespace WormWake
                 {
                     var relGo = FindOrCreateChild($"Mabel_Relic_{i:00}");
                     var sr = EnsureComponent<SpriteRenderer>(relGo);
-                    sr.sortingOrder = sortingOrder + 2;
+                    sr.sortingOrder = -1;
                     sr.enabled = false;
                     _relicRenderers[i] = sr;
                 }
@@ -212,36 +214,30 @@ namespace WormWake
                 if (_tailRenderer != null && artLibrary != null && artLibrary.mabelTail != null)
                 {
                     _tailRenderer.enabled = true;
-                    float tailY = terrain != null ? terrain.GetHeight(_simulation.ArchStartX) : _simulation.ArchBaseY;
+                    float tailX = _simulation.ArchStartX - 34f;
+                    float tailY = terrain != null ? terrain.GetHeight(tailX) : _simulation.ArchBaseY;
                     _tailRenderer.transform.position = WorldScale.MetersToWorld(
-                        WorldScale.SnapMetersToPixel(_simulation.ArchStartX),
-                        WorldScale.SnapMetersToPixel(tailY - 4f),
+                        WorldScale.SnapMetersToPixel(tailX),
+                        WorldScale.SnapMetersToPixel(tailY + 8f),
                         0f);
                 }
 
                 for (int i = 0; i < RingCount; i++)
                 {
-                    float u = (i + 0.5f) / RingCount;
-                    float wx = Mathf.Lerp(_simulation.ArchStartX, _simulation.ArchEndX, u);
-                    if (_simulation.TrySampleArch(wx, out float wy, out float slope))
-                    {
-                        _ringRenderers[i].enabled = true;
-                        if (hasFinalRings)
-                        {
-                            float ang = Mathf.Atan(slope);
-                            int angleIdx = Mathf.RoundToInt((ang / (Mathf.PI * 2f)) * 8f);
-                            angleIdx = ((angleIdx % 8) + 8) % 8;
-                            _ringRenderers[i].sprite = artLibrary.mabelRingAngles[angleIdx];
-                        }
-                        _ringRenderers[i].transform.position = WorldScale.MetersToWorld(
-                            WorldScale.SnapMetersToPixel(wx),
-                            WorldScale.SnapMetersToPixel(wy - 10f),
-                            0f);
-                    }
-                    else
-                    {
-                        _ringRenderers[i].enabled = false;
-                    }
+                    // Same curve as TrySampleArch, carried on past both ends so her body goes down into the dune.
+                    float a = Mathf.PI * Mathf.Lerp(-0.2f, 1.2f, i / (RingCount - 1f));
+                    float wx = _simulation.ArchStartX + _simulation.ArchWidth * a / Mathf.PI;
+                    float wy = _simulation.ArchBaseY + _simulation.ArchPeakHeight * Mathf.Sin(a);
+                    float ang = Mathf.Atan(_simulation.ArchPeakHeight * Mathf.PI / _simulation.ArchWidth * Mathf.Cos(a));
+
+                    _ringRenderers[i].enabled = true;
+                    if (hasFinalRings)
+                        _ringRenderers[i].sprite = artLibrary.mabelRingAngles[(Mathf.RoundToInt(ang / (Mathf.PI / 8f)) + 8) % 8];
+                    // The top of the segment, not its center, is the surface Tavi rides.
+                    _ringRenderers[i].transform.position = WorldScale.MetersToWorld(
+                        WorldScale.SnapMetersToPixel(wx + Mathf.Sin(ang) * RingRadius),
+                        WorldScale.SnapMetersToPixel(wy - Mathf.Cos(ang) * RingRadius),
+                        0f);
                 }
 
                 // Relics protrude 2/3 out of Mabel's arch back with intact Night Ink outline.
@@ -272,7 +268,7 @@ namespace WormWake
                 for (int i = 0; i < MaxRelicMarkers; i++) _relicRenderers[i].enabled = false;
 
                 _headRenderer.enabled = true;
-                float headY = terrain != null ? terrain.GetHeight(_simulation.HeadX) + 10f : 12f;
+                float headY = terrain != null ? terrain.GetHeight(_simulation.HeadX) + 22f : 22f;
                 _headRenderer.transform.position = WorldScale.MetersToWorld(
                     WorldScale.SnapMetersToPixel(_simulation.HeadX - 18f),
                     WorldScale.SnapMetersToPixel(headY),

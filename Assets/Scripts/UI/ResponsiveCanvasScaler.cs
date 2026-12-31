@@ -4,8 +4,8 @@ using UnityEngine.UI;
 namespace WormWake
 {
     /// <summary>
-    /// Dynamically tunes CanvasScaler.matchWidthOrHeight from scaler.referenceResolution so portrait
-    /// UI stays crisp and unclipped across narrow phones (9:19.5, 9:20, 9:21), 9:16, and tablets.
+    /// Scales the UI by the same whole number as the Pixel Perfect Camera, so one art pixel is the same size in the
+    /// menus and in the world. The canvas is at least 432 x 768 units on every screen; 1 art pixel is 2 units.
     /// </summary>
     [RequireComponent(typeof(CanvasScaler))]
     public class ResponsiveCanvasScaler : MonoBehaviour
@@ -15,7 +15,10 @@ namespace WormWake
         private int _lastWidth;
         private int _lastHeight;
 
-        public float CurrentMatch => scaler != null ? scaler.matchWidthOrHeight : 0f;
+        public const float UnitsPerArtPixel = 2f;
+
+        public static int WholeZoom(int width, int height) =>
+            Mathf.Max(1, Mathf.Min(width / (int)WorldScale.RefWidthMeters, height / (int)WorldScale.RefHeightMeters));
 
         private void Awake()
         {
@@ -39,13 +42,8 @@ namespace WormWake
             _lastWidth = width;
             _lastHeight = height;
 
-            Vector2 refRes = scaler.referenceResolution;
-            float refAspect = refRes.y > 0f ? refRes.x / refRes.y : (9f / 16f);
-            float aspect = width / (float)height;
-
-            // Match width on 9:16 and taller phones so horizontal buttons never clip.
-            // Match height on wider screens (tablets/desktop) so vertical menus never overflow.
-            scaler.matchWidthOrHeight = aspect <= refAspect + 0.005f ? 0f : 1f;
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            scaler.scaleFactor = WholeZoom(width, height) / UnitsPerArtPixel;
         }
     }
 }

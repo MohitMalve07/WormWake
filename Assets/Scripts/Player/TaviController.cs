@@ -21,7 +21,7 @@ namespace WormWake
         private SpriteRenderer _boardRenderer;
         private PixelSpriteAnimator _taviAnimator;
         private PixelSpriteAnimator _pipAnimator;
-        private Color _boardTint = Color.white;
+        private BoardType _boardType;
 
         private float _cheerTimer;
         private float _hurtTimer;
@@ -37,6 +37,7 @@ namespace WormWake
         public float Speed => _simulation.Speed;
         public bool IsAlive => _simulation.IsAlive;
         public TaviRideMode Mode => _simulation.Mode;
+        public float LastLean { get; private set; }
 
         private void Awake()
         {
@@ -69,15 +70,8 @@ namespace WormWake
 
         public void SetBoardStyle(BoardType boardType)
         {
-            switch (boardType)
-            {
-                case BoardType.TeaTray: _boardTint = MiragePalette.SunCream; break;
-                case BoardType.ChurchDoor: _boardTint = MiragePalette.BurntDune; break;
-                case BoardType.TuningFork: _boardTint = MiragePalette.DewCyan; break;
-                case BoardType.Crocodile: _boardTint = MiragePalette.WormLilac; break;
-                default: _boardTint = Color.white; break;
-            }
-            if (_boardRenderer != null) _boardRenderer.color = _boardTint;
+            _boardType = boardType;
+            SyncVisual();
         }
 
         public void TriggerCheer(float duration = 0.85f) => _cheerTimer = Mathf.Max(_cheerTimer, duration);
@@ -88,7 +82,7 @@ namespace WormWake
         private bool HasFinalArt =>
             artLibrary != null
             && artLibrary.taviRiding != null && artLibrary.taviRiding.Length > 0
-            && artLibrary.boardTilts != null && artLibrary.boardTilts.Length >= 5;
+            && artLibrary.boardTilts != null && artLibrary.boardTilts.Length >= 25;
 
         private void EnsureRig()
         {
@@ -169,6 +163,7 @@ namespace WormWake
             if (_pipShootTimer > 0f) _pipShootTimer = Mathf.Max(0f, _pipShootTimer - dt);
 
             InputFrame input = inputHandler != null ? inputHandler.ConsumeFixedFrame() : default;
+            LastLean = input.SlideX;
             _simulation.Step(dt, input, terrain, mabelArch, tuning, progMods, kiteMods);
             SyncVisual();
         }
@@ -195,14 +190,13 @@ namespace WormWake
                 int tilt = Mathf.Clamp(_simulation.BoardTiltIndex, 0, 4);
 
                 _boardRenderer.enabled = visible && !stuck;
-                _boardRenderer.sprite = artLibrary.boardTilts[tilt];
-                _boardRenderer.color = _boardTint;
-                _boardRenderer.transform.localPosition = WorldScale.MetersToWorld(0f, -4f, 0f);
+                _boardRenderer.sprite = artLibrary.boardTilts[(int)_boardType * 5 + tilt];
+                _boardRenderer.transform.localPosition = WorldScale.MetersToWorld(0f, 1f, 0f);
 
-                // Tavi stays upright and shifts slightly vertically over the tilted board.
-                float[] bodyShiftY = { 4f, 3f, 2f, 1f, 0f };
+                // Boots and paws stand on the board. Pip sits near the tail, which moves down and up with the tilt.
+                const float deckY = 3f;
                 _taviAnimator.Renderer.enabled = visible;
-                _taviAnimator.transform.localPosition = WorldScale.MetersToWorld(2f, stuck ? -3f : bodyShiftY[tilt], 0f);
+                _taviAnimator.transform.localPosition = WorldScale.MetersToWorld(2f, stuck ? -3f : deckY, 0f);
 
                 Sprite[] taviFrames = ResolveTaviFrames(stuck);
                 _taviAnimator.Play(taviFrames, fps: 10f, loop: true);
@@ -210,7 +204,7 @@ namespace WormWake
                 if (artLibrary.pipIdle != null && artLibrary.pipIdle.Length > 0)
                 {
                     _pipAnimator.Renderer.enabled = visible && !stuck;
-                    _pipAnimator.transform.localPosition = WorldScale.MetersToWorld(-10f, bodyShiftY[tilt], 0f);
+                    _pipAnimator.transform.localPosition = WorldScale.MetersToWorld(-10f, deckY + tilt - 2, 0f);
                     Sprite[] pipFrames = _pipShootTimer > 0f && artLibrary.pipShooting?.Length > 0
                         ? artLibrary.pipShooting
                         : (_mabelNear && artLibrary.pipScared?.Length > 0 ? artLibrary.pipScared : artLibrary.pipIdle);
@@ -232,7 +226,7 @@ namespace WormWake
             if (stuck && artLibrary.taviStuck?.Length > 0) return artLibrary.taviStuck;
             if (_hurtTimer > 0f && artLibrary.taviHurt?.Length > 0) return artLibrary.taviHurt;
             if (_cheerTimer > 0f && artLibrary.taviCheering?.Length > 0) return artLibrary.taviCheering;
-            if (_simulation.Mode == TaviRideMode.Airborne && _simulation.Vy < -15f && artLibrary.taviDiving?.Length > 0)
+            if ((_simulation.IsDiving || _simulation.IsTucked) && artLibrary.taviDiving?.Length > 0)
                 return artLibrary.taviDiving;
             return artLibrary.taviRiding;
         }

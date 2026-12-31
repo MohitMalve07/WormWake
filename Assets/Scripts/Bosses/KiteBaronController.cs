@@ -126,14 +126,15 @@ namespace WormWake
             {
                 _sr.sprite = artLibrary.bossKiteBaronDefeat[toggle % artLibrary.bossKiteBaronDefeat.Length];
             }
-            else if (_simulation.IsKnotVulnerable && artLibrary.bossKiteBaronWarn?.Length > 0 && _simulation.KnotsPopped == 0)
+            else if (_simulation.IsKnotVulnerable && artLibrary.bossKiteBaronWarn?.Length > 0)
             {
-                _sr.sprite = artLibrary.bossKiteBaronWarn[toggle % artLibrary.bossKiteBaronWarn.Length];
+                _sr.sprite = artLibrary.bossKiteBaronWarn[_simulation.KnotsPopped * 2 + (toggle & 1)];
             }
             else if (_simulation.KnotsPopped > 0 && artLibrary.bossKiteBaronKnots?.Length > 0)
             {
-                int idx = Mathf.Clamp(_simulation.KnotsPopped - 1, 0, artLibrary.bossKiteBaronKnots.Length - 1);
-                _sr.sprite = artLibrary.bossKiteBaronKnots[idx];
+                // Three frames per popped knot: two moving, then the bright hit frame.
+                bool justHit = _simulation.Phase == KiteBaronPhase.HitStagger && _simulation.PhaseTimer > 0.3f;
+                _sr.sprite = artLibrary.bossKiteBaronKnots[(_simulation.KnotsPopped - 1) * 3 + (justHit ? 2 : toggle & 1)];
             }
             else if (artLibrary.bossKiteBaronIdle?.Length > 0)
             {

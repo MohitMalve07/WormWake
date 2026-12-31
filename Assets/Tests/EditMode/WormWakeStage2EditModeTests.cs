@@ -18,9 +18,9 @@ namespace WormWake.Tests
             director.OnBeatTriggered += (kind, _) => beats.Add(kind);
             director.Reset(true);
 
-            for (int i = 0; i < 120 * 60; i++) director.Step(1f / 60f);
+            for (int i = 0; i < 144 * 60; i++) director.Step(1f / 60f);
             int lunges = beats.Count(b => b == OnboardingBeatKind.TriggerEasyWormRide);
-            Assert.That(lunges, Is.InRange(9, 11), "One at 45 s, then about every 8 s.");
+            Assert.That(lunges, Is.InRange(9, 11), "One at 45 s plus three lessons of 8 s, then about every 8 s.");
             Assert.IsTrue(director.IsActive);
             Assert.IsTrue(director.IsFirstRunProtected);
 

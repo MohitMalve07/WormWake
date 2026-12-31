@@ -55,7 +55,7 @@ namespace WormWake.Tests
             Assert.AreEqual(2, lib.pipIdle.Length);
             Assert.AreEqual(2, lib.pipShooting.Length);
             Assert.AreEqual(2, lib.pipScared.Length);
-            Assert.AreEqual(5, lib.boardTilts.Length);
+            Assert.AreEqual(25, lib.boardTilts.Length);
 
             // Mabel
             Assert.AreEqual(12, lib.mabelHeadFrames.Length);
@@ -64,12 +64,12 @@ namespace WormWake.Tests
             Assert.AreEqual(2, lib.mabelThorns.Length);
 
             // Enemies & Toll Crab
-            Assert.AreEqual(4, lib.enemyScuttle.Length);
-            Assert.AreEqual(4, lib.enemyPrickler.Length);
-            Assert.AreEqual(4, lib.enemySnatcher.Length);
+            Assert.AreEqual(6, lib.enemyScuttle.Length);
+            Assert.AreEqual(6, lib.enemyPrickler.Length);
+            Assert.AreEqual(6, lib.enemySnatcher.Length);
             Assert.AreEqual(4, lib.bossTollCrabIdle.Length);
-            Assert.AreEqual(4, lib.bossTollCrabClaw.Length);
-            Assert.AreEqual(4, lib.bossTollCrabCracks.Length);
+            Assert.AreEqual(8, lib.bossTollCrabClaw.Length);
+            Assert.AreEqual(12, lib.bossTollCrabCracks.Length);
             Assert.AreEqual(2, lib.bossTollCrabDefeat.Length);
 
             // Pickups, Kites & 12 Relics
@@ -101,8 +101,8 @@ namespace WormWake.Tests
             Assert.IsNotNull(lib.envOasisTent);
             Assert.AreEqual(43, lib.uiFont5x7.Length);
             Assert.IsNotNull(lib.uiPanelDark);
-            Assert.AreEqual(2, lib.uiButtonCyan.Length);
-            Assert.AreEqual(2, lib.uiButtonViolet.Length);
+            Assert.AreEqual(3, lib.uiButtonCyan.Length);
+            Assert.AreEqual(3, lib.uiButtonViolet.Length);
             Assert.IsNotNull(lib.uiBarFrame);
             Assert.AreEqual(3, lib.uiBarFill.Length);
             Assert.IsNotNull(lib.dangerEdgeMark);

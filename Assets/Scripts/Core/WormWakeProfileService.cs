@@ -162,10 +162,15 @@ namespace WormWake
             OnProfileChanged?.Invoke();
         }
 
+        /// <summary>Raise this when the controls change, so returning players are taught again.</summary>
+        public const int ControlsVersion = 2;
+        public bool NeedsTutorial => !Data.tutorialCompleted || Data.controlsTaught < ControlsVersion;
+
         public void MarkTutorialCompleted()
         {
-            if (Data.tutorialCompleted) return;
+            if (!NeedsTutorial) return;
             Data.tutorialCompleted = true;
+            Data.controlsTaught = ControlsVersion;
             SaveSystem.Save();
             OnProfileChanged?.Invoke();
         }

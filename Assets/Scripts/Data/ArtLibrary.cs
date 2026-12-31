@@ -2,6 +2,16 @@ using UnityEngine;
 
 namespace WormWake
 {
+    /// <summary>Order matches ICONS in Pixel-Core's 09-ui-kit.mjs.</summary>
+    public enum UiIcon
+    {
+        Museum, Upgrades, Boards, Daily, Settings, Pause, Play, Restart, Well, Close, Prev, Next, Lock, Check,
+        DewMagnet, Slingshot, Canteen, Slam, Knees, Gust, Boots,
+        Flag, Flow, Teeth, Relic, Dew,
+        Shake, Flash, Vibration, Master, Music, Ambience, Sfx, Tap,
+        Star, Gift, Mabel, Crate, Clean, Arch
+    }
+
     /// <summary>
     /// Registry ScriptableObject populated by WormWakeAssetImporter from Pixel-Core exported PNGs.
     /// </summary>
@@ -72,6 +82,16 @@ namespace WormWake
         public Sprite[] uiButtonViolet;
         public Sprite uiBarFrame;
         public Sprite[] uiBarFill;
+        /// <summary>Indexed by <see cref="UiIcon"/>.</summary>
+        public Sprite[] uiIcons;
+        /// <summary>0 plain, 1 highlighted.</summary>
+        public Sprite[] uiRow;
+        /// <summary>0 empty, 1 relic is home.</summary>
+        public Sprite[] uiNiche;
+        /// <summary>0 off, 1 on.</summary>
+        public Sprite[] uiToggle;
+        /// <summary>Draws a sprite's shape in one flat color, for relics still missing.</summary>
+        public Material uiSilhouette;
         public Sprite[] uiDangerMark;
         public Sprite[] uiMabelPips;
         public Sprite uiLogoWormWake;

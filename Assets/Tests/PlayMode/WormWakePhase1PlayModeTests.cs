@@ -42,9 +42,9 @@ namespace WormWake.Tests
             for (int i = 0; i < 20; i++) run.StepFixed(1f / 60f);
             Assert.LessOrEqual(tavi.Speed, preBrakeSpeed + 5f);
 
-            // Release off next crest launches into air.
+            // The next crest launches Tavi, even with the thumb still down.
             bool wentAirborne = false;
-            tavi.InputHandler.SetSimulatedInput(true, false, 0f);
+            tavi.InputHandler.SetSimulatedInput(true, true, 0f);
             for (int i = 0; i < 180; i++)
             {
                 run.StepFixed(1f / 60f);
@@ -54,7 +54,7 @@ namespace WormWake.Tests
                     break;
                 }
             }
-            Assert.IsTrue(wentAirborne, "Releasing hold off a crest must launch Tavi airborne.");
+            Assert.IsTrue(wentAirborne, "A crest must launch Tavi, holding or not.");
             tavi.InputHandler.SetSimulatedInput(false, false, 0f);
         }
 

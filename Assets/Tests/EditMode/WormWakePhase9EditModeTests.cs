@@ -245,27 +245,34 @@ namespace WormWake.Tests
             try
             {
                 var scaler = canvasGo.AddComponent<CanvasScaler>();
-                scaler.referenceResolution = new Vector2(432f, 768f);
                 var responsive = canvasGo.AddComponent<ResponsiveCanvasScaler>();
                 var safe = safeGo.AddComponent<SafeAreaFitter>();
                 var rt = safeGo.GetComponent<RectTransform>();
 
-                // 9:16, 9:19.5, 9:21 phones -> matchWidth (0f)
-                responsive.ApplyForResolution(1080, 1920);
-                Assert.AreEqual(0f, scaler.matchWidthOrHeight, 0.001f);
-                responsive.ApplyForResolution(1080, 2340);
-                Assert.AreEqual(0f, scaler.matchWidthOrHeight, 0.001f);
-                responsive.ApplyForResolution(1080, 2520);
-                Assert.AreEqual(0f, scaler.matchWidthOrHeight, 0.001f);
-
-                // 3:4 tablet -> matchHeight (1f)
-                responsive.ApplyForResolution(1536, 2048);
-                Assert.AreEqual(1f, scaler.matchWidthOrHeight, 0.001f);
+                // The 432 x 768 layout fits on every phone and tablet, at a whole number of screen pixels per art pixel.
+                foreach (var size in new[] { new Vector2Int(720, 1280), new Vector2Int(720, 1600), new Vector2Int(1080, 1920),
+                             new Vector2Int(1080, 2520), new Vector2Int(1170, 2532), new Vector2Int(1440, 3120), new Vector2Int(1536, 2048) })
+                {
+                    responsive.ApplyForResolution(size.x, size.y);
+                    float zoom = scaler.scaleFactor * ResponsiveCanvasScaler.UnitsPerArtPixel;
+                    Assert.AreEqual(Mathf.Round(zoom), zoom, 0.001f, size.ToString());
+                    Assert.GreaterOrEqual(size.x / scaler.scaleFactor, 432f, size.ToString());
+                    Assert.GreaterOrEqual(size.y / scaler.scaleFactor, 768f, size.ToString());
+                }
 
                 // Notched 9:19.5 safe area fits strictly inside bounds
                 safe.ApplyCustomSafeArea(new Rect(0f, 102f, 1080f, 2100f), 1080, 2340);
                 Assert.Greater(rt.anchorMin.y, 0f);
                 Assert.Less(rt.anchorMax.y, 1f);
+
+                // A notch of any height leaves the layout on whole art pixels, with a whole-pixel middle.
+                safe.ApplyCustomSafeArea(new Rect(0f, 47f, 1170f, 2532f - 47f - 141f), 1170, 2532);
+                float bottom = rt.anchorMin.y * 2532f / 5f, top = rt.anchorMax.y * 2532f / 5f;
+                Assert.AreEqual(10f, bottom, 0.001f);
+                Assert.AreEqual(478f, top, 0.001f);
+                // Wider than the playfield: the layout keeps its 216 pixels, in the middle.
+                Assert.AreEqual(9f, rt.anchorMin.x * 1170f / 5f, 0.001f);
+                Assert.AreEqual(225f, rt.anchorMax.x * 1170f / 5f, 0.001f);
             }
             finally
             {

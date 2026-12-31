@@ -23,4 +23,4 @@ MonoBehaviour:
   teethDistanceOverrideMeters: 0
   startingCanteensDelta: 0
   maxCanteensCap: 0
-  unlockDescription: 10 clean landings in a row
+  unlockDescription: 10 cleans in a row

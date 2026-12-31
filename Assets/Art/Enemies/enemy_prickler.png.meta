@@ -52,7 +52,7 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 0
   spriteMeshType: 0
-  alignment: 7
+  alignment: 9
   spritePivot: {x: 0.5, y: 0}
   spritePixelsToUnits: 16
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
@@ -138,7 +138,7 @@ TextureImporter:
         y: 0
         width: 32
         height: 29
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -160,7 +160,7 @@ TextureImporter:
         y: 0
         width: 32
         height: 29
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -182,7 +182,7 @@ TextureImporter:
         y: 0
         width: 32
         height: 29
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -204,7 +204,7 @@ TextureImporter:
         y: 0
         width: 32
         height: 29
-      alignment: 7
+      alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
@@ -214,6 +214,50 @@ TextureImporter:
       bones: []
       spriteID: 551a33c28d48a2f498c153cc1942f523
       internalID: 1918021085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: enemy_prickler_05
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 0
+        width: 32
+        height: 29
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c6f1a7a75f43fa4bb93cffdb5a53568
+      internalID: -383870442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: enemy_prickler_06
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 0
+        width: 32
+        height: 29
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68bcee404a87115458cbf937c618fb98
+      internalID: 450624855
       vertices: []
       indices: 
       edges: []
@@ -237,6 +281,8 @@ TextureImporter:
       enemy_prickler_02: 1590813157
       enemy_prickler_03: 1500053648
       enemy_prickler_04: 1918021085
+      enemy_prickler_05: -383870442
+      enemy_prickler_06: 450624855
       enemy_prickler_1: -5976721112680689273
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0

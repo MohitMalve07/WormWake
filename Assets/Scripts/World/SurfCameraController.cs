@@ -107,7 +107,8 @@ namespace WormWake
         private void ApplyPosition()
         {
             float halfW = WorldScale.RefWidthMeters * 0.5f;
-            float camXM = tavi.WorldX + (halfW - _currentLeftOffsetPx);
+            // Round both parts on their own, or Tavi shakes by one pixel against the screen.
+            float camXM = WorldScale.SnapMetersToPixel(tavi.WorldX) + Mathf.Round(halfW - _currentLeftOffsetPx);
             float camYM = _currentCamYMeters + _cleanStretchOffset;
 
             if (ScreenShakeEnabled && _shakeTrauma > 0.001f)

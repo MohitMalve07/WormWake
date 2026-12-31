@@ -36,6 +36,7 @@ namespace WormWake
         [SerializeField] private GameObject[] townGrowthProps;
         [SerializeField] private Button peddlerButton;
         [SerializeField] private TextMeshProUGUI peddlerLabel;
+        [SerializeField] private Image peddlerIcon;
         [SerializeField] private Button mabelGiftButton;
         [SerializeField] private TextMeshProUGUI mabelGiftLabel;
         [SerializeField] private RewardedAdManager adManager;
@@ -224,6 +225,7 @@ namespace WormWake
                 peddlerButton.gameObject.SetActive(RewardedAdManager.CanOffer(adManager, RewardedAdPlacement.Peddler));
                 int rem = profileService.GetPeddlerCratesRemaining();
                 peddlerButton.interactable = rem > 0;
+                UiKit.SetIcon(peddlerIcon, artLibrary, rem > 0 ? UiIcon.Play : UiIcon.Check);
                 if (peddlerLabel != null)
                     peddlerLabel.text = rem > 0 ? $"PEDDLER {rem}/3" : "CRATES DONE";
             }
@@ -298,7 +300,7 @@ namespace WormWake
             if (logoTransform != null && _logoBaseCaptured)
             {
                 float bobY = Mathf.Round(Mathf.Sin(t * 2.1f) * 3f);
-                logoTransform.anchoredPosition = new Vector2(_logoBasePos.x, _logoBasePos.y + bobY);
+                logoTransform.anchoredPosition = new Vector2(_logoBasePos.x, _logoBasePos.y + PixelText.Snap(bobY));
             }
 
             if (artLibrary != null && artLibrary.mabelHeadFrames != null && artLibrary.mabelHeadFrames.Length > _mabelBaseFrame + 1)

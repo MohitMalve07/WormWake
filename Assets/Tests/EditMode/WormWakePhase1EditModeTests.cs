@@ -129,7 +129,7 @@ namespace WormWake.Tests
             var sim = new TaviSurfSimulation();
             sim.Reset(0f, hf.GetHeight(0f), tuning, prog, kite);
 
-            // 1. Clean landing: holding on downhill matching slope angle.
+            // 1. Clean landing: a dive on a downhill, matching the slope angle.
             float downX = 70f;
             float downY = hf.GetHeight(downX);
             float downSlope = hf.GetSlope(downX);
@@ -138,17 +138,25 @@ namespace WormWake.Tests
             Assert.AreEqual(1, sim.CleanLandingCount);
             Assert.AreEqual(TaviRideMode.GroundedDune, sim.Mode);
 
-            // 2. Plain landing: not holding on downhill.
+            // 2. Plain landing: no dive.
             sim.PlaceForTest(downX, downY + 0.02f, 120f, 120f * downSlope - 10f, TaviRideMode.Airborne);
             sim.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, null, tuning, prog, kite);
             Assert.AreEqual(1, sim.PlainLandingCount);
             Assert.AreEqual(TaviRideMode.GroundedDune, sim.Mode);
 
-            // 3. Face plant: diving hard while holding onto uphill slope (x = -130).
-            float upX = -130f;
+            // 3. A dive begun right above a steep uphill is forgiven...
+            float upX = 100f;
+            for (float x = 100f; x < 500f; x += 1f)
+                if (hf.GetSlope(x) > hf.GetSlope(upX)) upX = x;
             float upY = hf.GetHeight(upX);
             sim.PlaceForTest(upX, upY + 0.1f, 120f, -90f, TaviRideMode.Airborne);
             sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
+            Assert.AreEqual(0, sim.FacePlantCount);
+
+            // ...but one kept up all the way down is a face plant.
+            sim.PlaceForTest(upX - 14f, upY + 12f, 120f, -60f, TaviRideMode.Airborne);
+            for (int i = 0; i < 60 && sim.Mode == TaviRideMode.Airborne; i++)
+                sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
             Assert.AreEqual(1, sim.FacePlantCount);
             Assert.AreEqual(TaviRideMode.FacePlantStuck, sim.Mode);
             Assert.AreEqual(tuning.facePlantStuckSeconds, sim.FacePlantTimer, 0.02f);
@@ -172,7 +180,7 @@ namespace WormWake.Tests
             // First Gust consumes the single charge.
             sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog, kite);
             Assert.AreEqual(0, sim.GustsRemaining);
-            Assert.Greater(sim.Vy, 100f);
+            Assert.Greater(sim.Vy, 80f);
 
             // Second Gust while still airborne without a slam does nothing.
             float vyBefore = sim.Vy;
@@ -216,7 +224,7 @@ namespace WormWake.Tests
             Assert.AreEqual(TaviRideMode.WormRide, tavi.Mode);
             Assert.AreEqual(MabelState.Riding, mabel.State);
 
-            // Release after latch exits cleanly with zero damage.
+            // Letting go keeps the ride; a swipe up leaves it with zero damage.
             int canteensBefore = tavi.Canteens;
             for (int i = 0; i < 20; i++)
             {
@@ -224,6 +232,8 @@ namespace WormWake.Tests
                 tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog, kite);
             }
             tavi.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, mabel, tuning, prog, kite);
+            Assert.AreEqual(TaviRideMode.WormRide, tavi.Mode);
+            tavi.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, mabel, tuning, prog, kite);
             Assert.AreEqual(TaviRideMode.Airborne, tavi.Mode);
             Assert.AreEqual(canteensBefore, tavi.Canteens);
 

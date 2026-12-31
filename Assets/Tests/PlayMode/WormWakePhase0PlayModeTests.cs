@@ -30,7 +30,7 @@ namespace WormWake.Tests
             Assert.AreEqual(16, pp.assetsPPU);
             Assert.AreEqual(216, pp.refResolutionX);
             Assert.AreEqual(384, pp.refResolutionY);
-            Assert.AreEqual(PixelPerfectCamera.GridSnapping.PixelSnapping, pp.gridSnapping);
+            Assert.AreEqual(PixelPerfectCamera.GridSnapping.UpscaleRenderTexture, pp.gridSnapping);
             Assert.AreEqual(PixelPerfectCamera.CropFrame.Pillarbox, pp.cropFrame);
 
             Assert.AreEqual(1f / 60f, Time.fixedDeltaTime, 0.0005f, "Fixed timestep must be 1/60s.");

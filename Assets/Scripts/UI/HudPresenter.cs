@@ -21,6 +21,9 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI flowMultText;
         [SerializeField] private Button pauseButton;
 
+        [Tooltip("Shown while a window is open: the pause button and top bars step aside for it.")]
+        [SerializeField] private GameObject backdropDim;
+
         [SerializeField] private GameObject wormRideBarRoot;
         [SerializeField] private Image wormRideBarFill;
         [SerializeField] private GameObject bossBarRoot;
@@ -48,6 +51,9 @@ namespace WormWake
             ? onboardingText.text
             : string.Empty;
         public Button PauseButton => pauseButton;
+        public GestureHint ActiveGestureHint => _gestureHint != null ? _gestureHint.Current : GestureHint.None;
+
+        private GestureHintView _gestureHint;
 
         public void Configure(
             ArtLibrary art,
@@ -93,6 +99,15 @@ namespace WormWake
             if (pauseButton == null) return;
             pauseButton.onClick.RemoveAllListeners();
             pauseButton.onClick.AddListener(onPause);
+        }
+
+        private void LateUpdate()
+        {
+            if (backdropDim == null) return;
+            Vector3 scale = backdropDim.activeSelf ? Vector3.zero : Vector3.one;
+            if (pauseButton != null) pauseButton.transform.localScale = scale;
+            if (wormRideBarRoot != null) wormRideBarRoot.transform.localScale = scale;
+            if (bossBarRoot != null) bossBarRoot.transform.localScale = scale;
         }
 
         public void ResetForNewRun()
@@ -185,7 +200,7 @@ namespace WormWake
                 if (offSprite != null && onSprite != null)
                 {
                     pip.sprite = lit ? onSprite : offSprite;
-                    pip.color = lit ? Color.white : MiragePalette.DustGray;
+                    pip.color = Color.white;
                 }
                 else
                 {
@@ -204,7 +219,7 @@ namespace WormWake
             }
             if (!active || wormRideBarFill == null) return;
 
-            wormRideBarFill.fillAmount = Mathf.Clamp01(normalizedRemaining);
+            SetFill(wormRideBarFill, normalizedRemaining);
             if (artLibrary != null && artLibrary.uiBarFill?.Length >= 2)
             {
                 wormRideBarFill.sprite = urgent ? artLibrary.uiBarFill[1] : artLibrary.uiBarFill[0];
@@ -216,6 +231,13 @@ namespace WormWake
             }
         }
 
+        // The bar's end moves in whole art pixels.
+        private static void SetFill(Image bar, float amount)
+        {
+            float width = Mathf.Max(PixelText.UnitsPerPixel, bar.rectTransform.rect.width);
+            bar.fillAmount = PixelText.Snap(Mathf.Clamp01(amount) * width) / width;
+        }
+
         public void UpdateBossBar(bool active, float healthNormalized, string bossName)
         {
             if (active != _lastBossVisible && bossBarRoot != null)
@@ -225,7 +247,7 @@ namespace WormWake
             }
             if (!active) return;
 
-            if (bossBarFill != null) bossBarFill.fillAmount = Mathf.Clamp01(healthNormalized);
+            if (bossBarFill != null) SetFill(bossBarFill, healthNormalized);
             if (bossNameText != null && bossName != _lastBossName)
             {
                 _lastBossName = bossName ?? string.Empty;
@@ -244,7 +266,7 @@ namespace WormWake
             }
         }
 
-        public void ShowOnboardingCue(string message)
+        public void ShowOnboardingCue(string message, GestureHint hint = GestureHint.None)
         {
             if (onboardingPill == null || onboardingText == null) return;
             if (string.IsNullOrEmpty(message))
@@ -254,11 +276,14 @@ namespace WormWake
             }
             onboardingText.text = message.ToUpperInvariant();
             onboardingPill.SetActive(true);
+            if (_gestureHint == null) _gestureHint = GestureHintView.Create((RectTransform)onboardingPill.transform);
+            _gestureHint.Show(hint);
         }
 
         public void ClearOnboardingCue()
         {
             if (onboardingPill != null) onboardingPill.SetActive(false);
+            if (_gestureHint != null) _gestureHint.Show(GestureHint.None);
             if (onboardingText != null) onboardingText.text = string.Empty;
         }
 

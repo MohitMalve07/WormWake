@@ -18,7 +18,17 @@ namespace WormWake
     public class TaviSurfSimulation
     {
         private const float MinimumWormRideLatchSeconds = 0.18f;
-        private const float FirstRideHoldSeconds = 0.5f;
+        /// <summary>A tap or swipe made this long before it can act still counts.</summary>
+        private const float InputBufferSeconds = 0.15f;
+        /// <summary>A dive younger than this never face-plants, so a swipe up near the sand is safe to start.</summary>
+        private const float FacePlantGraceSeconds = 0.10f;
+        private const float FacePlantSlopeDeg = 14f;
+        /// <summary>A drag that steered the dive only turns into a brake if it is kept up this long on the sand.</summary>
+        private const float BrakeAfterDiveSeconds = 0.35f;
+        /// <summary>Leaving the sand for less than this over a bump is still riding, not a flight.</summary>
+        private const float SkimSeconds = 0.10f;
+        /// <summary>Share of upward speed kept when a dive starts, so Tavi drops the moment you tap.</summary>
+        private const float DiveKeepRise = 0.35f;
 
         public float X { get; private set; }
         public float Y { get; private set; }
@@ -36,8 +46,28 @@ namespace WormWake
         public float FacePlantTimer { get; private set; }
         public float InvulnerabilityTimer { get; private set; }
         public float WormRideElapsed { get; private set; }
-        /// <summary>First ride only: a player who has not held yet stays on, with time to read "HOLD TO RIDE!".</summary>
-        public bool KeepOnMabelUntilHeld { get; set; }
+        /// <summary>First ride only: Mabel's dive throws Tavi clear instead of costing relics and a canteen.</summary>
+        public bool ThrowClearOnMabelDive { get; set; }
+        /// <summary>Started by a tap in the air. Lasts until Tavi lands, slams, gets hit or swipes up.</summary>
+        public bool IsDiving { get; private set; }
+        /// <summary>Started by a clean dive or a tap on a downhill. Lasts until the valley.</summary>
+        public bool IsTucked { get; private set; }
+        public bool IsBraking { get; private set; }
+        /// <summary>Lift of the next swipe up, 1 = full. The scarf shows it.</summary>
+        public float SwipeStrength { get; private set; } = 1f;
+        /// <summary>Learners may jump as often as they like.</summary>
+        public bool NeverTires { get; set; }
+        /// <summary>The dive has gone on too long to have been the start of a swipe up.</summary>
+        public bool IsCommittedDive => IsDiving && _diveElapsed >= InputBufferSeconds;
+
+        private bool _wasHolding;
+        private float _brakeWait;
+        private float _diveBuffer;
+        private float _upBuffer;
+        private float _diveElapsed;
+        private float _airTime;
+        private float _vyBeforeDive;
+        private float _sandRest;
 
         public int CleanLandingCount { get; private set; }
         public int CurrentConsecutiveCleanLandings { get; private set; }
@@ -60,6 +90,7 @@ namespace WormWake
         public event Action<LandingOutcome> OnLandingResolved;
         public event Action<int> OnSlam;
         public event Action OnGustTriggered;
+        public event Action OnDiveStarted;
         public event Action<int, int> OnCanteensChanged;
         /// <summary>Raised only by real damage, never by a refill or revive.</summary>
         public event Action OnDamaged;
@@ -77,7 +108,7 @@ namespace WormWake
         {
             X = startX;
             Y = startY;
-            float baseSpeed = tuning != null ? tuning.minSpeed + 22f : 92f;
+            float baseSpeed = tuning != null ? tuning.minSpeed + 18f : 74f;
             Speed = baseSpeed;
             Vx = baseSpeed;
             Vy = 0f;
@@ -110,11 +141,36 @@ namespace WormWake
             IsOnUpperRooftop = false;
             IsDualRoadRegion = false;
             SinkerHoldTimer = 0f;
+            ThrowClearOnMabelDive = false;
+            NeverTires = false;
+            _wasHolding = false;
+            SwipeStrength = 1f;
+            _sandRest = 0f;
+            ClearMoves();
         }
 
-        public void ApplyThermalVentLaunch(float upSpeed = 205f)
+        private void ClearMoves()
+        {
+            IsDiving = false;
+            IsTucked = false;
+            IsBraking = false;
+            _brakeWait = 0f;
+            _diveBuffer = 0f;
+            _upBuffer = 0f;
+        }
+
+        private void EnterAir()
         {
             Mode = TaviRideMode.Airborne;
+            _airTime = 0f;
+            IsDiving = false;
+            IsTucked = false;
+            IsBraking = false;
+        }
+
+        public void ApplyThermalVentLaunch(float upSpeed = 168f)
+        {
+            EnterAir();
             Vy = Mathf.Max(Vy, upSpeed);
             SinkerHoldTimer = 0f;
             UpdateBoardTiltFromVelocity();
@@ -151,11 +207,11 @@ namespace WormWake
         {
             int prev = Canteens;
             Canteens = 1;
-            Mode = TaviRideMode.Airborne;
-            Vy = 135f;
-            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 45f);
-            float minSpd = tuning != null ? tuning.minSpeed : 70f;
-            float maxSpd = tuning != null ? tuning.maxSpeed : 190f;
+            EnterAir();
+            Vy = 108f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 56f) + 36f);
+            float minSpd = tuning != null ? tuning.minSpeed : 56f;
+            float maxSpd = tuning != null ? tuning.maxSpeed : 152f;
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), minSpd, maxSpd);
             InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
             UpdateBoardTiltFromVelocity();
@@ -167,12 +223,23 @@ namespace WormWake
 
         public void ApplyFreeSneeze(GameTuningConfig tuning)
         {
-            Mode = TaviRideMode.Airborne;
-            Vy = 120f;
-            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 40f);
+            EnterAir();
+            Vy = 96f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 56f) + 32f);
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
             InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
             UpdateBoardTiltFromVelocity();
+        }
+
+        /// <summary>A hit throws Tavi up and out of whatever hurt.</summary>
+        public void KnockUp(float minY, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        {
+            EnterAir();
+            Y = Mathf.Max(Y, minY);
+            Vx = Mathf.Max(Vx, tuning.minSpeed);
+            Vy = 84f;
+            Speed = Mathf.Sqrt(Vx * Vx + Vy * Vy);
+            GustsRemaining = kiteMods.MaxGustsPerFlight;
         }
 
         public void PlaceForTest(
@@ -192,6 +259,10 @@ namespace WormWake
             GustsRemaining = maxGusts;
             FacePlantTimer = 0f;
             WormRideElapsed = 0f;
+            _wasHolding = false;
+            _airTime = SkimSeconds;
+            SwipeStrength = 1f;
+            ClearMoves();
         }
 
         public void Step(
@@ -210,6 +281,21 @@ namespace WormWake
                 InvulnerabilityTimer = Mathf.Max(0f, InvulnerabilityTimer - dt);
             }
 
+            // Only a new press counts. Keeping the thumb down steers, but never dives again by itself.
+            _diveBuffer = Mathf.Max(0f, _diveBuffer - dt);
+            _upBuffer = Mathf.Max(0f, _upBuffer - dt);
+            if (input.IsHolding && !_wasHolding)
+            {
+                _diveBuffer = InputBufferSeconds;
+                _brakeWait = 0f;
+            }
+            _wasHolding = input.IsHolding;
+            if (input.GustFlickTriggered)
+            {
+                _upBuffer = InputBufferSeconds;
+                _diveBuffer = 0f;
+            }
+
             float gravScale = progMods.GravityScale > 0f ? progMods.GravityScale : 1f;
             float accelScale = progMods.SpeedAccelScale > 0f ? progMods.SpeedAccelScale : 1f;
 
@@ -225,7 +311,7 @@ namespace WormWake
                     StepAirborne(dt, input, terrain, mabelArch, tuning, progMods, kiteMods, gravScale);
                     break;
                 case TaviRideMode.WormRide:
-                    StepWormRide(dt, input, mabelArch, tuning);
+                    StepWormRide(dt, mabelArch, tuning);
                     break;
             }
 
@@ -242,6 +328,8 @@ namespace WormWake
             Y = archY;
             Vy = 0f;
             Mode = TaviRideMode.WormRide;
+            SwipeStrength = 1f;
+            ClearMoves();
             WormRideElapsed = 0f;
             GustsRemaining = kiteMods.MaxGustsPerFlight;
             SlamChainCount = 0;
@@ -251,9 +339,10 @@ namespace WormWake
 
         public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods, float slamPowerScale = 1f)
         {
-            Mode = TaviRideMode.Airborne;
+            EnterAir();
             SlamChainCount++;
             SlamCount++;
+            SwipeStrength = 1f;
             if (SlamChainCount > MaxSlamChain) MaxSlamChain = SlamChainCount;
             float bounceScale = Mathf.Lerp(1f, Mathf.Clamp(slamPowerScale > 0f ? slamPowerScale : 1f, 0.5f, 1.8f), 0.45f);
             Vy = tuning.slamBounceUp * bounceScale;
@@ -284,9 +373,9 @@ namespace WormWake
 
             if (IsAlive)
             {
-                Mode = TaviRideMode.Airborne;
-                Vy = 115f;
-                Vx = Mathf.Max(Vx, tuning.minSpeed + 35f);
+                EnterAir();
+                Vy = 92f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 28f);
                 Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
                 UpdateBoardTiltFromVelocity();
             }
@@ -319,46 +408,64 @@ namespace WormWake
             float accelScale,
             RunKiteModifiers kiteMods)
         {
+            _sandRest += dt;
+            if (_sandRest >= tuning.swipeUpRestSeconds) SwipeStrength = 1f;
+
             float slope = terrain.GetSlope(X);
             float theta = Mathf.Atan(slope);
-            float g = (input.IsHolding ? tuning.heavyGravity : tuning.lightGravity) * gravScale;
+            if (_upBuffer > 0f)
+            {
+                SinkerHoldTimer = 0f;
+                TakeoffDuneIndex = terrain.TryGetSegmentAt(X, out var hopSeg) ? hopSeg.index : -1;
+                GustsRemaining = kiteMods.MaxGustsPerFlight;
+                GustsUsedThisFlight = 0;
+                SlamChainCount = 0;
+                EnterAir();
+                SwipeUp(tuning, 1f);
+                return;
+            }
+
+            if (slope >= 0f)
+            {
+                IsTucked = false;
+            }
+            else if (_diveBuffer > 0f && slope < -0.02f)
+            {
+                IsTucked = true;
+                _diveBuffer = 0f;
+            }
+
+            _brakeWait = input.SlideX > -0.25f ? 0f : _brakeWait - dt;
+            IsBraking = SinkerHoldTimer <= 0f && _brakeWait <= 0f && input.SlideX < -0.25f;
+            if (IsBraking) IsTucked = false;
+
+            float g = (IsTucked ? tuning.tuckGravity : tuning.lightGravity) * gravScale;
 
             // Downhill (negative slope) accelerates; uphill decelerates.
             float slopeAccel = -g * Mathf.Sin(theta) * accelScale;
             Speed += slopeAccel * dt;
 
-            // Deliberate braking when holding and sliding back on sand so player can invite Mabel closer.
+            // Deliberate braking by dragging back on sand so player can invite Mabel closer.
             // Salt Mirror is slick: brakes barely work (25% effectiveness) and surface drag is much lower.
             if (SinkerHoldTimer > 0f)
             {
-                if (input.GustFlickTriggered && GustsRemaining > 0)
-                {
-                    SinkerHoldTimer = 0f;
-                    Mode = TaviRideMode.Airborne;
-                    Vy = Mathf.Max(Vy, tuning.gustUpSpeed);
-                    GustsRemaining--;
-                    GustsUsedThisFlight++;
-                    UpdateBoardTiltFromVelocity();
-                    OnGustTriggered?.Invoke();
-                    return;
-                }
                 SinkerHoldTimer = Mathf.Max(0f, SinkerHoldTimer - dt);
-                Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 120f * dt);
+                Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 77f * dt);
             }
-            else if (input.IsHolding && input.SlideX < -0.25f)
+            else if (IsBraking)
             {
                 float brakeStrength = Mathf.InverseLerp(-0.25f, -1f, input.SlideX);
                 float brakeMult = IsSlickSaltSurface ? 0.25f : 1f;
-                Speed -= 190f * brakeStrength * brakeMult * dt;
+                Speed -= 122f * brakeStrength * brakeMult * dt;
             }
-            else if (Speed < tuning.minSpeed + 14f)
+            else if (Speed < tuning.minSpeed + 11f)
             {
                 // Gentle baseline push keeps endless surfing lively even on gentle rises.
-                Speed += 18f * dt;
+                Speed += 11.5f * dt;
             }
 
             // Light surface drag at extreme top speeds (much lower on slick Salt Mirror).
-            float dragRate = IsSlickSaltSurface ? 0.015f : 0.06f;
+            float dragRate = IsSlickSaltSurface ? 0.012f : 0.048f;
             Speed -= Speed * dragRate * dt;
             Speed = Mathf.Clamp(Speed, tuning.minSpeed, tuning.maxSpeed);
 
@@ -367,7 +474,7 @@ namespace WormWake
             float nextX = X + vx * dt;
             float groundNextY = terrain.GetHeight(nextX);
 
-            if (!input.IsHolding)
+            if (!IsTucked)
             {
                 float ballisticY = Y + vy * dt - 0.5f * g * dt * dt;
                 // 0.001 m epsilon prevents flat/floating-point noise while matching exact centripetal launch (v^2*|y''| > g) at 60 Hz.
@@ -378,7 +485,7 @@ namespace WormWake
                     Y = ballisticY;
                     Vx = vx;
                     Vy = vy - g * dt;
-                    Mode = TaviRideMode.Airborne;
+                    EnterAir();
                     GustsRemaining = kiteMods.MaxGustsPerFlight;
                     GustsUsedThisFlight = 0;
                     SlamChainCount = 0;
@@ -404,43 +511,33 @@ namespace WormWake
             RunKiteModifiers kiteMods,
             float gravScale)
         {
-            if (input.GustFlickTriggered && GustsRemaining > 0)
+            if (_upBuffer > 0f && GustsRemaining > 0)
             {
                 if (Vy < -10f) GustSaveCount++;
-                float gustLift = progMods.GustLiftMultiplier > 0f ? progMods.GustLiftMultiplier : 1f;
-                Vy = Mathf.Max(Vy, tuning.gustUpSpeed * gustLift);
-                GustsRemaining--;
-                GustsUsedThisFlight++;
-                OnGustTriggered?.Invoke();
+                // Every swipe starts with a press, so undo the split-second dive that press began.
+                if (IsDiving && _diveElapsed < InputBufferSeconds) Vy = Mathf.Max(Vy, _vyBeforeDive);
+                IsDiving = false;
+                SwipeUp(tuning, progMods.GustLiftMultiplier > 0f ? progMods.GustLiftMultiplier : 1f);
             }
-
-            float g = (input.IsHolding ? tuning.heavyGravity : tuning.lightGravity) * gravScale;
-
-            // Steerable dive: slide forward to stretch dive across crests, back to drop sharply.
-            if (input.IsHolding)
+            else if (_diveBuffer > 0f && !IsDiving)
             {
-                if (Mathf.Abs(input.SlideX) > 0.1f)
-                {
-                    float targetVx = Mathf.Lerp(tuning.minSpeed * 0.72f, tuning.maxSpeed, (input.SlideX + 1f) * 0.5f);
-                    Vx = Mathf.MoveTowards(Vx, targetVx, 240f * dt);
-                }
-
-                if (input.SlideX < -0.15f)
-                {
-                    float steepFactor = Mathf.Lerp(1f, 1.25f, Mathf.InverseLerp(-0.15f, -1f, input.SlideX));
-                    g *= steepFactor;
-                }
-                else if (input.SlideX > 0.15f)
-                {
-                    float stretchFactor = Mathf.Lerp(1f, 0.78f, Mathf.InverseLerp(0.15f, 1f, input.SlideX));
-                    g *= stretchFactor;
-                }
+                IsDiving = true;
+                _diveElapsed = 0f;
+                _diveBuffer = 0f;
+                _vyBeforeDive = Vy;
+                Vy = DiveStartVy(Vy);
+                OnDiveStarted?.Invoke();
             }
 
             float prevY = Y;
-            Vy -= g * dt;
-            X += Vx * dt;
-            Y += Vy * dt;
+            _diveElapsed += dt;
+            _airTime += dt;
+            float x = X, y = Y, vx = Vx, vy = Vy;
+            StepFlight(ref x, ref y, ref vx, ref vy, IsDiving, input.SlideX, gravScale, dt, tuning);
+            X = x;
+            Y = y;
+            Vx = vx;
+            Vy = vy;
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
             UpdateBoardTiltFromVelocity();
 
@@ -464,21 +561,105 @@ namespace WormWake
             if (Y <= groundY)
             {
                 Y = groundY;
-                ResolveLanding(input.IsHolding, terrain, tuning, progMods, kiteMods);
+                if (_airTime < SkimSeconds && !IsDiving && GustsUsedThisFlight == 0 && SlamChainCount == 0)
+                {
+                    // No landing here: it would cost speed and the clean streak for something nobody can see.
+                    Mode = TaviRideMode.GroundedDune;
+                    float skimRad = Mathf.Atan(terrain.GetSlope(X));
+                    Vx = Speed * Mathf.Cos(skimRad);
+                    Vy = Speed * Mathf.Sin(skimRad);
+                    return;
+                }
+                ResolveLanding(terrain, tuning, progMods, kiteMods);
             }
         }
 
+        private void SwipeUp(GameTuningConfig tuning, float liftScale)
+        {
+            _upBuffer = 0f;
+            // Rising already? Keep half of it, so a swipe near a crest pays more than one in a valley.
+            // Swiping over and over gets weaker, so hopping past everything is no plan.
+            Vy = Mathf.Max(0f, Vy) * 0.5f + tuning.gustUpSpeed * liftScale * SwipeStrength;
+            Vx *= tuning.swipeUpSpeedKeep;
+            if (!NeverTires) SwipeStrength = Mathf.Max(tuning.swipeUpTireFloor, SwipeStrength - tuning.swipeUpTireStep);
+            _sandRest = 0f;
+            GustsRemaining--;
+            GustsUsedThisFlight++;
+            UpdateBoardTiltFromVelocity();
+            OnGustTriggered?.Invoke();
+        }
+
+        private static float DiveStartVy(float vy) => vy > 0f ? vy * DiveKeepRise : vy;
+
+        /// <summary>One step of flight. The landing marker and the balance bots use this too, so they never disagree with the ride.</summary>
+        public static void StepFlight(
+            ref float x, ref float y, ref float vx, ref float vy,
+            bool diving, float slideX, float gravScale, float dt, GameTuningConfig tuning)
+        {
+            float g = (diving ? tuning.heavyGravity : tuning.lightGravity) * gravScale;
+
+            // Steerable dive: slide forward to stretch dive across crests, back to drop sharply.
+            if (diving)
+            {
+                if (Mathf.Abs(slideX) > 0.1f)
+                {
+                    float targetVx = Mathf.Lerp(tuning.minSpeed * 0.72f, tuning.maxSpeed, (slideX + 1f) * 0.5f);
+                    vx = Mathf.MoveTowards(vx, targetVx, 154f * dt);
+                }
+
+                if (slideX < -0.15f) g *= Mathf.Lerp(1f, 1.25f, Mathf.InverseLerp(-0.15f, -1f, slideX));
+                else if (slideX > 0.15f) g *= Mathf.Lerp(1f, 0.78f, Mathf.InverseLerp(0.15f, 1f, slideX));
+            }
+
+            vy -= g * dt;
+            x += vx * dt;
+            y += vy * dt;
+        }
+
+        public static LandingOutcome ClassifyLanding(float vx, float vy, float slopeDeg, bool diving, float diveElapsed, float cleanToleranceDeg)
+        {
+            if (!diving) return LandingOutcome.Plain;
+            if (slopeDeg > FacePlantSlopeDeg) return diveElapsed >= FacePlantGraceSeconds ? LandingOutcome.FacePlant : LandingOutcome.Plain;
+            float velDeg = Mathf.Atan2(vy, Mathf.Max(1f, vx)) * Mathf.Rad2Deg;
+            return slopeDeg < -4f && Mathf.Abs(velDeg - slopeDeg) <= cleanToleranceDeg ? LandingOutcome.Clean : LandingOutcome.Plain;
+        }
+
+        /// <summary>Where Tavi comes down if the player dives now (or keeps diving), and how that landing goes.</summary>
+        public bool PredictDiveLanding(
+            DuneHeightfield terrain, GameTuningConfig tuning, RunProgressionModifiers progMods, float slideX,
+            out float landX, out LandingOutcome outcome, float dt = 1f / 60f)
+        {
+            float x = X, y = Y, vx = Vx, vy = IsDiving ? Vy : DiveStartVy(Vy);
+            float elapsed = IsDiving ? _diveElapsed : 0f;
+            float gravScale = progMods.GravityScale > 0f ? progMods.GravityScale : 1f;
+            outcome = LandingOutcome.Plain;
+            for (float t = 0f; t < 1.5f; t += dt)
+            {
+                StepFlight(ref x, ref y, ref vx, ref vy, true, slideX, gravScale, dt, tuning);
+                elapsed += dt;
+                if (y > terrain.GetHeight(x)) continue;
+                outcome = ClassifyLanding(vx, vy, terrain.GetSlopeAngleDeg(x), true, elapsed, tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg);
+                landX = x;
+                return true;
+            }
+            landX = x;
+            return false;
+        }
+
         private void ResolveLanding(
-            bool isHolding,
             DuneHeightfield terrain,
             GameTuningConfig tuning,
             RunProgressionModifiers progMods,
             RunKiteModifiers kiteMods)
         {
-            float velAngleDeg = Mathf.Atan2(Vy, Mathf.Max(1f, Vx)) * Mathf.Rad2Deg;
             float slopeAngleDeg = terrain.GetSlopeAngleDeg(X);
-            float angleDiff = Mathf.Abs(velAngleDeg - slopeAngleDeg);
             float cleanTolerance = tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg;
+            LandingOutcome outcome = ClassifyLanding(Vx, Vy, slopeAngleDeg, IsDiving, _diveElapsed, cleanTolerance);
+            bool blindDive = IsDiving;
+            // Come out of a dive already crouched, so one tap both lands and rides the slope.
+            IsTucked = IsDiving && slopeAngleDeg < 0f;
+            IsDiving = false;
+            _brakeWait = BrakeAfterDiveSeconds;
             float cleanBonusMult = progMods.CleanLandingBonusMultiplier > 0f ? progMods.CleanLandingBonusMultiplier : 1f;
 
             GustsRemaining = kiteMods.MaxGustsPerFlight;
@@ -490,7 +671,7 @@ namespace WormWake
             bool clearedWholeDune = TakeoffDuneIndex >= 0 && landingIndex - TakeoffDuneIndex >= 2;
             TakeoffDuneIndex = -1;
 
-            if ((isHolding && slopeAngleDeg > 6f) || (slopeAngleDeg > 10f && velAngleDeg < -20f))
+            if (outcome == LandingOutcome.FacePlant)
             {
                 Mode = TaviRideMode.FacePlantStuck;
                 FacePlantTimer = tuning.facePlantStuckSeconds;
@@ -509,10 +690,10 @@ namespace WormWake
                 OnExpressDuneCleared?.Invoke();
             }
 
-            if (isHolding && slopeAngleDeg < -4f && angleDiff <= cleanTolerance)
+            if (outcome == LandingOutcome.Clean)
             {
                 // Sunken City Dive Use #5: diving onto a cracked rooftop breaks through to the rich lower street!
-                if (IsOnUpperRooftop && landSeg.isCrackedRoofEligible && Vy < -55f)
+                if (IsOnUpperRooftop && landSeg.isCrackedRoofEligible && Vy < -44f)
                 {
                     IsOnUpperRooftop = false;
                     OnCrackedRoofBroken?.Invoke();
@@ -525,6 +706,7 @@ namespace WormWake
                 Vy = Speed * Mathf.Sin(slopeRad);
                 BoardTiltIndex = AngleToTiltIndex(slopeAngleDeg);
                 CleanLandingCount++;
+                SwipeStrength = 1f;
                 CurrentConsecutiveCleanLandings++;
                 if (CurrentConsecutiveCleanLandings > MaxConsecutiveCleanLandings)
                     MaxConsecutiveCleanLandings = CurrentConsecutiveCleanLandings;
@@ -533,7 +715,7 @@ namespace WormWake
             }
 
             Mode = TaviRideMode.GroundedDune;
-            Speed = Mathf.Clamp(Speed * 0.94f, tuning.minSpeed, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Speed * (blindDive ? tuning.blindDiveSpeedKeep : 0.94f), tuning.minSpeed, tuning.maxSpeed);
             float plainRad = slopeAngleDeg * Mathf.Deg2Rad;
             Vx = Speed * Mathf.Cos(plainRad);
             Vy = Speed * Mathf.Sin(plainRad);
@@ -545,22 +727,27 @@ namespace WormWake
 
         private void StepWormRide(
             float dt,
-            InputFrame input,
             IMabelArchSurface mabelArch,
             GameTuningConfig tuning)
         {
             if (mabelArch == null || !mabelArch.IsArchRideable)
             {
-                Mode = TaviRideMode.Airborne;
-                Vy = Mathf.Max(Vy, 80f);
+                EnterAir();
+                Vy = Mathf.Max(Vy, 64f);
                 return;
             }
 
             if (mabelArch.HasDiveTimerExpired)
             {
-                Mode = TaviRideMode.Airborne;
-                Vy = 95f;
-                Vx = Mathf.Max(Vx, tuning.minSpeed + 20f);
+                EnterAir();
+                Vy = 76f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 16f);
+                if (ThrowClearOnMabelDive)
+                {
+                    mabelArch.NotifyTaviExitedSafely();
+                    OnWormRideExited?.Invoke(true);
+                    return;
+                }
                 ApplyDamage(1, tuning, "DIVE");
                 mabelArch.NotifyTaviFailedDive();
                 OnWormRideExited?.Invoke(false);
@@ -568,17 +755,16 @@ namespace WormWake
             }
 
             WormRideElapsed += dt;
-            // The hold that dived onto her does not count, only one kept up on her back.
-            if (input.IsHolding && WormRideElapsed >= FirstRideHoldSeconds) KeepOnMabelUntilHeld = false;
-            Speed = Mathf.Clamp(Speed + 18f * dt, tuning.minSpeed + 25f, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Speed + 11.5f * dt, tuning.minSpeed + 20f, tuning.maxSpeed);
             X += Speed * dt;
 
             bool stillOnArch = mabelArch.TrySampleArch(X, out float archY, out float archSlope);
-            if (!stillOnArch || (!input.IsHolding && !KeepOnMabelUntilHeld && WormRideElapsed >= MinimumWormRideLatchSeconds))
+            if (!stillOnArch || (_upBuffer > 0f && WormRideElapsed >= MinimumWormRideLatchSeconds))
             {
-                Mode = TaviRideMode.Airborne;
+                ClearMoves();
+                EnterAir();
                 Vx = Speed;
-                Vy = Mathf.Max(110f, archSlope * Speed + 85f);
+                Vy = Mathf.Max(88f, archSlope * Speed + 68f);
                 mabelArch.NotifyTaviExitedSafely();
                 UpdateBoardTiltFromVelocity();
                 OnWormRideExited?.Invoke(true);

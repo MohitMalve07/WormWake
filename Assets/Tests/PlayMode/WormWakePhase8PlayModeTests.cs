@@ -49,9 +49,9 @@ namespace WormWake.Tests
             Assert.IsTrue(tavi.Simulation.IsOnUpperRooftop);
 
             run.TransitionToRegion(RegionId.BlackGlass, immediate: true);
-            tavi.Simulation.ApplyThermalVentLaunch(210f);
+            tavi.Simulation.ApplyThermalVentLaunch(168f);
             Assert.AreEqual(TaviRideMode.Airborne, tavi.Mode);
-            Assert.GreaterOrEqual(tavi.Simulation.Vy, 200f);
+            Assert.GreaterOrEqual(tavi.Simulation.Vy, 160f);
 
             // Cactus Boots allows slamming Prickler & Tumbler safely!
             run.SelectKite(KiteType.CactusBoots);

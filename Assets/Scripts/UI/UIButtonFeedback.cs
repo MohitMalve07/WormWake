@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -6,25 +7,26 @@ using UnityEngine.UI;
 namespace WormWake
 {
     /// <summary>
-    /// Tactile spring press feedback + optional pixel sprite swap for uGUI buttons.
+    /// Press feedback for uGUI buttons: the face sinks onto its base and takes its label and icon with it.
+    /// Also dims the label while the button is off.
     /// IMPORTANT (Hell Fall audit fix): never disables this Behaviour, because setting
     /// enabled = false blocks uGUI ExecuteEvents pointer callbacks permanently.
     /// </summary>
     public class UIButtonFeedback : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
     {
-        [SerializeField] private float pressedScale = 0.93f;
-        [SerializeField] private float pressDuration = 0.06f;
-        [SerializeField] private float releaseDuration = 0.16f;
+        /// <summary>How far the pressed art's face sinks. Scaling would break the pixel grid.</summary>
+        private const float PressPx = 3f * PixelText.UnitsPerPixel;
+
         [SerializeField] private Image targetImage;
         [SerializeField] private Sprite normalSprite;
         [SerializeField] private Sprite pressedSprite;
         [SerializeField] private bool playHaptic = true;
 
         private Selectable _selectable;
-        private Vector3 _baseScale = Vector3.one;
-        private bool _baseScaleCaptured;
         private bool _isPressed;
-        private Coroutine _animRoutine;
+        private TMP_Text _label;
+        private Color _labelColor;
+        private bool _shownOff;
 
         public void ConfigureSprites(Image img, Sprite normal, Sprite pressed)
         {
@@ -41,30 +43,32 @@ namespace WormWake
         {
             _selectable = GetComponent<Selectable>();
             if (targetImage == null) targetImage = GetComponent<Image>();
-            CaptureBaseScale();
+            _label = GetComponentInChildren<TMP_Text>(true);
+            if (_label != null) _labelColor = _label.color;
+        }
+
+        private void LateUpdate()
+        {
+            bool off = _selectable != null && !_selectable.interactable;
+            if (off == _shownOff || _label == null) return;
+            _shownOff = off;
+            _label.color = off ? MiragePalette.Linen : _labelColor;
         }
 
         private void OnDisable()
         {
-            if (_animRoutine != null)
-            {
-                StopCoroutine(_animRoutine);
-                _animRoutine = null;
-            }
-            _isPressed = false;
-            if (_baseScaleCaptured) transform.localScale = _baseScale;
-            if (targetImage != null && normalSprite != null) targetImage.sprite = normalSprite;
+            if (_isPressed) Release();
         }
 
         public void OnPointerDown(PointerEventData eventData)
         {
             if (_selectable != null && !_selectable.interactable) return;
-            CaptureBaseScale();
+            if (_isPressed) return;
             _isPressed = true;
             if (playHaptic) MobileHaptics.UiTap();
             AudioManager.Instance?.PlaySfx("ui_tap");
             if (targetImage != null && pressedSprite != null) targetImage.sprite = pressedSprite;
-            StartScaleAnim(pressedScale, pressDuration, JuiceEase.OutCubic);
+            Move(-PressPx);
         }
 
         public void OnPointerUp(PointerEventData eventData)
@@ -83,34 +87,18 @@ namespace WormWake
         {
             _isPressed = false;
             if (targetImage != null && normalSprite != null) targetImage.sprite = normalSprite;
-            StartScaleAnim(1f, releaseDuration, JuiceEase.OutBack);
+            Move(PressPx);
         }
 
-        private void CaptureBaseScale()
+        private void Move(float y)
         {
-            if (_baseScaleCaptured) return;
-            _baseScale = transform.localScale;
-            _baseScaleCaptured = true;
-        }
-
-        private void StartScaleAnim(float targetMultiplier, float duration, System.Func<float, float> ease)
-        {
-            if (!isActiveAndEnabled) return;
-            if (_animRoutine != null) StopCoroutine(_animRoutine);
-            Vector3 from = transform.localScale;
-            Vector3 to = _baseScale * targetMultiplier;
-            _animRoutine = StartCoroutine(RunScale(from, to, duration, ease));
-        }
-
-        private IEnumerator RunScale(Vector3 from, Vector3 to, float duration, System.Func<float, float> ease)
-        {
-            yield return JuiceEase.Tween(
-                duration,
-                k => transform.localScale = Vector3.LerpUnclamped(from, to, k),
-                ease,
-                unscaled: true);
-            transform.localScale = to;
-            _animRoutine = null;
+            var offset = new Vector2(0f, y);
+            if (pressedSprite == null)
+            {
+                ((RectTransform)transform).anchoredPosition += offset;
+                return;
+            }
+            foreach (Transform child in transform) ((RectTransform)child).anchoredPosition += offset;
         }
     }
 }

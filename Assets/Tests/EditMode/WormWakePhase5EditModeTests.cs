@@ -8,21 +8,20 @@ namespace WormWake.Tests
     public class WormWakePhase5EditModeTests
     {
         [Test]
-        public void ResponsiveCanvasScaler_MatchesWidthOnPortraitAndHeightOnTablet()
+        public void ResponsiveCanvasScaler_UsesTheSameWholeZoomAsTheCamera()
         {
             var go = new GameObject("TestScaler");
             var scaler = go.AddComponent<CanvasScaler>();
-            scaler.referenceResolution = new Vector2(432f, 768f);
             var responsive = go.AddComponent<ResponsiveCanvasScaler>();
 
             responsive.ApplyForResolution(1080, 1920); // 9:16
-            Assert.AreEqual(0f, responsive.CurrentMatch, 0.001f);
+            Assert.AreEqual(2.5f, scaler.scaleFactor, 0.001f); // camera zoom 5, 2 units per art pixel
 
-            responsive.ApplyForResolution(1080, 2400); // 9:20
-            Assert.AreEqual(0f, responsive.CurrentMatch, 0.001f);
+            responsive.ApplyForResolution(720, 1600); // small 9:20
+            Assert.AreEqual(1.5f, scaler.scaleFactor, 0.001f);
 
             responsive.ApplyForResolution(1536, 2048); // 3:4 tablet
-            Assert.AreEqual(1f, responsive.CurrentMatch, 0.001f);
+            Assert.AreEqual(2.5f, scaler.scaleFactor, 0.001f);
 
             Object.DestroyImmediate(go);
         }

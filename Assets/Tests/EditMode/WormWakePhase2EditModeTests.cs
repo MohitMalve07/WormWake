@@ -196,7 +196,8 @@ namespace WormWake.Tests
             Assert.IsTrue(director.IsFirstRunProtected);
             Assert.Contains(OnboardingBeatKind.Prompt, beats);
 
-            for (int i = 0; i < 65; i++) director.Step(1f);
+            // Nobody does the three lessons here, so each one waits its full time.
+            for (int i = 0; i < 95; i++) director.Step(1f);
             Assert.Contains(OnboardingBeatKind.SpawnSingleScuttle, beats);
             Assert.Contains(OnboardingBeatKind.SpawnDoubleScuttleWithDew, beats);
             Assert.Contains(OnboardingBeatKind.WakeMabel, beats);

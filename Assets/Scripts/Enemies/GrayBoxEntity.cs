@@ -4,7 +4,7 @@ namespace WormWake
 {
     /// <summary>
     /// Pooled enemy entity supporting Scuttle, Prickler, and Snatcher with final Pixel-Core art,
-    /// 4-frame idle / 0.3s warning / 25% squash hit animation, HP for Pip softening, and flee state.
+    /// 4-frame idle, then 0.3s warning and 25% squash hit frames, HP for Pip softening, and flee state.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class GrayBoxEntity : MonoBehaviour, IPoolable
@@ -97,10 +97,13 @@ namespace WormWake
             }
             else if (_frames != null && _frames.Length >= 4 && _spriteRenderer != null)
             {
-                int idx = HitSquashTimer > 0f
-                    ? 3
-                    : (WarningTimer > 0f ? 2 : (Mathf.FloorToInt(_animClock * 5f) & 1));
+                // The strip is idle frames, then warning, then hit.
+                int idle = _frames.Length - 2;
+                int idx = HitSquashTimer > 0f ? idle + 1
+                    : WarningTimer > 0f ? idle
+                    : Mathf.FloorToInt(_animClock * 8f) % idle;
                 _spriteRenderer.sprite = _frames[idx];
+                _spriteRenderer.flipX = IsFleeing; // everyone faces Tavi until they run off
             }
 
             transform.position = WorldScale.MetersToWorld(
@@ -132,6 +135,7 @@ namespace WormWake
             if (_spriteRenderer == null) _spriteRenderer = GetComponent<SpriteRenderer>();
             if (frames != null && frames.Length > 0) _spriteRenderer.sprite = frames[0];
             _spriteRenderer.sortingOrder = 21;
+            _spriteRenderer.flipX = false;
         }
 
         public void OnSpawned()

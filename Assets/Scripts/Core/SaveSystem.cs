@@ -48,6 +48,8 @@ namespace WormWake
         public List<string> unlockedMuseumRewards = new List<string>();
         public List<string> unlockedKiteIds = new List<string>();
         public bool tutorialCompleted;
+        /// <summary>Which version of the controls the player was taught. Older saves replay the tutorial once.</summary>
+        public int controlsTaught;
         public int bestConsecutiveCleanLandings;
         public bool mabelBefriended;
         public int bestRegionLoop;

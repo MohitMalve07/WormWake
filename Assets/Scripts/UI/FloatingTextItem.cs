@@ -11,6 +11,7 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI label;
         [SerializeField] private RectTransform rectTransform;
 
+        private PixelText _pixelText;
         private float _elapsed;
         private float _duration;
         private Vector2 _startPos;
@@ -31,7 +32,9 @@ namespace WormWake
 
             label.text = text;
             label.color = color;
-            label.fontSize = fontSize;
+            if (_pixelText == null) _pixelText = GetComponent<PixelText>();
+            if (_pixelText != null) _pixelText.SetMaxScale(fontSize >= 18f ? 2 : 1);
+            else label.fontSize = fontSize;
             label.raycastTarget = false;
 
             _startPos = anchoredPos;
@@ -57,7 +60,7 @@ namespace WormWake
             float t = JuiceEase.OutCubic(Mathf.Clamp01(_elapsed / _duration));
             if (rectTransform != null)
             {
-                rectTransform.anchoredPosition = new Vector2(_startPos.x, _startPos.y + _risePx * t);
+                rectTransform.anchoredPosition = new Vector2(_startPos.x, _startPos.y + PixelText.Snap(_risePx * t));
             }
             return true;
         }

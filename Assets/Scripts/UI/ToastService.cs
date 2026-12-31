@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace WormWake
 {
     /// <summary>
-    /// FIFO queued toast banner with unclamped OutBack spring pop and block arbitration.
-    /// Audit fixes: uses Mathf.LerpUnclamped for OutBack overshoot and nulls _routine in OnDisable
+    /// FIFO queued toast banner with a whole-pixel slide and block arbitration.
+    /// Audit fix: nulls _routine in OnDisable
     /// so re-enabling cleanly resumes queued toasts.
     /// </summary>
     public class ToastService : MonoBehaviour
@@ -36,7 +36,9 @@ namespace WormWake
         [SerializeField] private TextMeshProUGUI subtitleText;
 
         private readonly Queue<ToastEntry> _queue = new Queue<ToastEntry>(8);
+        private const float SlidePx = 24f;
         private Coroutine _routine;
+        private Vector2? _home;
 
         public Func<bool> IsBlocked;
         public int QueuedCount => _queue.Count;
@@ -109,14 +111,15 @@ namespace WormWake
                 if (accentBar != null) accentBar.color = entry.Accent;
 
                 toastCard.gameObject.SetActive(true);
-                toastCard.localScale = new Vector3(0.75f, 0.75f, 1f);
+                // Slides in whole pixels: scaling the card would break the pixel grid.
+                Vector2 home = _home ??= toastCard.anchoredPosition;
+                toastCard.anchoredPosition = home + new Vector2(0f, SlidePx);
 
                 yield return JuiceEase.Tween(
                     0.22f,
                     k =>
                     {
-                        float s = Mathf.LerpUnclamped(0.75f, 1f, k);
-                        toastCard.localScale = new Vector3(s, s, 1f);
+                        toastCard.anchoredPosition = home + new Vector2(0f, PixelText.Snap(SlidePx * (1f - k)));
                     },
                     JuiceEase.OutBack,
                     unscaled: true);
@@ -144,8 +147,7 @@ namespace WormWake
                     0.14f,
                     k =>
                     {
-                        float s = Mathf.Lerp(1f, 0.8f, k);
-                        toastCard.localScale = new Vector3(s, s, 1f);
+                        toastCard.anchoredPosition = home + new Vector2(0f, PixelText.Snap(SlidePx * k));
                     },
                     JuiceEase.InCubic,
                     unscaled: true);
