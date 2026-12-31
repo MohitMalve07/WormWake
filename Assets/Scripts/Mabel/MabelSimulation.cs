@@ -22,7 +22,7 @@ namespace WormWake
         private const float DefaultArchWidth = 170f;
         private const float DefaultArchPeakHeight = 58f;
         private const float LungeWindupSeconds = 0.85f;
-        private const float ArchWindowSeconds = 3.2f;
+        private const float ArchWindowSeconds = 4f;
 
         public MabelState State { get; private set; } = MabelState.Stalking;
         public float HeadX { get; private set; }
@@ -47,6 +47,8 @@ namespace WormWake
         public bool IsGoldenHourWatching { get; set; }
         public bool IsDormantForOnboarding { get; set; }
         public float DailySpeedBonus { get; set; }
+        /// <summary>Her speed ramp counts from here, so a run that begins after the tutorial begins gently.</summary>
+        public float RampStartMeters { get; set; }
         public bool IsBossLungeCadence { get; private set; }
         /// <summary>Set before the first Worm Ride, so her own lunges never beat the scripted easy one.</summary>
         public bool HoldLunges { get; set; }
@@ -72,6 +74,7 @@ namespace WormWake
             IsGoldenHourWatching = false;
             IsDormantForOnboarding = false;
             DailySpeedBonus = 0f;
+            RampStartMeters = 0f;
             IsBossLungeCadence = false;
             CurrentWakeZone = EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
@@ -109,7 +112,7 @@ namespace WormWake
             ArchWidth = 210f;
             ArchPeakHeight = 52f;
             ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
-            ArchTimer = 4.5f;
+            ArchTimer = 5.6f;
             _isEasyArch = true;
             HeadX = ArchEndX;
         }
@@ -144,7 +147,7 @@ namespace WormWake
                 return;
             }
 
-            float rampT = Mathf.Clamp01(Mathf.Max(0f, taviX) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
+            float rampT = Mathf.Clamp01(Mathf.Max(0f, taviX - RampStartMeters) / Mathf.Max(1f, tuning.mabelSpeedRampDistance));
             float baseSpeed = Mathf.Lerp(tuning.mabelStartSpeed, tuning.mabelMaxSpeed, rampT) + DailySpeedBonus;
             RideDuration = tuning.wormRideDuration + progMods.WormRideExtraSeconds + kiteMods.WormRideExtraSeconds;
 

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -55,6 +56,40 @@ namespace WormWake.Tests
                 Assert.GreaterOrEqual(fired[i].TriggerDistanceMeters, fired[i - 1].TriggerDistanceMeters);
             Assert.AreEqual(RegionId.BlackGlass, run.ActiveRegion);
             input.SetSimulatedInput(false, false, 0f);
+        }
+
+        [UnityTest]
+        public IEnumerator BossFight_ClearsTheRoad_AndGroupsReturnOutOfSightAfterIt()
+        {
+            yield return LoadScene();
+            var run = Object.FindAnyObjectByType<GrayBoxRunController>();
+            var tavi = Object.FindAnyObjectByType<TaviController>();
+            var spawner = Object.FindAnyObjectByType<GrayBoxEntitySpawner>();
+            var crab = Object.FindAnyObjectByType<TollCrabController>(FindObjectsInactive.Include);
+
+            run.StartNewRun(904);
+            int Ahead() => spawner.ActiveEntities.Count(e => e.WorldX > tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters - 5f);
+            for (int i = 0; i < 60 * 200 && !run.Scheduler.IsRunning; i++) Step();
+            Assert.IsTrue(run.Scheduler.IsRunning);
+            Assert.AreEqual(0, Ahead(), "The road ahead is clear when the fight starts.");
+
+            for (int i = 0; i < 60 * 60 && run.Scheduler.IsRunning; i++)
+            {
+                Step();
+                Assert.IsTrue(spawner.ActiveEntities.All(e => e.Type == EnemyType.Scuttle || e.IsProjectile || e.WorldX < tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters), "Only Scuttles join a fight.");
+                crab.Simulation.TryRegisterClawSlam();
+            }
+            Assert.IsFalse(run.Scheduler.IsRunning);
+            var seen = new HashSet<GrayBoxEntity>(spawner.ActiveEntities.Where(e => e.WorldX < tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters));
+            Step();
+            Assert.Greater(Ahead(), 0, "Groups return after the fight.");
+            Assert.IsTrue(spawner.ActiveEntities.All(e => seen.Contains(e) || e.WorldX > tavi.WorldX + 164f), "Nothing pops up in view.");
+
+            void Step()
+            {
+                run.StepFixed(Dt);
+                tavi.Simulation.RefillCanteen(3);
+            }
         }
 
         /// <summary>A Storm slam pops neighbours from the same list the contact loop is walking.</summary>

@@ -89,16 +89,17 @@ namespace WormWake
             var rng = new SeededGeneratorRng(seed);
             var terrain = new DuneHeightfield();
             var hazards = new List<SimHazard>(64);
+            var planner = new EncounterPlanner();
+            var planned = new List<PlannedSpawn>(4);
+            planner.Reset();
             terrain.OnDuneAdded += seg =>
             {
-                if (seg.isOpeningRunway || seg.index < 2) return;
-                float chance = RegionProgressionRules.ComputePricklerChance(seg.crestX);
-                if (rng.Value() < chance)
-                {
-                    float fallWidth = seg.endX - seg.crestX;
-                    float px = seg.crestX + fallWidth * rng.Range(0.45f, 0.72f);
-                    hazards.Add(new SimHazard { X = px, Y = terrain.GetHeight(px), Triggered = false });
-                }
+                if (seg.isOpeningRunway) return;
+                RegionId region = RegionProgressionRules.GetRegionForDistance(Mathf.FloorToInt(seg.crestX), tuning);
+                planner.PlanDune(seg, region, RegionProgressionRules.GetRegionStartMeters(region, tuning), 0, tuning, rng, planned);
+                foreach (var spawn in planned)
+                    if (spawn.Type == EnemyType.Prickler)
+                        hazards.Add(new SimHazard { X = spawn.X, Y = terrain.GetHeight(spawn.X), Triggered = false });
             };
             terrain.Initialize(chunks, rng, 800f);
 

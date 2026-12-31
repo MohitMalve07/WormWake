@@ -31,9 +31,21 @@ namespace WormWake
         private IGeneratorRng _rng = UnityGeneratorRng.Shared;
         private bool _subscribed;
         private GameTuningConfig _dailyTuning;
+        private readonly EncounterPlanner _planner = new EncounterPlanner();
+        private readonly List<PlannedSpawn> _planned = new List<PlannedSpawn>(4);
+        private readonly List<PlannedSpawn> _heldForBoss = new List<PlannedSpawn>(32);
         private string _dailySalt;
 
+        /// <summary>A fight needs only a slow supply of Scuttles to bounce on.</summary>
+        private const int BossScuttleEveryDunes = 3;
+        /// <summary>Safely past the 164 m Tavi can see.</summary>
+        public const float BeyondScreenMeters = 184f;
+        /// <summary>A Tumbler waits until it is this near, or it would roll out of its group before anyone sees it.</summary>
+        private const float TumblerWakeMeters = 200f;
+
         public bool IsGoldenHourActive { get; set; }
+        /// <summary>A boss is out: no groups, so the arena stays readable.</summary>
+        public bool BossOnStage { get; set; }
         public bool SuppressProceduralSpawns { get; set; }
         public RegionId ActiveRegion { get; set; } = RegionId.GoldsandSea;
         /// <summary>Where the active region began, so its enemies blend in from there.</summary>
@@ -108,6 +120,9 @@ namespace WormWake
         {
             _rng = rng ?? UnityGeneratorRng.Shared;
             _dailyTuning = null;
+            _planner.Reset();
+            _heldForBoss.Clear();
+            BossOnStage = false;
             IsGoldenHourActive = false;
             SuppressProceduralSpawns = false;
             EnsurePoolsRegistered();
@@ -126,6 +141,24 @@ namespace WormWake
         {
             _dailyTuning = tuning;
             _dailySalt = "DAILY_SPAWN_" + seed;
+        }
+
+        /// <summary>Counts difficulty from here instead of from 0 m.</summary>
+        public void StartDifficultyAt(float meters) => _planner.Reset(meters);
+
+        /// <summary>The fight is over: the groups planned meanwhile take the road back, starting out of sight.</summary>
+        private void ResumeGroups(float fromX)
+        {
+            ClearRoad(fromX);
+            foreach (var spawn in _heldForBoss)
+                if (spawn.X >= fromX) SpawnOnSand(spawn.Type, spawn.X, spawn.Height);
+            _heldForBoss.Clear();
+        }
+
+        public void ClearRoad(float fromX)
+        {
+            for (int i = _active.Count - 1; i >= 0; i--)
+                if (_active[i] != null && _active[i].WorldX >= fromX) DespawnAt(i);
         }
 
         public GrayBoxEntity SpawnDirect(EnemyType type, float worldX, float worldY)
@@ -171,6 +204,7 @@ namespace WormWake
 
         public void StepEntities(float dt, float taviX)
         {
+            if (!BossOnStage && _heldForBoss.Count > 0) ResumeGroups(taviX + BeyondScreenMeters);
             for (int i = _active.Count - 1; i >= 0; i--)
             {
                 var e = _active[i];
@@ -184,7 +218,7 @@ namespace WormWake
                 {
                     e.WorldX += e.Vx * dt;
                     e.WorldY += e.Vy * dt;
-                    e.Vy -= 60f * dt;
+                    e.Vy -= 38f * dt;
                     if (e.WorldX < taviX - 180f || e.WorldY < -80f)
                     {
                         DespawnAt(i);
@@ -198,8 +232,8 @@ namespace WormWake
                 {
                     if (e.IsFleeing)
                     {
-                        e.WorldX += 125f * dt;
-                        e.WorldY += 26f * dt;
+                        e.WorldX += 100f * dt;
+                        e.WorldY += 21f * dt;
                         if (e.WorldX > taviX + 260f)
                         {
                             DespawnAt(i);
@@ -212,20 +246,20 @@ namespace WormWake
                         e.WorldY = e.BaseY + Mathf.Sin(e.BobPhase) * 6f;
                         if (e.WorldX - taviX < 130f && e.WorldX > taviX)
                         {
-                            e.WorldX -= 18f * dt;
+                            e.WorldX -= 14f * dt;
                             e.WarningTimer = 0.3f;
                         }
                     }
                 }
                 else if (e.Type == EnemyType.Tumbler)
                 {
-                    e.WorldX -= 46f * dt;
+                    if (e.WorldX - taviX < TumblerWakeMeters) e.WorldX -= 20f * dt;
                     if (terrain != null) e.WorldY = terrain.Heightfield.GetHeight(e.WorldX) + 8f;
                     if (e.WorldX - taviX > 0f && e.WorldX - taviX < 95f) e.WarningTimer = 0.3f;
                 }
                 else if (e.Type == EnemyType.Finback)
                 {
-                    e.BobPhase += dt * 2.8f;
+                    e.BobPhase += dt * 2.2f;
                     float arc = Mathf.Max(0f, Mathf.Sin(e.BobPhase));
                     e.WorldY = e.BaseY + arc * 52f;
                     if (arc > 0.1f && e.WorldX - taviX < 120f && e.WorldX > taviX) e.WarningTimer = 0.3f;
@@ -239,8 +273,8 @@ namespace WormWake
                         if (e.AttackCooldown <= 0.3f) e.WarningTimer = 0.3f;
                         if (e.AttackCooldown <= 0f)
                         {
-                            e.AttackCooldown = 2.4f;
-                            SpawnPotshotProjectile(e.WorldX - 6f, e.WorldY + 18f, -68f, 62f);
+                            e.AttackCooldown = 3f;
+                            SpawnPotshotProjectile(e.WorldX - 6f, e.WorldY + 18f, -54f, 50f);
                         }
                     }
                 }
@@ -511,7 +545,9 @@ namespace WormWake
 
         private void HandleDuneAdded(DuneSegment seg)
         {
-            if (SuppressProceduralSpawns || seg.isOpeningRunway || seg.index < 2 || terrain == null || poolManager == null) return;
+            if (SuppressProceduralSpawns || seg.isOpeningRunway || terrain == null || poolManager == null) return;
+            var tuning = GameStateManager.Instance != null ? GameStateManager.Instance.Tuning : null;
+            if (tuning == null) return;
 
             IGeneratorRng rng = _rng;
             RegionId region = ActiveRegion;
@@ -528,77 +564,24 @@ namespace WormWake
                 }
             }
 
-            float placedScuttleX = float.NegativeInfinity;
+            // Plan even when the enemies go unused, so a daily rider's Golden Hour or boss fight cannot shift later groups.
+            _planner.PlanDune(seg, region, regionStart, RegionLoopCount, tuning, rng, _planned);
 
-            if (IsGoldenHourActive || rng.Value() < 0.55f)
+            if (IsGoldenHourActive)
             {
-                float sx = seg.crestX + rng.Range(-8f, 10f);
-                float sy = terrain.Heightfield.GetHeight(sx);
-                SpawnDirect(EnemyType.Scuttle, sx, sy);
-                placedScuttleX = sx;
+                SpawnOnSand(EnemyType.Scuttle, seg.crestX, 0f);
+                return;
             }
-
-            if (IsGoldenHourActive) return;
-
-            // Snatcher swoops in from 450 m onward.
-            if (seg.crestX >= 450f && rng.Value() < 0.25f)
+            if (BossOnStage)
             {
-                float bx = seg.crestX + rng.Range(10f, 36f);
-                float by = terrain.Heightfield.GetHeight(bx) + rng.Range(38f, 62f);
-                SpawnDirect(EnemyType.Snatcher, bx, by);
+                _heldForBoss.AddRange(_planned);
+                if (seg.index % BossScuttleEveryDunes == 0) SpawnOnSand(EnemyType.Scuttle, seg.crestX, 0f);
+                return;
             }
-
-            // Prickler: 7% -> 45% across 9,000 m blended smoothly (GDD p. 10).
-            float pricklerChance = RegionProgressionRules.ComputePricklerChance(seg.crestX, RegionLoopCount);
-            if (rng.Value() < pricklerChance)
-            {
-                float fallWidth = seg.endX - seg.crestX;
-                float px = seg.crestX + fallWidth * rng.Range(0.45f, 0.72f);
-                if (Mathf.Abs(px - placedScuttleX) >= 28f)
-                {
-                    float py = terrain.Heightfield.GetHeight(px);
-                    SpawnDirect(EnemyType.Prickler, px, py);
-                }
-            }
-
-            // Region signature enemies blended in smoothly over 400 m past region border.
-            if (region == RegionId.SaltMirror)
-            {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
-                if (rng.Value() < 0.35f * w)
-                {
-                    float tx = seg.crestX + 20f;
-                    SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);
-                }
-                else if (rng.Value() < 0.30f * w)
-                {
-                    float fx = seg.endX - 10f;
-                    SpawnDirect(EnemyType.Finback, fx, terrain.Heightfield.GetHeight(fx) - 6f);
-                }
-            }
-            else if (region == RegionId.SunkenCity)
-            {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
-                if (rng.Value() < 0.35f * w)
-                {
-                    float px = seg.crestX + 18f;
-                    SpawnDirect(EnemyType.Potshot, px, terrain.Heightfield.GetHeight(px));
-                }
-            }
-            else if (region == RegionId.BlackGlass)
-            {
-                float w = RegionProgressionRules.ComputeRegionEnemyBlend(seg.crestX, Mathf.RoundToInt(regionStart), 400);
-                if (rng.Value() < 0.35f * w)
-                {
-                    float sx = seg.endX - 6f;
-                    SpawnDirect(EnemyType.Sinker, sx, terrain.Heightfield.GetHeight(sx) - 2f);
-                }
-                else if (rng.Value() < 0.25f * w)
-                {
-                    float tx = seg.crestX + 20f;
-                    SpawnDirect(EnemyType.Tumbler, tx, terrain.Heightfield.GetHeight(tx) + 8f);
-                }
-            }
+            foreach (var spawn in _planned) SpawnOnSand(spawn.Type, spawn.X, spawn.Height);
         }
+
+        private void SpawnOnSand(EnemyType type, float x, float height) =>
+            SpawnDirect(type, x, terrain.Heightfield.GetHeight(x) + height);
     }
 }

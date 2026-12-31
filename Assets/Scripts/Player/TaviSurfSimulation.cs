@@ -108,7 +108,7 @@ namespace WormWake
         {
             X = startX;
             Y = startY;
-            float baseSpeed = tuning != null ? tuning.minSpeed + 22f : 92f;
+            float baseSpeed = tuning != null ? tuning.minSpeed + 18f : 74f;
             Speed = baseSpeed;
             Vx = baseSpeed;
             Vy = 0f;
@@ -168,7 +168,7 @@ namespace WormWake
             IsBraking = false;
         }
 
-        public void ApplyThermalVentLaunch(float upSpeed = 205f)
+        public void ApplyThermalVentLaunch(float upSpeed = 168f)
         {
             EnterAir();
             Vy = Mathf.Max(Vy, upSpeed);
@@ -208,10 +208,10 @@ namespace WormWake
             int prev = Canteens;
             Canteens = 1;
             EnterAir();
-            Vy = 135f;
-            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 45f);
-            float minSpd = tuning != null ? tuning.minSpeed : 70f;
-            float maxSpd = tuning != null ? tuning.maxSpeed : 190f;
+            Vy = 108f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 56f) + 36f);
+            float minSpd = tuning != null ? tuning.minSpeed : 56f;
+            float maxSpd = tuning != null ? tuning.maxSpeed : 152f;
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), minSpd, maxSpd);
             InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
             UpdateBoardTiltFromVelocity();
@@ -224,8 +224,8 @@ namespace WormWake
         public void ApplyFreeSneeze(GameTuningConfig tuning)
         {
             EnterAir();
-            Vy = 120f;
-            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 70f) + 40f);
+            Vy = 96f;
+            Vx = Mathf.Max(Vx, (tuning != null ? tuning.minSpeed : 56f) + 32f);
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
             InvulnerabilityTimer = tuning != null ? tuning.invulnerabilitySeconds : 1.6f;
             UpdateBoardTiltFromVelocity();
@@ -237,7 +237,7 @@ namespace WormWake
             EnterAir();
             Y = Mathf.Max(Y, minY);
             Vx = Mathf.Max(Vx, tuning.minSpeed);
-            Vy = 105f;
+            Vy = 84f;
             Speed = Mathf.Sqrt(Vx * Vx + Vy * Vy);
             GustsRemaining = kiteMods.MaxGustsPerFlight;
         }
@@ -374,8 +374,8 @@ namespace WormWake
             if (IsAlive)
             {
                 EnterAir();
-                Vy = 115f;
-                Vx = Mathf.Max(Vx, tuning.minSpeed + 35f);
+                Vy = 92f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 28f);
                 Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
                 UpdateBoardTiltFromVelocity();
             }
@@ -450,22 +450,22 @@ namespace WormWake
             if (SinkerHoldTimer > 0f)
             {
                 SinkerHoldTimer = Mathf.Max(0f, SinkerHoldTimer - dt);
-                Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 120f * dt);
+                Speed = Mathf.Max(tuning.minSpeed * 0.5f, Speed - 77f * dt);
             }
             else if (IsBraking)
             {
                 float brakeStrength = Mathf.InverseLerp(-0.25f, -1f, input.SlideX);
                 float brakeMult = IsSlickSaltSurface ? 0.25f : 1f;
-                Speed -= 190f * brakeStrength * brakeMult * dt;
+                Speed -= 122f * brakeStrength * brakeMult * dt;
             }
-            else if (Speed < tuning.minSpeed + 14f)
+            else if (Speed < tuning.minSpeed + 11f)
             {
                 // Gentle baseline push keeps endless surfing lively even on gentle rises.
-                Speed += 18f * dt;
+                Speed += 11.5f * dt;
             }
 
             // Light surface drag at extreme top speeds (much lower on slick Salt Mirror).
-            float dragRate = IsSlickSaltSurface ? 0.015f : 0.06f;
+            float dragRate = IsSlickSaltSurface ? 0.012f : 0.048f;
             Speed -= Speed * dragRate * dt;
             Speed = Mathf.Clamp(Speed, tuning.minSpeed, tuning.maxSpeed);
 
@@ -604,7 +604,7 @@ namespace WormWake
                 if (Mathf.Abs(slideX) > 0.1f)
                 {
                     float targetVx = Mathf.Lerp(tuning.minSpeed * 0.72f, tuning.maxSpeed, (slideX + 1f) * 0.5f);
-                    vx = Mathf.MoveTowards(vx, targetVx, 240f * dt);
+                    vx = Mathf.MoveTowards(vx, targetVx, 154f * dt);
                 }
 
                 if (slideX < -0.15f) g *= Mathf.Lerp(1f, 1.25f, Mathf.InverseLerp(-0.15f, -1f, slideX));
@@ -693,7 +693,7 @@ namespace WormWake
             if (outcome == LandingOutcome.Clean)
             {
                 // Sunken City Dive Use #5: diving onto a cracked rooftop breaks through to the rich lower street!
-                if (IsOnUpperRooftop && landSeg.isCrackedRoofEligible && Vy < -55f)
+                if (IsOnUpperRooftop && landSeg.isCrackedRoofEligible && Vy < -44f)
                 {
                     IsOnUpperRooftop = false;
                     OnCrackedRoofBroken?.Invoke();
@@ -733,15 +733,15 @@ namespace WormWake
             if (mabelArch == null || !mabelArch.IsArchRideable)
             {
                 EnterAir();
-                Vy = Mathf.Max(Vy, 80f);
+                Vy = Mathf.Max(Vy, 64f);
                 return;
             }
 
             if (mabelArch.HasDiveTimerExpired)
             {
                 EnterAir();
-                Vy = 95f;
-                Vx = Mathf.Max(Vx, tuning.minSpeed + 20f);
+                Vy = 76f;
+                Vx = Mathf.Max(Vx, tuning.minSpeed + 16f);
                 if (ThrowClearOnMabelDive)
                 {
                     mabelArch.NotifyTaviExitedSafely();
@@ -755,7 +755,7 @@ namespace WormWake
             }
 
             WormRideElapsed += dt;
-            Speed = Mathf.Clamp(Speed + 18f * dt, tuning.minSpeed + 25f, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Speed + 11.5f * dt, tuning.minSpeed + 20f, tuning.maxSpeed);
             X += Speed * dt;
 
             bool stillOnArch = mabelArch.TrySampleArch(X, out float archY, out float archSlope);
@@ -764,7 +764,7 @@ namespace WormWake
                 ClearMoves();
                 EnterAir();
                 Vx = Speed;
-                Vy = Mathf.Max(110f, archSlope * Speed + 85f);
+                Vy = Mathf.Max(88f, archSlope * Speed + 68f);
                 mabelArch.NotifyTaviExitedSafely();
                 UpdateBoardTiltFromVelocity();
                 OnWormRideExited?.Invoke(true);

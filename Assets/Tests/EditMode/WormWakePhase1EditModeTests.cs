@@ -180,7 +180,7 @@ namespace WormWake.Tests
             // First Gust consumes the single charge.
             sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog, kite);
             Assert.AreEqual(0, sim.GustsRemaining);
-            Assert.Greater(sim.Vy, 100f);
+            Assert.Greater(sim.Vy, 80f);
 
             // Second Gust while still airborne without a slam does nothing.
             float vyBefore = sim.Vy;

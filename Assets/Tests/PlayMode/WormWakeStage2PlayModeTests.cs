@@ -69,12 +69,14 @@ namespace WormWake.Tests
         private RouteLog RideDaily(DailyRouteSpec spec, bool skilled, float untilMeters)
         {
             var log = new RouteLog();
+            var crab = Object.FindAnyObjectByType<TollCrabController>(FindObjectsInactive.Include);
+            var baron = Object.FindAnyObjectByType<KiteBaronController>(FindObjectsInactive.Include);
             int known = 0;
             void OnDune(DuneSegment seg)
             {
                 log.Crests.Add(seg.crestX);
-                // Golden Hour runs on time, not distance, so its dunes may differ between players.
-                if (!_spawner.IsGoldenHourActive)
+                // Golden Hour and boss fights run on time, not distance, so their dunes may differ between players.
+                if (!_spawner.IsGoldenHourActive && !_spawner.BossOnStage)
                     log.Spawns[seg.crestX] = string.Join(",", _spawner.ActiveEntities.Skip(known).Select(e => $"{e.Type}@{e.WorldX:F2}"));
                 known = _spawner.ActiveEntities.Count;
             }
@@ -89,6 +91,9 @@ namespace WormWake.Tests
                 bool kiteNext = _run.Scheduler.HasNext && _run.Scheduler.Next.Type == EncounterType.KiteOasis;
                 _run.StepFixed(Dt);
                 _tavi.Simulation.RefillCanteen(5);
+                // Win every boss as soon as it opens up, so the dunes after a fight are compared too.
+                crab.Simulation.TryRegisterClawSlam();
+                baron.Simulation.TryPopKnot();
                 if (kiteNext && _run.Scheduler.RemainingCount < remaining)
                     log.Kites.Add(string.Join(",", _run.KiteOffers.ActiveOffers.Select(k => k.Type)));
             }
@@ -104,9 +109,9 @@ namespace WormWake.Tests
             foreach (int date in new[] { 20261230, 20261231, 20270101 })
             {
                 var spec = DailyRouteService.BuildDailyRouteSpec(date);
-                var a = RideDaily(spec, skilled: true, 11000f);
+                var a = RideDaily(spec, skilled: true, 11900f);
                 yield return null;
-                var b = RideDaily(spec, skilled: false, 11000f);
+                var b = RideDaily(spec, skilled: false, 11900f);
                 yield return null;
 
                 int dunes = Mathf.Min(a.Crests.Count, b.Crests.Count);
@@ -115,6 +120,7 @@ namespace WormWake.Tests
 
                 var shared = a.Spawns.Keys.Where(b.Spawns.ContainsKey).ToList();
                 Assert.Greater(shared.Count, 40);
+                TestContext.WriteLine($"{date}: compared {shared.Count} dunes, {shared.Count(x => x > 9000f)} in Black Glass");
                 foreach (float x in shared) Assert.AreEqual(a.Spawns[x], b.Spawns[x], $"{date}: spawns differ at {x:F0} m.");
                 Assert.IsTrue(shared.Any(x => a.Spawns[x].Contains("Sinker")), "Compared dunes should reach Black Glass.");
 

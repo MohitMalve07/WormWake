@@ -17,18 +17,20 @@ namespace WormWake
         public int taviCloseOffsetPx = 100;
         public int lookAheadMeters = 164;
 
+        // The whole ride runs at 0.8x the GDD's speeds: speeds and jumps x0.8, gravity x0.64. Every arc keeps its
+        // shape, so the dunes ride the same, but there is 25% more time to see and answer what comes.
         [Header("Surfing Physics")]
-        public float minSpeed = 70f;
-        public float maxSpeed = 190f;
-        public float lightGravity = 210f;
-        public float heavyGravity = 640f;
+        public float minSpeed = 56f;
+        public float maxSpeed = 152f;
+        public float lightGravity = 134f;
+        public float heavyGravity = 410f;
         public float cleanLandingAngleDeg = 45f;
-        public float cleanLandingSpeedBoost = 8f;
-        public float slamBounceUp = 175f;
-        public float slamBounceForward = 16f;
-        public float gustUpSpeed = 120f;
+        public float cleanLandingSpeedBoost = 6.4f;
+        public float slamBounceUp = 140f;
+        public float slamBounceForward = 13f;
+        public float gustUpSpeed = 96f;
         /// <summary>Gravity while crouched on a downhill.</summary>
-        public float tuckGravity = 300f;
+        public float tuckGravity = 192f;
         /// <summary>Speed kept after a dive that lands neither clean nor in a face plant.</summary>
         public float blindDiveSpeedKeep = 0.7f;
         /// <summary>Speed kept when swiping up: height is bought with speed.</summary>
@@ -48,10 +50,10 @@ namespace WormWake
         public float duneMaxHeight = 44f;
 
         [Header("Mabel & The Wake")]
-        public float mabelStartSpeed = 96f;
-        public float mabelMaxSpeed = 163f;
+        public float mabelStartSpeed = 77f;
+        public float mabelMaxSpeed = 138f;
         public float mabelSpeedRampDistance = 5000f;
-        public float mabelLungeSpeedBonus = 34f;
+        public float mabelLungeSpeedBonus = 27f;
         public float mabelLungeDuration = 4f;
         public float mabelLungeInterval = 18f;
         public float mabelMaxLagMeters = 200f;
@@ -87,5 +89,8 @@ namespace WormWake
         public int mabelBossDistance = 12000;
         public int difficultyBlendMeters = 400;
         public int minEncounterGapMeters = 300;
+        /// <summary>Empty sand between two enemy groups at the start and from 9,000 m. Keep both wider than the 216 m screen.</summary>
+        public float restMetersEarly = 320f;
+        public float restMetersLate = 220f;
     }
 }

@@ -83,16 +83,6 @@ namespace WormWake
         }
 
         /// <summary>
-        /// GDD p. 10: Difficulty changes blend smoothly over ~400 m and never spike at region borders.
-        /// </summary>
-        public static float ComputePricklerChance(float distanceMeters, int loopCount = 0)
-        {
-            float baseProgress = Mathf.Clamp01(Mathf.Max(0f, distanceMeters) / 9000f);
-            float loopBoost = Mathf.Min(0.18f, Mathf.Max(0, loopCount) * 0.08f);
-            return Mathf.Clamp(Mathf.Lerp(0.07f, 0.45f, baseProgress) + loopBoost, 0.07f, 0.62f);
-        }
-
-        /// <summary>
         /// Returns 0..1 blend weight for introducing a region's signature enemies starting 200 m
         /// past the region border over a 400 m ramp (so transitions never feel abrupt).
         /// </summary>

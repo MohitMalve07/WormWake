@@ -18,16 +18,16 @@ MonoBehaviour:
   taviLeftOffsetPx: 52
   taviCloseOffsetPx: 100
   lookAheadMeters: 164
-  minSpeed: 70
-  maxSpeed: 190
-  lightGravity: 210
-  heavyGravity: 640
+  minSpeed: 56
+  maxSpeed: 152
+  lightGravity: 134
+  heavyGravity: 410
   cleanLandingAngleDeg: 45
-  cleanLandingSpeedBoost: 8
-  slamBounceUp: 175
-  slamBounceForward: 16
-  gustUpSpeed: 120
-  tuckGravity: 300
+  cleanLandingSpeedBoost: 6.4
+  slamBounceUp: 140
+  slamBounceForward: 13
+  gustUpSpeed: 96
+  tuckGravity: 192
   blindDiveSpeedKeep: 0.7
   swipeUpSpeedKeep: 0.9
   swipeUpTireStep: 0.35
@@ -40,10 +40,10 @@ MonoBehaviour:
   duneMinWidth: 100
   duneMaxWidth: 175
   duneMaxHeight: 44
-  mabelStartSpeed: 96
-  mabelMaxSpeed: 163
+  mabelStartSpeed: 77
+  mabelMaxSpeed: 138
   mabelSpeedRampDistance: 5000
-  mabelLungeSpeedBonus: 34
+  mabelLungeSpeedBonus: 27
   mabelLungeDuration: 4
   mabelLungeInterval: 18
   mabelMaxLagMeters: 200
@@ -75,3 +75,5 @@ MonoBehaviour:
   mabelBossDistance: 12000
   difficultyBlendMeters: 400
   minEncounterGapMeters: 300
+  restMetersEarly: 320
+  restMetersLate: 220

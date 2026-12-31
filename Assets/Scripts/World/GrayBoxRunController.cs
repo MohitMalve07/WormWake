@@ -540,10 +540,11 @@ namespace WormWake
             if (_isDailyRoute)
             {
                 if (dailySpec.Twist == DailyTwistType.TeethDoubleDew) mabel.Simulation.ApplyDailyHeadOffset(45f);
-                else if (dailySpec.Twist == DailyTwistType.SwiftMabel) mabel.Simulation.DailySpeedBonus = 14f;
+                else if (dailySpec.Twist == DailyTwistType.SwiftMabel) mabel.Simulation.DailySpeedBonus = 11f;
             }
             mabel.SetVisibleRelicCount(0);
             mabel.Simulation.IsDormantForOnboarding = enableFirstRunOnboarding;
+            if (enableFirstRunOnboarding) mabel.Simulation.RampStartMeters = float.MaxValue; // Her starting pace until the tutorial ends.
 
             if (bestRunFlag != null)
             {
@@ -645,6 +646,8 @@ namespace WormWake
             var tuning = stateManager.Tuning;
             _runTime += dt;
 
+            // Only a boss keeps the queue running from one step to the next.
+            if (entitySpawner != null) entitySpawner.BossOnStage = _scheduler.IsRunning;
             terrain.EnsureGeneratedAhead(tavi.WorldX, 520f);
             terrain.PruneBehind(tavi.WorldX - 320f);
 
@@ -682,8 +685,8 @@ namespace WormWake
                 _thermalVentCooldown -= dt;
                 if (_thermalVentCooldown <= 0f)
                 {
-                    _thermalVentCooldown = 5.5f;
-                    tavi.Simulation.ApplyThermalVentLaunch(210f);
+                    _thermalVentCooldown = 7f;
+                    tavi.Simulation.ApplyThermalVentLaunch(168f);
                     if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
                     AudioManager.Instance?.PlaySfx("surf_gust");
                     ShowCallout("THERMAL VENT!", 1.1f);
@@ -922,6 +925,8 @@ namespace WormWake
             if (!_firstRunDirector.IsActive && _scheduler.IsDue(distM))
             {
                 var ev = _scheduler.Begin();
+                // A boss is the whole show, so empty the road before it comes into view.
+                if (entitySpawner != null && ev.Type == EncounterType.Boss) entitySpawner.ClearRoad(tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters);
                 if (ev.Type == EncounterType.Oasis || ev.Type == EncounterType.KiteOasis)
                 {
                     TriggerOasis(tavi.WorldX + 18f, tuning);
@@ -1505,6 +1510,7 @@ namespace WormWake
                     if (entitySpawner != null)
                     {
                         entitySpawner.SuppressProceduralSpawns = false;
+                        entitySpawner.StartDifficultyAt(tavi.WorldX + 145f);
                         float px = tavi.WorldX + 145f;
                         entitySpawner.SpawnDirect(EnemyType.Prickler, px, terrain.Heightfield.GetHeight(px));
                     }
@@ -1514,6 +1520,8 @@ namespace WormWake
                     // Oases, regions and bosses start counting here, not back at 0 m.
                     _scheduleStartMeters = Mathf.Max(0, Mathf.RoundToInt(tavi.WorldX));
                     _scheduler.ResetFromDefaultSchedule(tuning, _scheduleStartMeters);
+                    // The tutorial's own meters must not count as progress, or a beginner lands in the hard part.
+                    mabel.Simulation.RampStartMeters = _scheduleStartMeters;
                     if (hudPresenter != null) hudPresenter.ClearOnboardingCue();
                     if (profileService != null) profileService.MarkTutorialCompleted();
                     break;
