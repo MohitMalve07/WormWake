@@ -125,22 +125,32 @@ namespace WormWake.Tests
             }
         }
 
+        [TestCase(1080, 2340, true)]
+        [TestCase(720, 1600, true)]
+        [TestCase(1220, 2712, true)]
+        [TestCase(1290, 2796, true)]
+        [TestCase(1440, 3200, true)]
+        [TestCase(1536, 2048, false)]
+        public void PhonesFillTheScreen_TabletsKeepSideBars(int width, int height, bool fills)
+        {
+            Assert.AreEqual(fills, SurfCameraController.CropFor(width, height) == UnityEngine.Rendering.Universal.PixelPerfectCamera.CropFrame.None);
+        }
+
         [Test]
         public void ParallaxTileCenters_AlwaysCoverViewportWithZeroGaps()
         {
             const float tileW = 216f;
-            const float half = tileW * 0.5f;
-            float[] factors = { 0.08f, 0.20f, 0.60f };
+            const float halfView = WorldScale.MaxViewWidthMeters * 0.5f;
+            float[] factors = { 0f, 0.08f, 0.20f, 0.60f };
 
             foreach (float factor in factors)
             {
-                for (int i = 0; i <= 100; i++)
+                for (int i = 0; i <= 2000; i++)
                 {
-                    float camX = i * 100f;
-                    ParallaxBackdropController.ComputeTileCenters(camX, factor, tileW, out float x0, out float x1);
-                    Assert.AreEqual(tileW, x1 - x0, 0.001f, $"Tiles must abut seamlessly at camX={camX}, factor={factor}");
-                    Assert.LessOrEqual(x0 - half, camX - half + 0.001f, $"Left viewport edge uncovered at camX={camX}, factor={factor}");
-                    Assert.GreaterOrEqual(x1 + half, camX + half - 0.001f, $"Right viewport edge uncovered at camX={camX}, factor={factor}");
+                    float camX = i * 7f;
+                    float middle = ParallaxBackdropController.ComputeMiddleTileX(camX, factor, tileW);
+                    Assert.LessOrEqual(middle - tileW * 1.5f, camX - halfView, $"Left viewport edge uncovered at camX={camX}, factor={factor}");
+                    Assert.GreaterOrEqual(middle + tileW * 1.5f, camX + halfView, $"Right viewport edge uncovered at camX={camX}, factor={factor}");
                 }
             }
         }

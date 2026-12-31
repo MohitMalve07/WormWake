@@ -11,7 +11,7 @@ namespace WormWake
     [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
     public class DuneSandRenderer : MonoBehaviour
     {
-        private const int Columns = 240;
+        private const int Columns = (int)WorldScale.MaxViewWidthMeters + 24;
         private const int VertsPerQuad = 4;
         private const int TrisPerQuad = 6;
         private const float RightFacingSlopeThreshold = -0.18f;
@@ -156,7 +156,7 @@ namespace WormWake
 
             float camCenterXM = WorldScale.UnitsToMeters(targetCamera.transform.position.x);
             float camCenterYM = WorldScale.UnitsToMeters(targetCamera.transform.position.y);
-            float camLeftM = camCenterXM - (WorldScale.RefWidthMeters * 0.5f);
+            float camLeftM = camCenterXM - (WorldScale.MaxViewWidthMeters * 0.5f);
             float camBottomM = camCenterYM - (WorldScale.RefHeightMeters * 0.5f) - 180f;
             float startXM = Mathf.Floor(camLeftM) - 12f;
 

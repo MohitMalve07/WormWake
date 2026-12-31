@@ -12,6 +12,8 @@ namespace WormWake
         public const float UnitsPerMeter = 1f / PixelsPerUnit;
         public const float RefWidthMeters = 216f;
         public const float RefHeightMeters = 384f;
+        /// <summary>Screens that are no whole multiple of 216 px show a little more world, up to this. Wider ones get side bars.</summary>
+        public const float MaxViewWidthMeters = 260f;
 
         /// <summary>
         /// Traveled meters counted per world meter ridden. Everything the player reads or that waits for a distance

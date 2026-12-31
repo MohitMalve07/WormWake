@@ -62,8 +62,14 @@ namespace WormWake
             ApplyPosition();
         }
 
+        public static PixelPerfectCamera.CropFrame CropFor(int width, int height) =>
+            width / ResponsiveCanvasScaler.WholeZoom(width, height) <= WorldScale.MaxViewWidthMeters
+                ? PixelPerfectCamera.CropFrame.None
+                : PixelPerfectCamera.CropFrame.Pillarbox;
+
         private void LateUpdate()
         {
+            if (_pixelPerfectCamera != null) _pixelPerfectCamera.cropFrame = CropFor(Screen.width, Screen.height);
             if (tavi == null || tuning == null) return;
 
             float targetLeft = ComputeTargetLeftOffset();

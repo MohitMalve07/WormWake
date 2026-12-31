@@ -12,6 +12,8 @@ namespace WormWake
     public class ParallaxBackdropController : MonoBehaviour
     {
         private const float TileWidthM = 216f;
+        /// <summary>One in the middle and one on each side, so views wider than a tile are covered too.</summary>
+        private const int TileCount = 3;
         private const float FarScrollFactor = 0.08f;
         private const float NearScrollFactor = 0.20f;
         private const float DustScrollFactor = 0.60f;
@@ -21,11 +23,10 @@ namespace WormWake
         [SerializeField] private SpriteRenderer skyRenderer;
         [SerializeField] private SpriteRenderer sunRenderer;
         [SerializeField] private SpriteRenderer goldenHourFlare;
-        [SerializeField] private SpriteRenderer[] farMesaTiles = new SpriteRenderer[2];
-        [SerializeField] private SpriteRenderer[] nearMesaTiles = new SpriteRenderer[2];
-        [SerializeField] private SpriteRenderer[] dustTiles = new SpriteRenderer[2];
-        private SpriteRenderer _skyIn;
-        private SpriteRenderer[] _farIn, _nearIn, _dustIn;
+        [SerializeField] private SpriteRenderer[] farMesaTiles = new SpriteRenderer[TileCount];
+        [SerializeField] private SpriteRenderer[] nearMesaTiles = new SpriteRenderer[TileCount];
+        [SerializeField] private SpriteRenderer[] dustTiles = new SpriteRenderer[TileCount];
+        private SpriteRenderer[] _skyTiles, _skyIn, _farIn, _nearIn, _dustIn;
         private RegionId _activeRegion = RegionId.GoldsandSea;
         private bool _sunriseMode;
         private bool _blending;
@@ -56,28 +57,28 @@ namespace WormWake
         {
             if (!_blending) return;
             float sky = RegionProgressionRules.LayerBlend(t, RegionProgressionRules.SkyBlendStart);
-            SetAlpha(_skyIn, sky); // The old sky stays solid underneath, so nothing can show through.
-            BlendPair(farMesaTiles, _farIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.FarBlendStart));
-            BlendPair(nearMesaTiles, _nearIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.NearBlendStart));
-            BlendPair(dustTiles, _dustIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.GroundBlendStart));
+            foreach (var tile in _skyIn) SetAlpha(tile, sky); // The old sky stays solid underneath, so nothing can show through.
+            BlendTiles(farMesaTiles, _farIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.FarBlendStart));
+            BlendTiles(nearMesaTiles, _nearIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.NearBlendStart));
+            BlendTiles(dustTiles, _dustIn, RegionProgressionRules.LayerBlend(t, RegionProgressionRules.GroundBlendStart));
             // Phones taller than the sky show this color above it. Sprites blend in linear space, so this must too.
             SetCameraBackground(Color.Lerp(_fromTopColor.linear, _topColor.linear, sky).gamma);
             if (t < 1f) return;
 
             _blending = false;
             SetCameraBackground(_topColor);
-            Settle(skyRenderer, _skyIn);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < TileCount; i++)
             {
+                Settle(_skyTiles[i], _skyIn[i]);
                 Settle(farMesaTiles[i], _farIn[i]);
                 Settle(nearMesaTiles[i], _nearIn[i]);
                 Settle(dustTiles[i], _dustIn[i]);
             }
         }
 
-        private static void BlendPair(SpriteRenderer[] from, SpriteRenderer[] to, float blend)
+        private static void BlendTiles(SpriteRenderer[] from, SpriteRenderer[] to, float blend)
         {
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < TileCount; i++)
             {
                 // The new hills are solid before the old ones go, or the sky would show through both.
                 SetAlpha(to[i], Mathf.Clamp01(blend * 2f));
@@ -117,19 +118,20 @@ namespace WormWake
                 goldenHourFlare = CreateChild("Layer_GoldenHourFlare", -54);
                 goldenHourFlare.enabled = false;
             }
-            EnsurePair(ref farMesaTiles, "Layer_MesaFar", -40);
-            EnsurePair(ref nearMesaTiles, "Layer_MesaNear", -30);
-            EnsurePair(ref dustTiles, "Layer_Dust", -20);
-            if (_skyIn == null) _skyIn = CreateChild("Layer_Sky_In", -59);
-            EnsurePair(ref _farIn, "Layer_MesaFar_In", -39);
-            EnsurePair(ref _nearIn, "Layer_MesaNear_In", -29);
-            EnsurePair(ref _dustIn, "Layer_Dust_In", -19);
+            EnsureTiles(ref farMesaTiles, "Layer_MesaFar", -40);
+            EnsureTiles(ref nearMesaTiles, "Layer_MesaNear", -30);
+            EnsureTiles(ref dustTiles, "Layer_Dust", -20);
+            if (_skyTiles == null) _skyTiles = new[] { skyRenderer, CreateChild("Layer_Sky_1", -60), CreateChild("Layer_Sky_2", -60) };
+            EnsureTiles(ref _skyIn, "Layer_Sky_In", -59);
+            EnsureTiles(ref _farIn, "Layer_MesaFar_In", -39);
+            EnsureTiles(ref _nearIn, "Layer_MesaNear_In", -29);
+            EnsureTiles(ref _dustIn, "Layer_Dust_In", -19);
         }
 
-        private void EnsurePair(ref SpriteRenderer[] arr, string prefix, int order)
+        private void EnsureTiles(ref SpriteRenderer[] arr, string prefix, int order)
         {
-            if (arr == null || arr.Length != 2) arr = new SpriteRenderer[2];
-            for (int i = 0; i < 2; i++)
+            if (arr == null || arr.Length != TileCount) arr = new SpriteRenderer[TileCount];
+            for (int i = 0; i < TileCount; i++)
             {
                 if (arr[i] == null) arr[i] = CreateChild($"{prefix}_{i}", order);
             }
@@ -142,6 +144,7 @@ namespace WormWake
             go.transform.SetParent(transform, false);
             var sr = go.GetComponent<SpriteRenderer>();
             if (sr == null) sr = go.AddComponent<SpriteRenderer>();
+            if (skyRenderer != null) sr.sharedMaterial = skyRenderer.sharedMaterial;
             sr.sortingOrder = sortingOrder;
             return sr;
         }
@@ -210,9 +213,9 @@ namespace WormWake
                     break;
             }
 
-            Prepare(_skyIn, sky, skyRenderer);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < TileCount; i++)
             {
+                Prepare(_skyIn[i], sky, _skyTiles[i]);
                 Prepare(_farIn[i], far, farMesaTiles[i]);
                 Prepare(_nearIn[i], near, nearMesaTiles[i]);
                 Prepare(_dustIn[i], dust, dustTiles[i]);
@@ -239,11 +242,8 @@ namespace WormWake
             float camXM = WorldScale.UnitsToMeters(targetCamera.transform.position.x);
             float camYM = WorldScale.UnitsToMeters(targetCamera.transform.position.y);
 
-            skyRenderer.transform.position = WorldScale.MetersToWorld(
-                WorldScale.SnapMetersToPixel(camXM),
-                WorldScale.SnapMetersToPixel(camYM),
-                12f);
-            _skyIn.transform.position = skyRenderer.transform.position;
+            PlaceTiles(_skyTiles, camXM, 0f, camYM, 12f);
+            PlaceTiles(_skyIn, camXM, 0f, camYM, 12f);
 
             float sunX = WorldScale.SnapMetersToPixel(camXM + 56f);
             float sunY = WorldScale.SnapMetersToPixel(camYM + 58f);
@@ -253,29 +253,24 @@ namespace WormWake
                 goldenHourFlare.transform.position = WorldScale.MetersToWorld(sunX, sunY, 10.5f);
             }
 
-            PlaceParallaxPair(farMesaTiles, camXM, FarScrollFactor, camYM - 64f, 10f);
-            PlaceParallaxPair(_farIn, camXM, FarScrollFactor, camYM - 64f, 10f);
-            PlaceParallaxPair(nearMesaTiles, camXM, NearScrollFactor, camYM - 156f, 9f);
-            PlaceParallaxPair(_nearIn, camXM, NearScrollFactor, camYM - 156f, 9f);
-            PlaceParallaxPair(dustTiles, camXM, DustScrollFactor, camYM - 18f, 8f);
-            PlaceParallaxPair(_dustIn, camXM, DustScrollFactor, camYM - 18f, 8f);
+            PlaceTiles(farMesaTiles, camXM, FarScrollFactor, camYM - 64f, 10f);
+            PlaceTiles(_farIn, camXM, FarScrollFactor, camYM - 64f, 10f);
+            PlaceTiles(nearMesaTiles, camXM, NearScrollFactor, camYM - 156f, 9f);
+            PlaceTiles(_nearIn, camXM, NearScrollFactor, camYM - 156f, 9f);
+            PlaceTiles(dustTiles, camXM, DustScrollFactor, camYM - 18f, 8f);
+            PlaceTiles(_dustIn, camXM, DustScrollFactor, camYM - 18f, 8f);
         }
 
-        public static void ComputeTileCenters(float camXM, float factor, float tileWidthM, out float x0, out float x1)
-        {
-            float offset = Mathf.Repeat(camXM * factor, tileWidthM);
-            x0 = camXM - offset;
-            x1 = x0 + tileWidthM;
-        }
+        /// <summary>The tile nearest to the camera. One more on each side covers any view up to two tiles wide.</summary>
+        public static float ComputeMiddleTileX(float camXM, float factor, float tileWidthM) =>
+            camXM - (Mathf.Repeat(camXM * factor + tileWidthM * 0.5f, tileWidthM) - tileWidthM * 0.5f);
 
-        private static void PlaceParallaxPair(SpriteRenderer[] pair, float camXM, float factor, float worldYM, float z)
+        private static void PlaceTiles(SpriteRenderer[] tiles, float camXM, float factor, float worldYM, float z)
         {
-            if (pair == null || pair.Length < 2 || pair[0] == null || pair[1] == null) return;
-            ComputeTileCenters(camXM, factor, TileWidthM, out float x0, out float x1);
-
+            float middle = WorldScale.SnapMetersToPixel(ComputeMiddleTileX(camXM, factor, TileWidthM));
             float snapY = WorldScale.SnapMetersToPixel(worldYM);
-            pair[0].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x0), snapY, z);
-            pair[1].transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x1), snapY, z);
+            for (int i = 0; i < TileCount; i++)
+                tiles[i].transform.position = WorldScale.MetersToWorld(middle + (i - 1) * TileWidthM, snapY, z);
         }
     }
 }

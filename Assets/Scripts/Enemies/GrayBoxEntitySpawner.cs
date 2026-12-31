@@ -39,7 +39,7 @@ namespace WormWake
         /// <summary>A fight needs only a slow supply of Scuttles to bounce on.</summary>
         private const int BossScuttleEveryDunes = 3;
         /// <summary>Safely past the 164 m Tavi can see.</summary>
-        public const float BeyondScreenMeters = 184f;
+        public const float BeyondScreenMeters = 206f;
         /// <summary>A Tumbler waits until it is this near, or it would roll out of its group before anyone sees it.</summary>
         private const float TumblerWakeMeters = 200f;
 

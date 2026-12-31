@@ -81,7 +81,7 @@ namespace WormWake.Tests
                 StringAssert.StartsWith(name, sr.sprite.name, sr.name);
                 Assert.AreEqual(1f, sr.color.a, sr.name);
             }
-            Assert.AreEqual(7, shown);
+            Assert.AreEqual(12, shown);
             Assert.Less(ColorGap(art.GetActiveTopSkyColor(), Camera.main.backgroundColor), 0.01f);
             Assert.Less(ColorGap(((Color)MiragePalette.GetColor32(Region(region).sandLayers[0])).linear, SandColor()), 0.01f, $"sand in {region}");
         }
@@ -218,7 +218,7 @@ namespace WormWake.Tests
             var seen = new HashSet<GrayBoxEntity>(spawner.ActiveEntities.Where(e => e.WorldX < tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters));
             Step();
             Assert.Greater(Ahead(), 0, "Groups return after the fight.");
-            Assert.IsTrue(spawner.ActiveEntities.All(e => seen.Contains(e) || e.WorldX > tavi.WorldX + 164f), "Nothing pops up in view.");
+            Assert.IsTrue(spawner.ActiveEntities.All(e => seen.Contains(e) || e.WorldX > tavi.WorldX + 186f), "Nothing pops up in view.");
 
             void Step()
             {

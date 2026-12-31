@@ -264,6 +264,15 @@ namespace WormWake.Editor
             bgFill.color = MiragePalette.HighBlue;
             bgFill.raycastTarget = true;
 
+            // Runs past the safe area, so the world never shows beside the menu or behind a notch.
+            var backdrop = CreateRect("MenuBackdrop", root);
+            StretchFull(backdrop);
+            backdrop.offsetMin = new Vector2(-512f, -512f);
+            backdrop.offsetMax = new Vector2(512f, 512f);
+            var backdropImg = backdrop.gameObject.AddComponent<Image>();
+            backdropImg.color = MiragePalette.HighBlue;
+            backdropImg.raycastTarget = false;
+
             var townRt = CreateRect("LastWellBg", root);
             townRt.anchorMin = new Vector2(0.5f, 0f);
             townRt.anchorMax = new Vector2(0.5f, 0f);
