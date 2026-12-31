@@ -14,7 +14,7 @@ namespace WormWake
     }
 
     /// <summary>
-    /// Runs distance milestones (oases, kite oases, region transitions, and bosses) as one
+    /// Runs distance milestones (oases, region transitions, and bosses) as one
     /// ordered queue. Only one event runs at a time, and the next waits for the configured gap
     /// after the previous one ends. Overdue events are postponed, never skipped, repeated, or stacked.
     /// </summary>
@@ -104,14 +104,11 @@ namespace WormWake
                 });
             }
 
-            int oasisIndex = 0;
             for (int d = oasisStep; d <= maxScheduledDistance; d += oasisStep)
             {
-                oasisIndex++;
-                bool hasKites = (oasisIndex % 2) == 1;
                 list.Add(new EncounterEvent
                 {
-                    Type = hasKites ? EncounterType.KiteOasis : EncounterType.Oasis,
+                    Type = EncounterType.Oasis,
                     TriggerDistanceMeters = baseDistanceMeters + d
                 });
             }
@@ -189,9 +186,8 @@ namespace WormWake
             {
                 case EncounterType.RegionTransition: return 0;
                 case EncounterType.Oasis: return 1;
-                case EncounterType.KiteOasis: return 2;
-                case EncounterType.Boss: return 3;
-                default: return 4;
+                case EncounterType.Boss: return 2;
+                default: return 3;
             }
         }
     }

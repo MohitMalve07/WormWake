@@ -29,7 +29,7 @@ namespace WormWake.Tests
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_tuning);
 
-        private delegate void BossStep(TaviSurfSimulation tavi, DuneHeightfield terrain, RunKiteModifiers kites);
+        private delegate void BossStep(TaviSurfSimulation tavi, DuneHeightfield terrain);
 
         /// <summary>Rides the dunes where the boss really lives: dive on downhills, float elsewhere (or hold all the time).</summary>
         private void Ride(int seed, float distance, float topSpeed, float seconds, bool alwaysHold, System.Action<float, DuneHeightfield> start, BossStep step, System.Func<bool> isOver, System.Func<bool> jumps = null)
@@ -39,9 +39,8 @@ namespace WormWake.Tests
             float from = WorldScale.TraveledToWorldX(distance);
             terrain.Initialize(_chunks, new SeededGeneratorRng(seed), from + 800f);
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(from, terrain.GetHeight(from), _tuning, prog, kites);
+            tavi.Reset(from, terrain.GetHeight(from), _tuning, prog);
 
             bool started = false;
             for (int i = 0; i < seconds * 60f && !isOver(); i++)
@@ -49,14 +48,14 @@ namespace WormWake.Tests
                 terrain.EnsureGeneratedAhead(tavi.X, 520f);
                 terrain.PruneBehind(tavi.X - 320f);
                 bool hold = alwaysHold || terrain.GetSlope(tavi.X + tavi.Vx * 0.1f) < -0.12f;
-                tavi.Step(Dt, new InputFrame { IsHolding = hold, GustFlickTriggered = tavi.Mode == TaviRideMode.GroundedDune && jumps != null && jumps() }, terrain, null, _tuning, prog, kites);
+                tavi.Step(Dt, new InputFrame { IsHolding = hold, GustFlickTriggered = tavi.Mode == TaviRideMode.GroundedDune && jumps != null && jumps() }, terrain, null, _tuning, prog);
 
                 if (!started && tavi.X > from + 300f)
                 {
                     started = true;
                     start(tavi.X, terrain);
                 }
-                if (started) step(tavi, terrain, kites);
+                if (started) step(tavi, terrain);
             }
         }
 
@@ -69,12 +68,12 @@ namespace WormWake.Tests
             for (int seed = 0; seed < 10; seed++)
             {
                 var crab = new TollCrabSimulation();
-                Ride(seed, _tuning.tollCrabDistance, topSpeed, 90f, false, crab.StartEncounter, (tavi, terrain, kites) =>
+                Ride(seed, _tuning.tollCrabDistance, topSpeed, 90f, false, crab.StartEncounter, (tavi, terrain) =>
                 {
                     crab.Step(Dt, tavi.X, terrain, out _);
-                    if (crab.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Vy <= 20f
+                    if (crab.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.IsDiving && tavi.Vy <= 20f
                         && crab.IsClawTouching(tavi.X, tavi.Y) && crab.TryRegisterClawSlam())
-                        tavi.ApplySlamBounce(_tuning, kites);
+                        tavi.ApplySlamBounce(_tuning);
                 }, () => crab.Phase == TollCrabPhase.Defeated || crab.Phase == TollCrabPhase.Leaving, 
                     // Too slow to fly off most crests, so this rider has to swipe up to reach the claw.
                     () => topSpeed <= 100f && crab.IsClawVulnerable);
@@ -93,7 +92,7 @@ namespace WormWake.Tests
             {
                 var baron = new KiteBaronSimulation();
                 var birds = new List<Vector2>();
-                Ride(seed, _tuning.kiteBaronDistance, topSpeed, 90f, false, baron.StartEncounter, (tavi, terrain, kites) =>
+                Ride(seed, _tuning.kiteBaronDistance, topSpeed, 90f, false, baron.StartEncounter, (tavi, terrain) =>
                 {
                     baron.Step(Dt, tavi.X, terrain, out bool sendBird);
                     if (sendBird) birds.Add(new Vector2(tavi.X + 52f, terrain.GetHeight(tavi.X + 52f) + 18f));
@@ -102,10 +101,10 @@ namespace WormWake.Tests
                     if (hit >= 0 && (tavi.Mode == TaviRideMode.Airborne || tavi.Vy <= 15f))
                     {
                         birds.RemoveAt(hit);
-                        tavi.ApplySlamBounce(_tuning, kites);
+                        tavi.ApplySlamBounce(_tuning);
                     }
-                    if (tavi.Mode == TaviRideMode.Airborne && baron.IsKnotTouching(tavi.X, tavi.Y) && baron.TryPopKnot())
-                        tavi.ApplySlamBounce(_tuning, kites);
+                    if (tavi.Mode == TaviRideMode.Airborne && tavi.IsDiving && baron.IsKnotTouching(tavi.X, tavi.Y) && baron.TryPopKnot())
+                        tavi.ApplySlamBounce(_tuning);
                 }, () => baron.Phase == KiteBaronPhase.Defeated || baron.Phase == KiteBaronPhase.Leaving);
                 if (baron.Phase == KiteBaronPhase.Defeated) wins++;
             }
@@ -144,7 +143,7 @@ namespace WormWake.Tests
         public void OnDamaged_FiresForDamageButNeverForRefillOrRevive()
         {
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(0f, 0f, _tuning, RunProgressionModifiers.Compute(_tuning, null, null), RunKiteModifiers.Build(null));
+            tavi.Reset(0f, 0f, _tuning, RunProgressionModifiers.Compute(_tuning, null, null));
             int damaged = 0;
             tavi.OnDamaged += () => damaged++;
 

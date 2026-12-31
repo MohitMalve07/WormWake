@@ -64,7 +64,7 @@ namespace WormWake.Tests
                 var ev = sched.Begin();
                 sched.End(ev.TriggerDistanceMeters);
                 Assert.Greater(ev.TriggerDistanceMeters, 12000);
-                if (ev.Type == EncounterType.Oasis || ev.Type == EncounterType.KiteOasis) oasisCount++;
+                if (ev.Type == EncounterType.Oasis) oasisCount++;
                 if (ev.Type == EncounterType.RegionTransition && ev.Region == RegionId.GoldsandSea) sawGoldsandReturn = true;
                 if (ev.Type == EncounterType.RegionTransition && ev.Region == RegionId.SaltMirror) sawSaltMirror = true;
                 if (ev.Type == EncounterType.RegionTransition && ev.Region == RegionId.SunkenCity) sawSunkenCity = true;
@@ -108,13 +108,13 @@ namespace WormWake.Tests
             terrain.Initialize(new[] { firstChunk }, new SeededGeneratorRng(7), 300f);
 
             var sim = new TaviSurfSimulation();
-            sim.Reset(20f, terrain.GetHeight(20f), tuning, default, RunKiteModifiers.Build(System.Array.Empty<KiteType>()));
+            sim.Reset(20f, terrain.GetHeight(20f), tuning, default);
             sim.IsDualRoadRegion = true;
             sim.IsOnUpperRooftop = false;
 
             float groundY = terrain.GetHeight(40f);
             sim.PlaceForTest(40f, groundY + 55f, 95f, 10f, TaviRideMode.Airborne, 1);
-            sim.Step(1f / 60f, default, terrain, null, tuning, default, RunKiteModifiers.Build(System.Array.Empty<KiteType>()));
+            sim.Step(1f / 60f, default, terrain, null, tuning, default);
             Assert.IsTrue(sim.IsOnUpperRooftop, "Jumping high in Sunken City should re-enter upper rooftop road.");
         }
 
@@ -122,16 +122,15 @@ namespace WormWake.Tests
         public void MabelSimulation_BossLungeCadence_IsSixSecondsOrLess()
         {
             var tuning = AssetDatabase.LoadAssetAtPath<GameTuningConfig>("Assets/Data/GameTuningConfig.asset");
-            var kiteMods = RunKiteModifiers.Build(System.Array.Empty<KiteType>());
             var sim = new MabelSimulation();
-            sim.Reset(12f, tuning, default, kiteMods);
+            sim.Reset(12f, tuning, default);
             Assert.IsFalse(sim.IsBossLungeCadence);
 
             sim.SetBossLungeCadence(true);
             Assert.IsTrue(sim.IsBossLungeCadence);
             Assert.LessOrEqual(sim.LungeCooldownTimer, 3.5f);
 
-            sim.NotifyBiteCompleted(20f, tuning, kiteMods);
+            sim.NotifyBiteCompleted(20f, tuning);
             Assert.LessOrEqual(sim.LungeCooldownTimer, 6f);
         }
 

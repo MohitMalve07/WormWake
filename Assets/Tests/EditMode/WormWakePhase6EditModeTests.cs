@@ -25,13 +25,13 @@ namespace WormWake.Tests
 
             var doc = JsonUtility.FromJson<ManifestDoc>(File.ReadAllText(manifestPath));
             Assert.IsNotNull(doc);
-            Assert.AreEqual(37, doc.totalFiles);
-            Assert.AreEqual(37, doc.validFiles);
+            Assert.AreEqual(36, doc.totalFiles);
+            Assert.AreEqual(36, doc.validFiles);
             Assert.AreEqual(0, doc.failedFiles);
         }
 
         [Test]
-        public void AudioLibrary_AllMusicAmbienceAnd27SfxPopulatedWithOptimalImportSettings()
+        public void AudioLibrary_AllMusicAmbienceAnd26SfxPopulatedWithOptimalImportSettings()
         {
             var lib = AssetDatabase.LoadAssetAtPath<AudioLibrary>("Assets/Data/AudioLibrary.asset");
             Assert.IsNotNull(lib);
@@ -47,7 +47,7 @@ namespace WormWake.Tests
             Assert.IsNotNull(lib.ambienceOasis);
 
             Assert.IsNotNull(lib.sfxEntries);
-            Assert.AreEqual(27, lib.sfxEntries.Length);
+            Assert.AreEqual(26, lib.sfxEntries.Length);
             for (int i = 0; i < lib.sfxEntries.Length; i++)
             {
                 Assert.IsFalse(string.IsNullOrEmpty(lib.sfxEntries[i].key));

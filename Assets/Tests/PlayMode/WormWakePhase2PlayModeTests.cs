@@ -29,16 +29,15 @@ namespace WormWake.Tests
             Assert.IsNotNull(run);
 
             run.StartNewRun(501);
-            var kite = RunKiteModifiers.Build(null);
 
             // Safe earns 0 Wake dew even with active Flow.
             run.Rewards.RegisterCleanMove(gm.Tuning);
             int safeDew = 0;
-            for (int i = 0; i < 60; i++) safeDew += run.Rewards.StepWake(1f / 60f, WakeZone.Safe, gm.Tuning, kite);
+            for (int i = 0; i < 60; i++) safeDew += run.Rewards.StepWake(1f / 60f, WakeZone.Safe, gm.Tuning);
 
             // Teeth earns 16+ Wake dew/sec with active Flow.
             int teethDew = 0;
-            for (int i = 0; i < 60; i++) teethDew += run.Rewards.StepWake(1f / 60f, WakeZone.Teeth, gm.Tuning, kite);
+            for (int i = 0; i < 60; i++) teethDew += run.Rewards.StepWake(1f / 60f, WakeZone.Teeth, gm.Tuning);
 
             Assert.AreEqual(0, safeDew);
             Assert.GreaterOrEqual(teethDew, 16);
@@ -109,10 +108,10 @@ namespace WormWake.Tests
             // Threader: pass within 8 px outside a Prickler hitbox without touching it.
             tavi.Simulation.PlaceForTest(500f, 100f, 120f, 0f, TaviRideMode.Airborne, 1);
             var p = spawner.SpawnDirect(EnemyType.Prickler, 500f, 83f); // dist=27 vs hitR=23 -> clearance=4 px <= 8 px.
-            spawner.CheckInteractions(tavi, gm.Tuning, RunKiteModifiers.Build(null));
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.IsFalse(p.HitTavi);
             tavi.Simulation.PlaceForTest(512f, 100f, 120f, 0f, TaviRideMode.Airborne, 1);
-            spawner.CheckInteractions(tavi, gm.Tuning, RunKiteModifiers.Build(null));
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.Contains(TrickType.Threader, tricks);
             tavi.InputHandler.SetSimulatedInput(false, false, 0f);
         }
@@ -134,14 +133,13 @@ namespace WormWake.Tests
             // Mabel catches Tavi during First-Run protection -> zero canteen damage!
             int startCanteens = tavi.Simulation.Canteens;
             mabel.Simulation.IsDormantForOnboarding = false;
-            mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX + 135f, gm.Tuning, RunKiteModifiers.Build(null));
+            mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX + 135f, gm.Tuning);
             run.StepFixed(1f / 60f);
             Assert.AreEqual(startCanteens, tavi.Simulation.Canteens, "First run cannot lose canteens before first Worm Ride.");
 
             // Land on Worm Ride arch, collect relics, and exit safely.
             var prog = RunProgressionModifiers.Compute(gm.Tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
-            mabel.Simulation.ForceEasyOnboardingLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog, kite);
+            mabel.Simulation.ForceEasyOnboardingLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog);
             float midX = (mabel.Simulation.ArchStartX + mabel.Simulation.ArchEndX) * 0.5f;
             mabel.Simulation.TrySampleArch(midX, out float archY, out _);
 

@@ -6,13 +6,14 @@ namespace WormWake
 {
     /// <summary>
     /// Auto-targeting slingshot system for Pip (zero player input required).
-    /// Weakens targetable enemies (Scuttles, Snatchers) ahead of Tavi without stealing slam rewards.
+    /// Shoots only what hunts Tavi. Scuttles and Finbacks are what Tavi bounces on, so Pip leaves those alone.
     /// </summary>
     public class PipCombatSystem : MonoBehaviour
     {
         public const string ShotPoolKey = "Pip_Shot";
         private const float TargetRangeMeters = 145f;
         private const float ShotSpeedMeters = 280f;
+        private const float FireIntervalSeconds = 1.15f;
 
         [SerializeField] private PoolManager poolManager;
         [SerializeField] private GameObject shotPrefab;
@@ -56,9 +57,7 @@ namespace WormWake
         public void Step(
             float dt,
             TaviController tavi,
-            GrayBoxEntitySpawner spawner,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            GrayBoxEntitySpawner spawner)
         {
             if (tavi == null || spawner == null || !tavi.IsAlive) return;
 
@@ -87,18 +86,15 @@ namespace WormWake
                 for (int e = enemies.Count - 1; e >= 0; e--)
                 {
                     var enemy = enemies[e];
-                    if (enemy == null || enemy.IsConsumed || enemy.Type == EnemyType.Prickler) continue;
+                    if (enemy == null || enemy.IsConsumed || !IsTarget(enemy)) continue;
                     float dx = shot.WorldX - enemy.WorldX;
                     float dy = shot.WorldY - enemy.WorldY;
                     float r = enemy.RadiusMeters + 3f;
                     if (dx * dx + dy * dy <= r * r)
                     {
                         hit = true;
-                        float shotDmg = kiteMods.HasCometPip ? shot.Damage * 2.2f : shot.Damage;
-                        if (spawner.TryDamageEnemyByPip(enemy, shotDmg))
+                        if (spawner.TryDamageEnemyByPip(enemy, shot.Damage))
                         {
-                            if (kiteMods.HasCometPip && !enemy.IsProjectile)
-                                spawner.ApplyStormSlamShockwave(enemy.WorldX, enemy.WorldY, 32f);
                             OnEnemyKilledByPip?.Invoke(1);
                         }
                         break;
@@ -122,22 +118,24 @@ namespace WormWake
             if (dir.sqrMagnitude < 0.01f) dir = Vector2.right;
             else dir.Normalize();
 
-            float dmg = Mathf.Max(0.1f, progMods.PipDamageMultiplier > 0f ? progMods.PipDamageMultiplier : 1f);
             EnsureRegistered();
             if (poolManager != null)
             {
                 var shot = poolManager.Spawn<PipShot>(ShotPoolKey, Vector3.zero, Quaternion.identity);
                 if (shot != null)
                 {
-                    shot.Configure(sx, sy, dir.x * ShotSpeedMeters, dir.y * ShotSpeedMeters, dmg);
+                    shot.Configure(sx, sy, dir.x * ShotSpeedMeters, dir.y * ShotSpeedMeters, 1f);
                     _activeShots.Add(shot);
                 }
             }
 
             tavi.TriggerPipShoot();
             AudioManager.Instance?.PlaySfx("combat_pip_shot");
-            _fireCooldown = PipCombatMath.GetFireInterval(tavi.Mode == TaviRideMode.Airborne, kiteMods);
+            _fireCooldown = FireIntervalSeconds;
         }
+
+        private static bool IsTarget(GrayBoxEntity e) =>
+            e.IsProjectile || e.Type is EnemyType.Snatcher or EnemyType.Potshot or EnemyType.Tumbler;
 
         private static GrayBoxEntity FindNearestTarget(float fromX, float fromY, IReadOnlyList<GrayBoxEntity> entities)
         {
@@ -148,7 +146,7 @@ namespace WormWake
             {
                 var e = entities[i];
                 if (e == null || e.IsConsumed || e.IsFleeing) continue;
-                if (!e.IsProjectile && (e.Type == EnemyType.Prickler || e.Type == EnemyType.Sinker)) continue;
+                if (!IsTarget(e)) continue;
                 float dx = e.WorldX - fromX;
                 if (dx < 8f || dx > TargetRangeMeters) continue;
                 float dy = e.WorldY - fromY;

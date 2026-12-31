@@ -4,7 +4,7 @@ namespace WormWake
 {
     /// <summary>
     /// Float-retaining dew accumulator so fractional multipliers (Wake rates, board bonuses,
-    /// kite bonuses) never lose or double-round sub-integer dew per event or tick.
+    /// daily bonuses) never lose or double-round sub-integer dew per event or tick.
     /// </summary>
     public struct DewAccumulator
     {

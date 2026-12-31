@@ -110,9 +110,9 @@ namespace WormWake
             // Plain landings preserve Flow without adding or removing progress (GDD p. 5).
         }
 
-        public void HandleFacePlant(GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public void HandleFacePlant(GameTuningConfig tuning)
         {
-            CleanMoves = kiteMods.HasSilkScarf ? CleanMoves / 2 : 0;
+            CleanMoves = 0;
             UpdateFlowStage(tuning);
         }
 
@@ -165,7 +165,7 @@ namespace WormWake
             return count;
         }
 
-        public int StepWake(float dt, WakeZone zone, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public int StepWake(float dt, WakeZone zone, GameTuningConfig tuning)
         {
             _runTime += dt;
             switch (zone)
@@ -183,9 +183,7 @@ namespace WormWake
             switch (zone)
             {
                 case WakeZone.Rumble:
-                    baseRate = kiteMods.HasDewCatcher
-                        ? tuning.wakeTeethDewPerSec * 0.5f
-                        : tuning.wakeRumbleDewPerSec;
+                    baseRate = tuning.wakeRumbleDewPerSec;
                     break;
                 case WakeZone.Teeth:
                     baseRate = tuning.wakeTeethDewPerSec;
@@ -198,7 +196,7 @@ namespace WormWake
 
             if (baseRate <= 0f) return 0;
 
-            int gained = _dewAccumulator.Add(baseRate * dt, FlowMultiplier * kiteMods.DewMultiplier * zoneMult);
+            int gained = _dewAccumulator.Add(baseRate * dt, FlowMultiplier * zoneMult);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -207,10 +205,10 @@ namespace WormWake
             return gained;
         }
 
-        public int AwardPickupDew(int baseDew, RunKiteModifiers kiteMods)
+        public int AwardPickupDew(int baseDew)
         {
             if (baseDew <= 0) return 0;
-            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
+            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -231,12 +229,12 @@ namespace WormWake
             return stolen;
         }
 
-        public int AwardSlam(int chainIndex, WakeZone zone, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public int AwardSlam(int chainIndex, WakeZone zone, GameTuningConfig tuning)
         {
             RegisterCleanMove(tuning);
 
             int basePay = 2 * Mathf.Max(1, chainIndex);
-            int gained = _dewAccumulator.Add(basePay, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
+            int gained = _dewAccumulator.Add(basePay, FlowMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -245,23 +243,23 @@ namespace WormWake
 
             if (chainIndex == 5)
             {
-                AwardTrick(TrickType.AirMail, tuning, kiteMods);
+                AwardTrick(TrickType.AirMail, tuning);
             }
 
             if (zone == WakeZone.Teeth)
             {
-                AwardTrick(TrickType.DentalWork, tuning, kiteMods);
+                AwardTrick(TrickType.DentalWork, tuning);
             }
 
             return gained;
         }
 
-        public int AwardTrick(TrickType trick, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public int AwardTrick(TrickType trick, GameTuningConfig tuning)
         {
             int baseDew = GetTrickBaseDew(trick);
             RegisterCleanMove(tuning);
 
-            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * kiteMods.DewMultiplier * DailyDewMultiplier);
+            int gained = _dewAccumulator.Add(baseDew, FlowMultiplier * DailyDewMultiplier);
             if (gained > 0)
             {
                 RunDew += gained;
@@ -280,7 +278,6 @@ namespace WormWake
             WakeZone newZone,
             int currentCanteens,
             GameTuningConfig tuning,
-            RunKiteModifiers kiteMods,
             float runTime)
         {
             if (previousZone == WakeZone.Teeth
@@ -289,7 +286,7 @@ namespace WormWake
                 && runTime - _lastToothFairyTime >= ToothFairyCooldownSeconds)
             {
                 _lastToothFairyTime = runTime;
-                AwardTrick(TrickType.ToothFairy, tuning, kiteMods);
+                AwardTrick(TrickType.ToothFairy, tuning);
             }
         }
 
@@ -318,7 +315,7 @@ namespace WormWake
             return true;
         }
 
-        public int CompleteWormRideSafe(float rideTimeRemaining, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public int CompleteWormRideSafe(float rideTimeRemaining, GameTuningConfig tuning)
         {
             int count = UnsavedWormRideRelics.Count;
             int poolLen = _relicPool.Count > 0 ? _relicPool.Count : GoldsandRelicIds.Length;
@@ -335,7 +332,7 @@ namespace WormWake
 
             if (rideTimeRemaining <= 0.5f)
             {
-                AwardTrick(TrickType.LastStop, tuning, kiteMods);
+                AwardTrick(TrickType.LastStop, tuning);
             }
             return count;
         }
@@ -381,17 +378,23 @@ namespace WormWake
             OnGoldenHourStateChanged?.Invoke(true);
         }
 
+        /// <summary>Small on purpose: 0.35 let skilled riders reach the Toll Crab in 62% of runs instead of about half.</summary>
+        public const float OasisMomentum = 0.15f;
+
+        /// <summary>Clean riding pays at an oasis: water if a canteen is empty (returns true), else a push of speed.</summary>
         public bool TryOasisHeal(TaviSurfSimulation tavi, GameTuningConfig tuning)
         {
             int required = tuning != null ? tuning.oasisHealMovesRequired : 5;
             bool earned = CleanMovesSinceLastOasis >= required;
             CleanMovesSinceLastOasis = 0;
 
-            if (earned && tavi != null && tavi.Canteens < tavi.MaxCanteens)
+            if (!earned || tavi == null) return false;
+            if (tavi.Canteens < tavi.MaxCanteens)
             {
                 tavi.RefillCanteen(1);
                 return true;
             }
+            if (tuning != null) tavi.AddMomentum(OasisMomentum, tuning);
             return false;
         }
 

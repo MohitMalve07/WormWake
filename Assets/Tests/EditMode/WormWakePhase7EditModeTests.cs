@@ -13,7 +13,7 @@ namespace WormWake.Tests
             return new[]
             {
                 AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_01_DewMagnet.asset"),
-                AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_02_PipsSlingshot.asset"),
+                AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_02_BoardWax.asset"),
                 AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_03_Canteens.asset"),
                 AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_04_SlamPower.asset"),
                 AssetDatabase.LoadAssetAtPath<UpgradeConfig>("Assets/Data/Upgrades/Upgrade_05_SoftKnees.asset"),
@@ -194,12 +194,11 @@ namespace WormWake.Tests
             Assert.IsTrue(DailyRouteService.EnsureDailyState(saveSys, 20261231, bounties, new[] { s1, s2 }));
             Assert.AreEqual(0, saveSys.Data.dailyAttemptsUsed);
 
-            // Same date produces identical seed, twist, and kite offer.
+            // Same date produces identical seed and twist.
             var specA = DailyRouteService.BuildDailyRouteSpec(20261230);
             var specB = DailyRouteService.BuildDailyRouteSpec(20261230);
             Assert.AreEqual(specA.Seed, specB.Seed);
             Assert.AreEqual(specA.Twist, specB.Twist);
-            CollectionAssert.AreEqual(specA.GuaranteedKiteOffer, specB.GuaranteedKiteOffer);
 
             if (File.Exists(tempPath)) File.Delete(tempPath);
             if (File.Exists(tempPath + ".bak")) File.Delete(tempPath + ".bak");

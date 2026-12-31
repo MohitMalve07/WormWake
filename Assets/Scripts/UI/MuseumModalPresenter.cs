@@ -143,9 +143,10 @@ namespace WormWake
             bool complete = save != null && save.completedShelfIds.Contains(shelf.shelfId);
             if (rewardText != null)
             {
-                rewardText.text = complete
-                    ? $"COMPLETE! REWARD: {shelf.rewardDescription.ToUpperInvariant()}"
-                    : $"FINISH FOR: {shelf.rewardDescription.ToUpperInvariant()} (+{shelf.completionDewBonus} DEW)";
+                bool hasItem = !string.IsNullOrEmpty(shelf.rewardDescription);
+                string item = hasItem ? shelf.rewardDescription.ToUpperInvariant() : $"+{shelf.completionDewBonus} DEW";
+                rewardText.text = complete ? $"COMPLETE! REWARD: {item}"
+                    : hasItem ? $"FINISH FOR: {item} (+{shelf.completionDewBonus} DEW)" : $"FINISH FOR: {item}";
                 rewardText.color = complete ? MiragePalette.SunCream : MiragePalette.DewCyan;
             }
 

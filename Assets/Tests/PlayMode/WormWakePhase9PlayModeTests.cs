@@ -35,13 +35,13 @@ namespace WormWake.Tests
             var sinker = spawner.SpawnDirect(EnemyType.Sinker, 120f, gy);
             tavi.Simulation.PlaceForTest(120f, gy, 100f, 0f, TaviRideMode.GroundedDune, 1);
 
-            spawner.CheckInteractions(tavi, gm.Tuning, run.KiteMods);
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.IsTrue(sinker.HitTavi);
             Assert.IsTrue(tavi.Simulation.IsTrappedInSinker);
             float speedAfterFirst = tavi.Simulation.Speed;
 
             // Calling CheckInteractions again must NOT re-trigger slowdown.
-            spawner.CheckInteractions(tavi, gm.Tuning, run.KiteMods);
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.AreEqual(speedAfterFirst, tavi.Simulation.Speed, 0.001f);
 
             // Gust flick breaks free from Sinker immediately into Airborne.
@@ -51,8 +51,7 @@ namespace WormWake.Tests
                 terrain.Heightfield,
                 null,
                 gm.Tuning,
-                default,
-                run.KiteMods);
+                default);
             Assert.IsFalse(tavi.Simulation.IsTrappedInSinker);
             Assert.AreEqual(TaviRideMode.Airborne, tavi.Mode);
         }
@@ -167,12 +166,7 @@ namespace WormWake.Tests
             int evtCount = 0;
             profile.OnProfileChanged += () => evtCount++;
 
-            run.MabelBoss.StartEncounter();
-            for (int r = 1; r <= 3; r++)
-            {
-                run.MabelBoss.NotifyWormRideStarted();
-                Assert.IsTrue(run.MabelBoss.TryPullThornDuringWormRide());
-            }
+            WormWakeThornFightPlayModeTests.WinFight(run);
 
             Assert.IsTrue(run.MabelBefriendedThisRun);
             Assert.IsTrue(run.Scheduler.HasNext, "Post-12,000 m loop must reschedule new encounters.");

@@ -50,21 +50,5 @@ namespace WormWake.Tests
                 shifted.End(0);
             }
         }
-
-        [Test]
-        public void DailyKiteDeck_NeverRepeatsOrDealsTheFreeKite()
-        {
-            for (int day = 0; day < 400; day++)
-            {
-                var spec = DailyRouteService.BuildDailyRouteSpec(20260101 + day);
-                CollectionAssert.AllItemsAreUnique(spec.KiteDeck);
-                CollectionAssert.AreEqual(spec.GuaranteedKiteOffer, DailyRouteService.GetDailyKiteOffer(in spec, 0));
-                bool hasFree = DailyRouteService.TryGetTwistKite(spec.Twist, out KiteType free);
-                Assert.AreEqual(hasFree ? 9 : 10, spec.KiteDeck.Length);
-                if (hasFree) CollectionAssert.DoesNotContain(spec.KiteDeck, free);
-                for (int offer = 0; offer < 4; offer++)
-                    CollectionAssert.AllItemsAreUnique(DailyRouteService.GetDailyKiteOffer(in spec, offer));
-            }
-        }
     }
 }

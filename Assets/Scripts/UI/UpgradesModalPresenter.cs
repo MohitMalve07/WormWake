@@ -166,7 +166,7 @@ namespace WormWake
             switch (cfg.upgradeType)
             {
                 case UpgradeType.DewMagnet: return "+6M MAGNET / LV";
-                case UpgradeType.PipsSlingshot: return "+10% PIP DMG / LV";
+                case UpgradeType.BoardWax: return "MOMENTUM +10%/LV";
                 case UpgradeType.Canteens: return "+1 CANTEEN / LV";
                 case UpgradeType.SlamPower: return "WIDER SLAM / LV";
                 case UpgradeType.SoftKnees: return "+2 DEG CLEAN / LV";

@@ -194,15 +194,6 @@ MonoBehaviour:
     cooldownSeconds: 0.08
     maxConcurrentVoices: 2
     priority: 165
-  - key: pickup_kite
-    clip: {fileID: 8300000, guid: 688914e3fc9236041812ed3bcdd551cf, type: 3}
-    bus: 3
-    volume: 0.82
-    minPitch: 1
-    maxPitch: 1
-    cooldownSeconds: 0.2
-    maxConcurrentVoices: 1
-    priority: 160
   - key: world_golden_hour
     clip: {fileID: 8300000, guid: 819b363b08e36b548b0de91d56064510, type: 3}
     bus: 3

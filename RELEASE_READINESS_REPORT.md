@@ -19,7 +19,7 @@
 
 ## Content & Technical Inventory
 
-- Regions: `4` | Enemies: `7` | Bosses: `3` | Kites: `10`
+- Regions: `4` | Enemies: `7` | Bosses: `3`
 - Museum: `60` Relics / `10` Shelves | Boards: `5` | Upgrades: `7` | Bounties: `10`
 - SpriteAtlas V2 packs: `5` | Audio clips: `36`
 

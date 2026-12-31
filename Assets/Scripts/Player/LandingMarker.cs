@@ -27,8 +27,15 @@ namespace WormWake
 
         public void Hide() => _renderer.enabled = false;
 
-        public void Sync(TaviSurfSimulation tavi, DuneHeightfield terrain, GrayBoxEntitySpawner spawner, GameTuningConfig tuning, RunProgressionModifiers progMods, float lean)
+        public void Sync(TaviSurfSimulation tavi, DuneHeightfield terrain, GrayBoxEntitySpawner spawner, GameTuningConfig tuning, RunProgressionModifiers progMods, float lean, MabelSimulation mabel = null)
         {
+            if (mabel != null && mabel.IsThornUp)
+            {
+                // Her back is in the way of the sand, so the only sign that counts is "dive now".
+                _renderer.enabled = MabelBossSimulation.DiveWouldHitThorn(tavi, mabel, tuning);
+                if (_renderer.enabled) Put(mabel.ThornX, mabel.ThornY + 38f, LandingOutcome.Clean);
+                return;
+            }
             _renderer.enabled = tavi.Mode == TaviRideMode.Airborne
                 && tavi.Y - terrain.GetHeight(tavi.X) >= MinHeightMeters
                 && tavi.PredictDiveLanding(terrain, tuning, progMods, lean, out float x, out LandingOutcome outcome)
@@ -55,11 +62,16 @@ namespace WormWake
                 }
             }
 
+            Put(x, groundY + 3f, outcome);
+            return true;
+        }
+
+        private void Put(float x, float y, LandingOutcome outcome)
+        {
             LandX = x;
             Shown = outcome;
             _renderer.sprite = PixelSpriteFactory.GetLandingMarkerSprite(outcome);
-            transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x), WorldScale.SnapMetersToPixel(groundY + 3f), 0f);
-            return true;
+            transform.position = WorldScale.MetersToWorld(WorldScale.SnapMetersToPixel(x), WorldScale.SnapMetersToPixel(y), 0f);
         }
     }
 }

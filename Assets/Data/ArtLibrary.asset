@@ -94,6 +94,7 @@ MonoBehaviour:
   mabelThorns:
   - {fileID: -630959716, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
   - {fileID: -1824581943, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
+  - {fileID: 678650547, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
   enemyScuttle:
   - {fileID: -542500421, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
   - {fileID: 1179021682, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
@@ -151,16 +152,6 @@ MonoBehaviour:
   - {fileID: 362039601, guid: 303e9f8e88f289d4f97f4cb10f8290d2, type: 3}
   canteenFull: {fileID: 1013226072, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
   canteenEmpty: {fileID: -1658559446, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
-  kiteSprites:
-  - {fileID: -1512855000, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
-  - {fileID: 778284214, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
-  kiteBadges:
-  - {fileID: -84567103, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-  - {fileID: -624074886, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-  - {fileID: -621573923, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-  - {fileID: 370736102, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-  - {fileID: 1115392505, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-  - {fileID: -1275764715, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
   relicSprites:
   - {fileID: 21300000, guid: 56fbb84fe514b9b4f99ef1f3cc1021ae, type: 3}
   - {fileID: 21300000, guid: 5e08dc78e6d5c8c40b9fa76e1b0b22e9, type: 3}
@@ -413,11 +404,22 @@ MonoBehaviour:
   - {fileID: 1925055755, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
   - {fileID: 1975149447, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
   - {fileID: 1704884524, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
-  kiteBadgesPhase8:
-  - {fileID: 544267612, guid: a072269c237f21242850c074a267c8ce, type: 3}
-  - {fileID: -1294642246, guid: a072269c237f21242850c074a267c8ce, type: 3}
-  - {fileID: -1262272430, guid: a072269c237f21242850c074a267c8ce, type: 3}
-  - {fileID: 993831919, guid: a072269c237f21242850c074a267c8ce, type: 3}
+  - {fileID: 1982818581, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 1998799058, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 1852716163, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -1096603670, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 388867817, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 1217290329, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -90724143, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -1500477507, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -504300743, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 516461214, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -1265723148, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 791868562, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -236225994, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: -1869285184, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 245767949, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
+  - {fileID: 1044552151, guid: f987693033396c049b0c71135d3ce5dd, type: 3}
   relicSpritesAll:
   - {fileID: 21300000, guid: 71aad7bc3fe7ec14b9b367172ffbfdae, type: 3}
   - {fileID: 21300000, guid: 56fbb84fe514b9b4f99ef1f3cc1021ae, type: 3}

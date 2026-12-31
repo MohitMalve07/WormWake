@@ -37,33 +37,6 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void PipCombatMath_FoxFireDoublesFireRateWhileAirborne()
-        {
-            var baseMods = RunKiteModifiers.Build(null);
-            var foxMods = RunKiteModifiers.Build(new[] { KiteType.FoxFire });
-
-            float baseGround = PipCombatMath.GetFireInterval(false, baseMods);
-            float foxGround = PipCombatMath.GetFireInterval(false, foxMods);
-            float foxAir = PipCombatMath.GetFireInterval(true, foxMods);
-
-            Assert.AreEqual(baseGround, foxGround, 0.001f);
-            Assert.AreEqual(baseGround * 0.5f, foxAir, 0.001f);
-        }
-
-        [Test]
-        public void KiteModifiers_SixGoldsandKitesAndMeteorPairComboWork()
-        {
-            var allSix = RunKiteModifiers.Build(KiteOfferManager.GoldsandKitePool);
-            Assert.AreEqual(2, allSix.MaxGustsPerFlight);
-            Assert.AreEqual(40f, allSix.SlamAoERadiusMeters, 0.001f);
-            Assert.AreEqual(3f, allSix.WormRideExtraSeconds, 0.001f);
-            Assert.IsTrue(allSix.HasDewCatcher);
-            Assert.IsTrue(allSix.HasSilkScarf);
-            Assert.IsTrue(allSix.HasFoxFire);
-            Assert.IsTrue(allSix.HasMeteor);
-        }
-
-        [Test]
         public void DangerAheadCheck_TriggersWithin400MsBeforePricklerEntersView()
         {
             float taviSpeed = 150f;
@@ -78,7 +51,7 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void Phase4DataAssets_EnemiesBossAndSixKitesExistAndMatchGdd()
+        public void Phase4DataAssets_EnemiesAndBossExistAndMatchGdd()
         {
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<EnemyConfig>("Assets/Data/Enemies/Enemy_Scuttle.asset"));
             Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<EnemyConfig>("Assets/Data/Enemies/Enemy_Prickler.asset"));
@@ -91,17 +64,6 @@ namespace WormWake.Tests
             Assert.IsNotNull(crab);
             Assert.AreEqual(5000, crab.triggerDistanceMeters);
             Assert.AreEqual(4, crab.requiredHits);
-
-            string[] kitePaths =
-            {
-                "Assets/Data/Kites/Kite_01_Tailwind.asset",
-                "Assets/Data/Kites/Kite_02_HeavyHeart.asset",
-                "Assets/Data/Kites/Kite_03_SnakeCharmer.asset",
-                "Assets/Data/Kites/Kite_04_DewCatcher.asset",
-                "Assets/Data/Kites/Kite_05_SilkScarf.asset",
-                "Assets/Data/Kites/Kite_06_FoxFire.asset"
-            };
-            foreach (var p in kitePaths) Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<KiteConfig>(p), p);
         }
     }
 }

@@ -124,11 +124,10 @@ namespace WormWake.Tests
 
             var mabel = new MabelSimulation();
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             float x = WorldScale.TraveledToWorldX(6000f);
-            mabel.Reset(x, _tuning, prog, kites);
+            mabel.Reset(x, _tuning, prog);
             mabel.RampStartMeters = 6000f;
-            mabel.NotifyFreeSneezeCompleted(x, _tuning, kites);
+            mabel.NotifyFreeSneezeCompleted(x, _tuning);
             Assert.AreEqual(6000f + _tuning.mabelVisitGapEarly, mabel.NextVisitMeters, 1f);
         }
 
@@ -137,21 +136,20 @@ namespace WormWake.Tests
         {
             const float dt = 1f / 60f;
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             var mabel = new MabelSimulation();
             float x = WorldScale.TraveledToWorldX(startMeters);
-            mabel.Reset(x, _tuning, prog, kites);
+            mabel.Reset(x, _tuning, prog);
             var visits = new List<(float, float, int, bool)>();
             float from = 0f;
             int bites = 0;
             bool was = false, leapt = false;
             for (; WorldScale.ToTraveled(x) < untilMeters; x += speed * dt)
             {
-                mabel.Step(dt, x, speed, null, _tuning, prog, kites);
+                mabel.Step(dt, x, speed, null, _tuning, prog);
                 if (mabel.CanBiteTavi(x))
                 {
                     bites++;
-                    mabel.NotifyBiteCompleted(x, _tuning, kites);
+                    mabel.NotifyBiteCompleted(x, _tuning);
                 }
                 leapt |= mabel.State == MabelState.Arching;
                 if (mabel.IsVisiting && !was)
@@ -191,24 +189,22 @@ namespace WormWake.Tests
         {
             const float dt = 1f / 60f;
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             var mabel = new MabelSimulation();
-            mabel.Reset(0f, _tuning, prog, kites);
+            mabel.Reset(0f, _tuning, prog);
             float x = 0f;
-            for (; mabel.State != MabelState.Hunting; x += 105f * dt) mabel.Step(dt, x, 105f, null, _tuning, prog, kites);
+            for (; mabel.State != MabelState.Hunting; x += 105f * dt) mabel.Step(dt, x, 105f, null, _tuning, prog);
             mabel.IsGoldenHourWatching = true;
-            mabel.Step(dt, x, 105f, null, _tuning, prog, kites);
+            mabel.Step(dt, x, 105f, null, _tuning, prog);
             Assert.IsFalse(mabel.IsVisiting);
             Assert.AreEqual(WakeZone.Safe, mabel.CurrentWakeZone);
         }
 
         /// <summary>Nothing of her that shows above the sand may appear, vanish or jump: not in a visit, not when she is sent away.</summary>
         [Test]
-        public void MabelNeverPopsOrTeleportsInSight([Values(56f, 74f, 105f, 180f)] float speed, [Values("ride", "miss", "bite", "golden", "sneeze", "boss", "dive", "summon")] string how)
+        public void MabelNeverPopsOrTeleportsInSight([Values(56f, 74f, 105f, 180f)] float speed, [Values("ride", "miss", "bite", "golden", "sneeze", "boss", "thorn", "dive", "summon")] string how)
         {
             const float dt = 1f / 60f;
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             string[] guids = AssetDatabase.FindAssets("t:DuneChunkConfig", new[] { "Assets/Data/Chunks" });
             var hf = new DuneHeightfield();
             hf.Initialize(System.Array.ConvertAll(guids, g => AssetDatabase.LoadAssetAtPath<DuneChunkConfig>(AssetDatabase.GUIDToAssetPath(g))), new SeededGeneratorRng(5), 7000f);
@@ -219,10 +215,13 @@ namespace WormWake.Tests
                 view.SetArtLibrary(AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset"));
                 var mabel = view.Simulation;
                 float x = 300f;
-                view.ResetForRun(x, _tuning, prog, kites);
-                mabel.SetBossLungeCadence(how == "boss");
+                view.ResetForRun(x, _tuning, prog);
+                bool fight = how is "boss" or "thorn";
+                mabel.SetBossLungeCadence(fight);
+                if (fight) mabel.SnapsPerRound = 3;
+                float hop = 0f;
                 view.SyncVisual(hf);
-                var parts = System.Array.FindAll(go.GetComponentsInChildren<SpriteRenderer>(true), r => !r.name.Contains("Relic"));
+                var parts = System.Array.FindAll(go.GetComponentsInChildren<SpriteRenderer>(true), r => !r.name.Contains("Relic") && !r.name.Contains("Arrow"));
                 var last = new Dictionary<SpriteRenderer, Vector2>();
                 bool sent = false, leapt = false, called = false;
                 int leaps = 0;
@@ -231,12 +230,12 @@ namespace WormWake.Tests
                 for (int i = 0; i < 60 * 60 && quiet < 1f && x < 6500f; i++)
                 {
                     x += speed * dt;
-                    mabel.Step(dt, x, speed, hf, _tuning, prog, kites);
+                    mabel.Step(dt, x, speed, hf, _tuning, prog);
                     if (mabel.CanBiteTavi(x))
                     {
-                        mabel.NotifyBiteCompleted(x, _tuning, kites);
+                        mabel.NotifyBiteCompleted(x, _tuning);
                         sent = true;
-                        sinceBite = 0f;
+                        if (!fight) sinceBite = 0f;
                     }
                     else if (sinceBite >= 0f) sinceBite += dt;
                     if (mabel.State == MabelState.Lunging) sinceBite = -1f;
@@ -245,7 +244,7 @@ namespace WormWake.Tests
                         Assert.Greater(mabel.DistanceToTavi, 60f, "after a bite she drops back");
                         sinceBite = -1f;
                     }
-                    if (mabel.State == MabelState.Stalking || mabel.State == MabelState.Hunting) Assert.Less(mabel.HeadX, x, "her head never passes Tavi");
+                    if (mabel.State is MabelState.Stalking or MabelState.Hunting or MabelState.Snapping) Assert.Less(mabel.HeadX, x, "her head never passes Tavi");
                     if (how == "summon" && !called && mabel.IsBodyOut && mabel.Exit > 0.3f)
                     {
                         called = true;
@@ -254,16 +253,18 @@ namespace WormWake.Tests
                     if (!sent && mabel.State == MabelState.Hunting && mabel.DistanceToTavi < 82f)
                     {
                         sent = true;
-                        if (how == "bite") mabel.NotifyBiteCompleted(x, _tuning, kites);
+                        if (how == "bite") mabel.NotifyBiteCompleted(x, _tuning);
                         if (how == "golden") mabel.IsGoldenHourWatching = true;
-                        if (how == "sneeze") mabel.NotifyFreeSneezeCompleted(x, _tuning, kites);
+                        if (how == "sneeze") mabel.NotifyFreeSneezeCompleted(x, _tuning);
                     }
-                    if (mabel.State == MabelState.Arching && mabel.Leap > 0.5f && how is "ride" or "dive") mabel.NotifyTaviLandedOnArch();
+                    if (mabel.State == MabelState.Arching && mabel.Leap > 0.5f && (how is "ride" or "dive" || (how == "thorn" && !mabel.IsHopping))) mabel.NotifyTaviLandedOnArch();
                     if (mabel.State == MabelState.Riding && mabel.RideElapsed > 1f)
                     {
-                        if (how == "ride") mabel.NotifyTaviExitedSafely();
+                        if (how is "ride" or "thorn") mabel.NotifyTaviExitedSafely();
                         else mabel.NotifyTaviFailedDive();
                     }
+                    hop = mabel.IsHopping ? hop + dt : 0f;
+                    if (hop > 0.6f) mabel.PullThorn();
                     if (mabel.IsArchRideable && !leapt) leaps++;
                     leapt = mabel.IsArchRideable || (leapt && mabel.IsBodyOut);
                     if (mabel.State == MabelState.Stalking && (leaps > 0 || sent) && !(mabel.DistanceToTavi < 180f && quiet == 0f)) quiet += dt;
@@ -345,18 +346,17 @@ namespace WormWake.Tests
         {
             const float dt = 1f / 60f;
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            var kites = RunKiteModifiers.Build(null);
             var mabel = new MabelSimulation();
-            mabel.Reset(0f, _tuning, prog, kites);
+            mabel.Reset(0f, _tuning, prog);
             mabel.HoldVisits = true;
             float x = 0f;
             for (; WorldScale.ToTraveled(x) < 4000f; x += 105f * dt)
             {
-                mabel.Step(dt, x, 105f, null, _tuning, prog, kites);
+                mabel.Step(dt, x, 105f, null, _tuning, prog);
                 Assert.IsFalse(mabel.IsVisiting);
             }
             mabel.HoldVisits = false;
-            for (; !mabel.IsVisiting; x += 105f * dt) mabel.Step(dt, x, 105f, null, _tuning, prog, kites);
+            for (; !mabel.IsVisiting; x += 105f * dt) mabel.Step(dt, x, 105f, null, _tuning, prog);
             Assert.GreaterOrEqual(WorldScale.ToTraveled(x), 4390f);
         }
     }

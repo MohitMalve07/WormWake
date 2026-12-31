@@ -20,7 +20,6 @@ namespace WormWake.Editor
         {
             Directory.CreateDirectory("Assets/Data/Enemies");
             Directory.CreateDirectory("Assets/Data/Bosses");
-            Directory.CreateDirectory("Assets/Data/Kites");
 
             UpsertEnemy("Assets/Data/Enemies/Enemy_Tumbler.asset", EnemyType.Tumbler, "Tumbler", new Vector2Int(25, 25), false, 0, 0);
             UpsertEnemy("Assets/Data/Enemies/Enemy_Finback.asset", EnemyType.Finback, "Finback", new Vector2Int(31, 22), true, 0, 2);
@@ -30,10 +29,6 @@ namespace WormWake.Editor
             UpsertBoss("Assets/Data/Bosses/Boss_02_KiteBaron.asset", BossType.KiteBaron, "The Kite Baron", 8500, 4, new Vector2Int(136, 106));
             UpsertBoss("Assets/Data/Bosses/Boss_03_Mabel.asset", BossType.Mabel, "Mabel", 12000, 3, new Vector2Int(80, 80));
 
-            UpsertKite("Assets/Data/Kites/Kite_07_CactusBoots.asset", KiteType.CactusBoots, "Cactus Boots", "Slam Pricklers and Tumblers safely");
-            UpsertKite("Assets/Data/Kites/Kite_08_SweetTooth.asset", KiteType.SweetTooth, "Sweet Tooth", "Mabel lunges twice as often");
-            UpsertKite("Assets/Data/Kites/Kite_09_EmptyCanteen.asset", KiteType.EmptyCanteen, "Empty Canteen", "One fewer canteen, double dew");
-            UpsertKite("Assets/Data/Kites/Kite_10_HotSand.asset", KiteType.HotSand, "Hot Sand", "Blazing shots with Comet Pip");
 
             // Wire KiteBaronController in scene.
             var baronGo = GameObject.Find("Boss_KiteBaron") ?? new GameObject("Boss_KiteBaron");
@@ -103,20 +98,6 @@ namespace WormWake.Editor
             b.hitSquashRatio = 0.05f;
             b.pixelSize = size;
             EditorUtility.SetDirty(b);
-        }
-
-        private static void UpsertKite(string path, KiteType type, string name, string desc)
-        {
-            var k = AssetDatabase.LoadAssetAtPath<KiteConfig>(path);
-            if (k == null)
-            {
-                k = ScriptableObject.CreateInstance<KiteConfig>();
-                AssetDatabase.CreateAsset(k, path);
-            }
-            k.kiteType = type;
-            k.displayName = name;
-            k.description = desc;
-            EditorUtility.SetDirty(k);
         }
     }
 }

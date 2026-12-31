@@ -114,7 +114,7 @@ namespace WormWake.Editor
             var specs = new (string file, UpgradeType type, string name, int maxLv, int baseCost, float bonus, bool start, string unlock)[]
             {
                 ("Upgrade_01_DewMagnet", UpgradeType.DewMagnet, "Dew Magnet", 4, 80, 6f, true, "Available at start"),
-                ("Upgrade_02_PipsSlingshot", UpgradeType.PipsSlingshot, "Pip's Slingshot", 5, 80, 0.10f, true, "Available at start"),
+                ("Upgrade_02_BoardWax", UpgradeType.BoardWax, "Board Wax", 5, 80, 0.10f, true, "Available at start"),
                 ("Upgrade_03_Canteens", UpgradeType.Canteens, "Canteens", 2, 300, 1f, true, "Available at start"),
                 ("Upgrade_04_SlamPower", UpgradeType.SlamPower, "Slam Power", 4, 120, 10f, false, "5 slams in one run"),
                 ("Upgrade_05_SoftKnees", UpgradeType.SoftKnees, "Soft Knees", 3, 140, 2f, false, "Reach Gale flow"),
@@ -234,7 +234,7 @@ namespace WormWake.Editor
                     ("relic_whistle", "Slide Whistle", 3, "Scoretrack to falls."),
                     ("relic_dice", "Ivory Dice", 3, "Always rolls six."),
                 }),
-                ("Shelf_06_Travel", "shelf_travel", "Travel", "travel", "Sweet Tooth Kite", "kite_sweet_tooth", 140, "travel_sign", new[]
+                ("Shelf_06_Travel", "shelf_travel", "Travel", "travel", "", "", 140, "travel_sign", new[]
                 {
                     ("relic_passport", "Passport", 1, "Stamped by Mabel."),
                     ("relic_map", "Torn Map", 1, "Says: go right."),
@@ -617,7 +617,7 @@ namespace WormWake.Editor
 
             var types = new[]
             {
-                UpgradeType.DewMagnet, UpgradeType.PipsSlingshot, UpgradeType.Canteens,
+                UpgradeType.DewMagnet, UpgradeType.BoardWax, UpgradeType.Canteens,
                 UpgradeType.SlamPower, UpgradeType.SoftKnees, UpgradeType.GustLift, UpgradeType.StickyBoots
             };
             var views = new UpgradeRowView[types.Length];

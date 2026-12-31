@@ -11,7 +11,6 @@ namespace WormWake.Tests
         private GameTuningConfig _tuning;
         private DuneChunkConfig[] _chunks;
         private RunProgressionModifiers _prog;
-        private RunKiteModifiers _kites;
 
         [SetUp]
         public void SetUp()
@@ -20,7 +19,6 @@ namespace WormWake.Tests
             string[] guids = AssetDatabase.FindAssets("t:DuneChunkConfig", new[] { "Assets/Data/Chunks" });
             _chunks = System.Array.ConvertAll(guids, g => AssetDatabase.LoadAssetAtPath<DuneChunkConfig>(AssetDatabase.GUIDToAssetPath(g)));
             _prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            _kites = RunKiteModifiers.Build(null);
         }
 
         // ---- The thumb, on real screens ----
@@ -108,12 +106,12 @@ namespace WormWake.Tests
         private TaviSurfSimulation Rider(DuneHeightfield hf)
         {
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(12f, hf.GetHeight(12f), _tuning, _prog, _kites);
+            tavi.Reset(12f, hf.GetHeight(12f), _tuning, _prog);
             return tavi;
         }
 
         private void Step(TaviSurfSimulation tavi, DuneHeightfield hf, bool hold = false, float lean = 0f, bool swipe = false) =>
-            tavi.Step(Dt, new InputFrame { IsHolding = hold, SlideX = lean, GustFlickTriggered = swipe }, hf, null, _tuning, _prog, _kites);
+            tavi.Step(Dt, new InputFrame { IsHolding = hold, SlideX = lean, GustFlickTriggered = swipe }, hf, null, _tuning, _prog);
 
         [Test]
         public void RestingThumb_NeverDivesTwiceAndNeverStopsTakeOff()
@@ -324,10 +322,10 @@ namespace WormWake.Tests
         {
             const float taviSpeed = 120f;
             var mabel = new MabelSimulation();
-            mabel.Reset(distance, _tuning, _prog, _kites);
-            mabel.ForceTriggerLunge(distance, null, _tuning, _prog, _kites);
+            mabel.Reset(distance, _tuning, _prog);
+            mabel.ForceTriggerLunge(distance, null, _tuning, _prog);
             float before = mabel.ArchStartX;
-            for (int i = 0; i < 30; i++) mabel.Step(Dt, distance, taviSpeed, null, _tuning, _prog, _kites);
+            for (int i = 0; i < 30; i++) mabel.Step(Dt, distance, taviSpeed, null, _tuning, _prog);
             Assert.IsTrue(mabel.IsArchRideable);
             Assert.LessOrEqual((mabel.ArchStartX - before) / (30 * Dt), taviSpeed * 0.81f);
         }

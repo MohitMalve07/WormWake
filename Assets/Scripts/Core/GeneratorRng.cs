@@ -3,7 +3,7 @@ using System;
 namespace WormWake
 {
     /// <summary>
-    /// Deterministic RNG abstraction so Daily Routes produce identical dune layouts and kites
+    /// Deterministic RNG abstraction so Daily Routes produce identical dune layouts and spawns
     /// across sessions and devices while standard runs use UnityEngine.Random.
     /// </summary>
     public interface IGeneratorRng

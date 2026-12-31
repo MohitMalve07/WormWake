@@ -6,7 +6,7 @@ namespace WormWake
     public enum UiIcon
     {
         Museum, Upgrades, Boards, Daily, Settings, Pause, Play, Restart, Well, Close, Prev, Next, Lock, Check,
-        DewMagnet, Slingshot, Canteen, Slam, Knees, Gust, Boots,
+        DewMagnet, Wax, Canteen, Slam, Knees, Gust, Boots,
         Flag, Flow, Teeth, Relic, Dew,
         Shake, Flash, Vibration, Master, Music, Ambience, Sfx, Tap,
         Star, Gift, Mabel, Crate, Clean, Arch
@@ -51,8 +51,6 @@ namespace WormWake
         public Sprite[] dewFrames;
         public Sprite canteenFull;
         public Sprite canteenEmpty;
-        public Sprite[] kiteSprites;
-        public Sprite[] kiteBadges;
         public Sprite[] relicSprites;
         public Sprite dangerEdgeMark;
 
@@ -111,8 +109,7 @@ namespace WormWake
         public Sprite[] bossKiteBaronDefeat;
         public Sprite[] bossMabelThorns;
 
-        [Header("Phase 8 — Extra Kites, Full 60 Relics & Thorn Wing")]
-        public Sprite[] kiteBadgesPhase8;
+        [Header("Phase 8 — Full 60 Relics & Thorn Wing")]
         public Sprite[] relicSpritesAll;
         public Sprite uiThornWing;
 

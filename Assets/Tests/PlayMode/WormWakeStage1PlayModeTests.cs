@@ -145,7 +145,7 @@ namespace WormWake.Tests
                     mabel.Simulation.SummonLunge(tavi.WorldX);
                     for (int s = 0; s < 30; s++) run.StepFixed(Dt);
                 }
-                if (i % 3 == 1) mabel.Simulation.ForceTriggerLunge(tavi.WorldX, null, GameStateManager.Instance.Tuning, default, run.KiteMods);
+                if (i % 3 == 1) mabel.Simulation.ForceTriggerLunge(tavi.WorldX, null, GameStateManager.Instance.Tuning, default);
                 if (i % 3 == 1) for (int s = 0; s < 40; s++) run.StepFixed(Dt); // Her shadow slides off after her.
                 if (i % 4 == 3) Object.FindAnyObjectByType<ParallaxBackdropController>().SetSunriseMode(true, immediate: false);
                 run.StepFixed(Dt);
@@ -244,7 +244,7 @@ namespace WormWake.Tests
 
             run.StartNewRun(903);
             spawner.ResetSpawner(new SeededGeneratorRng(903));
-            for (int i = 0; i < 9; i++) run.Rewards.AwardSlam(1, WakeZone.Safe, tuning, run.KiteMods);
+            for (int i = 0; i < 9; i++) run.Rewards.AwardSlam(1, WakeZone.Safe, tuning);
             Assert.AreEqual(FlowStage.Storm, run.Rewards.Stage);
 
             tavi.Simulation.PlaceForTest(300f, 90f, 100f, -40f, TaviRideMode.Airborne, 1);
@@ -253,7 +253,7 @@ namespace WormWake.Tests
             var far = spawner.SpawnDirect(EnemyType.Scuttle, 500f, 100f);
             spawner.SpawnDirect(EnemyType.Scuttle, 300f, 100f);
 
-            spawner.CheckInteractions(tavi, tuning, run.KiteMods);
+            spawner.CheckInteractions(tavi, tuning);
             Assert.AreEqual(1, spawner.ActiveEntities.Count);
             Assert.AreSame(far, spawner.ActiveEntities[0]);
         }
@@ -268,7 +268,7 @@ namespace WormWake.Tests
 
             run.StartNewRun(902);
             tavi.Simulation.ApplyDamage(2, tuning);
-            for (int i = 0; i < 9; i++) run.Rewards.AwardSlam(1, WakeZone.Safe, tuning, run.KiteMods);
+            for (int i = 0; i < 9; i++) run.Rewards.AwardSlam(1, WakeZone.Safe, tuning);
             Assert.AreEqual(FlowStage.Storm, run.Rewards.Stage);
 
             Assert.Greater(tavi.Simulation.InvulnerabilityTimer, 0f);

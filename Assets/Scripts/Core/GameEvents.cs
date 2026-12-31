@@ -18,7 +18,6 @@ namespace WormWake
         public static event Action<int, int> OnCanteensChanged;
         public static event Action<int> OnDewChanged;
         public static event Action<string> OnRelicCollected;
-        public static event Action<KiteType> OnKiteSelected;
         public static event Action<RegionId> OnRegionChanged;
         public static event Action<BossType> OnBossEncounterStarted;
         public static event Action<BossType> OnBossDefeated;
@@ -35,7 +34,6 @@ namespace WormWake
         public static void RaiseCanteensChanged(int current, int max) => OnCanteensChanged?.Invoke(current, max);
         public static void RaiseDewChanged(int runDew) => OnDewChanged?.Invoke(runDew);
         public static void RaiseRelicCollected(string relicId) => OnRelicCollected?.Invoke(relicId);
-        public static void RaiseKiteSelected(KiteType kite) => OnKiteSelected?.Invoke(kite);
         public static void RaiseRegionChanged(RegionId region) => OnRegionChanged?.Invoke(region);
         public static void RaiseBossEncounterStarted(BossType boss) => OnBossEncounterStarted?.Invoke(boss);
         public static void RaiseBossDefeated(BossType boss) => OnBossDefeated?.Invoke(boss);
@@ -53,7 +51,6 @@ namespace WormWake
             OnCanteensChanged = null;
             OnDewChanged = null;
             OnRelicCollected = null;
-            OnKiteSelected = null;
             OnRegionChanged = null;
             OnBossEncounterStarted = null;
             OnBossDefeated = null;

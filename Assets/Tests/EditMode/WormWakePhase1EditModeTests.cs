@@ -123,24 +123,23 @@ namespace WormWake.Tests
             hf.Initialize(chunks, new SeededGeneratorRng(7), 6000f);
 
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
 
             // Opening runway: crestX=0, endX=140, crestY=26, endY=0 -> downhill at x=70, uphill at x=-130.
             var sim = new TaviSurfSimulation();
-            sim.Reset(0f, hf.GetHeight(0f), tuning, prog, kite);
+            sim.Reset(0f, hf.GetHeight(0f), tuning, prog);
 
             // 1. Clean landing: a dive on a downhill, matching the slope angle.
             float downX = 70f;
             float downY = hf.GetHeight(downX);
             float downSlope = hf.GetSlope(downX);
             sim.PlaceForTest(downX, downY + 0.02f, 120f, 120f * downSlope - 10f, TaviRideMode.Airborne);
-            sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
+            sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog);
             Assert.AreEqual(1, sim.CleanLandingCount);
             Assert.AreEqual(TaviRideMode.GroundedDune, sim.Mode);
 
             // 2. Plain landing: no dive.
             sim.PlaceForTest(downX, downY + 0.02f, 120f, 120f * downSlope - 10f, TaviRideMode.Airborne);
-            sim.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, null, tuning, prog, kite);
+            sim.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, null, tuning, prog);
             Assert.AreEqual(1, sim.PlainLandingCount);
             Assert.AreEqual(TaviRideMode.GroundedDune, sim.Mode);
 
@@ -150,13 +149,13 @@ namespace WormWake.Tests
                 if (hf.GetSlope(x) > hf.GetSlope(upX)) upX = x;
             float upY = hf.GetHeight(upX);
             sim.PlaceForTest(upX, upY + 0.1f, 120f, -90f, TaviRideMode.Airborne);
-            sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
+            sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog);
             Assert.AreEqual(0, sim.FacePlantCount);
 
             // ...but one kept up all the way down is a face plant.
             sim.PlaceForTest(upX - 60f, upY + 45f, 120f, -20f, TaviRideMode.Airborne);
             for (int i = 0; i < 60 && sim.Mode == TaviRideMode.Airborne; i++)
-                sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
+                sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog);
             Assert.AreEqual(1, sim.FacePlantCount);
             Assert.AreEqual(TaviRideMode.FacePlantStuck, sim.Mode);
             Assert.That(sim.FacePlantTimer, Is.InRange(0.12f, tuning.facePlantStuckSeconds)); // The steeper the wall, the longer.
@@ -171,26 +170,25 @@ namespace WormWake.Tests
             hf.Initialize(chunks, new SeededGeneratorRng(9), 600f);
 
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
 
             var sim = new TaviSurfSimulation();
-            sim.Reset(20f, 80f, tuning, prog, kite);
-            sim.PlaceForTest(20f, 100f, 100f, -20f, TaviRideMode.Airborne, kite.MaxGustsPerFlight);
+            sim.Reset(20f, 80f, tuning, prog);
+            sim.PlaceForTest(20f, 100f, 100f, -20f, TaviRideMode.Airborne, 1);
 
             // First Gust consumes the single charge.
-            sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog, kite);
+            sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog);
             Assert.AreEqual(0, sim.GustsRemaining);
             Assert.Greater(sim.Vy, 80f);
 
             // Second Gust while still airborne without a slam does nothing.
             float vyBefore = sim.Vy;
-            sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog, kite);
+            sim.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, null, tuning, prog);
             Assert.Less(sim.Vy, vyBefore);
 
             // Slam bounce refreshes Gust and launches upward.
-            int chain = sim.ApplySlamBounce(tuning, kite);
+            int chain = sim.ApplySlamBounce(tuning);
             Assert.AreEqual(1, chain);
-            Assert.AreEqual(kite.MaxGustsPerFlight, sim.GustsRemaining);
+            Assert.AreEqual(1, sim.GustsRemaining);
             Assert.AreEqual(tuning.slamBounceUp, sim.Vy, 0.01f);
         }
 
@@ -203,24 +201,23 @@ namespace WormWake.Tests
             hf.Initialize(chunks, new SeededGeneratorRng(11), 1000f);
 
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
 
             var mabel = new MabelSimulation();
-            mabel.Reset(20f, tuning, prog, kite);
+            mabel.Reset(20f, tuning, prog);
             Assert.AreEqual(MabelState.Stalking, mabel.State);
 
             // Force lunge arch and attach Tavi onto the moving arch.
-            mabel.ForceTriggerLunge(20f, hf, tuning, prog, kite);
+            mabel.ForceTriggerLunge(20f, hf, tuning, prog);
             Assert.IsTrue(mabel.IsArchRideable);
 
             float midArchX = (mabel.ArchStartX + mabel.ArchEndX) * 0.5f;
             Assert.IsTrue(mabel.TrySampleArch(midArchX, out float archY, out _));
 
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(midArchX, archY + 1f, tuning, prog, kite);
+            tavi.Reset(midArchX, archY + 1f, tuning, prog);
             tavi.PlaceForTest(midArchX, archY + 1f, 110f, -20f, TaviRideMode.Airborne, 1);
 
-            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog, kite);
+            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog);
             Assert.AreEqual(TaviRideMode.WormRide, tavi.Mode);
             Assert.AreEqual(MabelState.Riding, mabel.State);
 
@@ -228,29 +225,29 @@ namespace WormWake.Tests
             int canteensBefore = tavi.Canteens;
             for (int i = 0; i < 20; i++)
             {
-                mabel.Step(1f / 60f, tavi.X, tavi.Speed, hf, tuning, prog, kite);
-                tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog, kite);
+                mabel.Step(1f / 60f, tavi.X, tavi.Speed, hf, tuning, prog);
+                tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog);
             }
-            tavi.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, mabel, tuning, prog, kite);
+            tavi.Step(1f / 60f, new InputFrame { IsHolding = false }, hf, mabel, tuning, prog);
             Assert.AreEqual(TaviRideMode.WormRide, tavi.Mode);
-            tavi.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, mabel, tuning, prog, kite);
+            tavi.Step(1f / 60f, new InputFrame { GustFlickTriggered = true }, hf, mabel, tuning, prog);
             Assert.AreEqual(TaviRideMode.Airborne, tavi.Mode);
             Assert.AreEqual(canteensBefore, tavi.Canteens);
 
             // Dive timeout path costs 1 canteen.
-            mabel.ForceTriggerLunge(tavi.X, hf, tuning, prog, kite);
+            mabel.ForceTriggerLunge(tavi.X, hf, tuning, prog);
             float mid2X = (mabel.ArchStartX + mabel.ArchEndX) * 0.5f;
             mabel.TrySampleArch(mid2X, out float arch2Y, out _);
             tavi.PlaceForTest(mid2X, arch2Y + 1f, 110f, -20f, TaviRideMode.Airborne, 1);
-            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog, kite);
+            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog);
             Assert.AreEqual(MabelState.Riding, mabel.State);
 
             for (int i = 0; i < 400 && !mabel.HasDiveTimerExpired; i++)
             {
-                mabel.Step(1f / 60f, tavi.X, tavi.Speed, hf, tuning, prog, kite);
+                mabel.Step(1f / 60f, tavi.X, tavi.Speed, hf, tuning, prog);
             }
             Assert.IsTrue(mabel.HasDiveTimerExpired);
-            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog, kite);
+            tavi.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, mabel, tuning, prog);
             Assert.AreEqual(canteensBefore - 1, tavi.Canteens);
         }
     }

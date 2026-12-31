@@ -52,16 +52,6 @@ namespace WormWake.Tests
             tavi.Simulation.ApplyThermalVentLaunch(168f);
             Assert.AreEqual(TaviRideMode.Airborne, tavi.Mode);
             Assert.GreaterOrEqual(tavi.Simulation.Vy, 160f);
-
-            // Cactus Boots allows slamming Prickler & Tumbler safely!
-            run.SelectKite(KiteType.CactusBoots);
-            var spawner = Object.FindAnyObjectByType<GrayBoxEntitySpawner>();
-            spawner.ResetSpawner(new SeededGeneratorRng(802));
-            spawner.SpawnDirect(EnemyType.Prickler, 250f, terrain.Heightfield.GetHeight(250f));
-            int beforeCanteens = tavi.Simulation.Canteens;
-            tavi.Simulation.PlaceForTest(250f, terrain.Heightfield.GetHeight(250f) + 6f, 100f, -40f, TaviRideMode.Airborne, 1);
-            spawner.CheckInteractions(tavi, GameStateManager.Instance.Tuning, run.KiteMods);
-            Assert.AreEqual(beforeCanteens, tavi.Simulation.Canteens, "Cactus Boots must protect against Prickler slam.");
         }
 
         [UnityTest]
@@ -83,7 +73,11 @@ namespace WormWake.Tests
             {
                 run.KiteBaron.Simulation.ForceVulnerableForTest();
                 tavi.Simulation.PlaceForTest(run.KiteBaron.Simulation.WorldX, run.KiteBaron.Simulation.WorldY - 12f, 100f, -20f, TaviRideMode.Airborne, 1);
-                run.KiteBaron.StepBoss(1f / 60f, tavi, terrain.Heightfield, gm.Tuning, run.KiteMods, null, run.Vfx, null);
+                run.KiteBaron.StepBoss(1f / 60f, tavi, terrain.Heightfield, gm.Tuning, null, run.Vfx, null);
+                Assert.AreEqual(hit - 1, run.KiteBaron.Simulation.KnotsPopped, "a touch is not a hit");
+                for (int i = 0; i < 4 && !tavi.Simulation.IsDiving; i++)
+                    tavi.Simulation.Step(1f / 60f, new InputFrame { IsHolding = i > 0 }, terrain.Heightfield, null, gm.Tuning, RunProgressionModifiers.Compute(gm.Tuning, null, null));
+                run.KiteBaron.StepBoss(1f / 60f, tavi, terrain.Heightfield, gm.Tuning, null, run.Vfx, null);
                 Assert.AreEqual(hit, run.KiteBaron.Simulation.KnotsPopped);
             }
 
@@ -107,13 +101,7 @@ namespace WormWake.Tests
 
             run.StartNewRun(804);
             run.TransitionToRegion(RegionId.BlackGlass, immediate: true);
-            run.MabelBoss.StartEncounter();
-
-            for (int r = 1; r <= 3; r++)
-            {
-                run.MabelBoss.NotifyWormRideStarted();
-                Assert.IsTrue(run.MabelBoss.TryPullThornDuringWormRide());
-            }
+            WormWakeThornFightPlayModeTests.WinFight(run);
 
             Assert.IsTrue(run.MabelBefriendedThisRun);
             Assert.IsTrue(mabel.IsFriendMood);

@@ -79,7 +79,6 @@ namespace WormWake.Editor
             int regionCount = AssetDatabase.FindAssets("t:RegionConfig", new[] { "Assets/Data/Regions" }).Length;
             int enemyCount = AssetDatabase.FindAssets("t:EnemyConfig", new[] { "Assets/Data/Enemies" }).Length;
             int bossCount = AssetDatabase.FindAssets("t:BossConfig", new[] { "Assets/Data/Bosses" }).Length;
-            int kiteCount = AssetDatabase.FindAssets("t:KiteConfig", new[] { "Assets/Data/Kites" }).Length;
             int relicCount = AssetDatabase.FindAssets("t:RelicConfig", new[] { "Assets/Data/Relics" }).Length;
             int shelfCount = AssetDatabase.FindAssets("t:MuseumShelfConfig", new[] { "Assets/Data/Shelves" }).Length;
             int boardCount = AssetDatabase.FindAssets("t:BoardConfig", new[] { "Assets/Data/Boards" }).Length;
@@ -109,7 +108,7 @@ namespace WormWake.Editor
             sb.AppendLine();
             sb.AppendLine("## Content & Technical Inventory");
             sb.AppendLine();
-            sb.AppendLine($"- Regions: `{regionCount}` | Enemies: `{enemyCount}` | Bosses: `{bossCount}` | Kites: `{kiteCount}`");
+            sb.AppendLine($"- Regions: `{regionCount}` | Enemies: `{enemyCount}` | Bosses: `{bossCount}`");
             sb.AppendLine($"- Museum: `{relicCount}` Relics / `{shelfCount}` Shelves | Boards: `{boardCount}` | Upgrades: `{upgradeCount}` | Bounties: `{bountyCount}`");
             sb.AppendLine($"- SpriteAtlas V2 packs: `{atlasCount}` | Audio clips: `{audioCount}`");
             sb.AppendLine();

@@ -269,8 +269,6 @@ namespace WormWake.Editor
             var canteens = LoadSheet("Assets/Art/Pickups/pickup_canteen.png");
             lib.canteenFull = canteens.Length > 0 ? canteens[0] : null;
             lib.canteenEmpty = canteens.Length > 1 ? canteens[1] : null;
-            lib.kiteSprites = LoadSheet("Assets/Art/Pickups/kite_base.png");
-            lib.kiteBadges = LoadSheet("Assets/Art/Pickups/kite_badges.png");
 
             string[] relicIds =
             {
@@ -332,8 +330,7 @@ namespace WormWake.Editor
             lib.bossKiteBaronDefeat = LoadSheet("Assets/Art/Bosses/boss_kitebaron_defeat.png");
             lib.bossMabelThorns = LoadSheet("Assets/Art/Bosses/boss_mabel_thorns.png");
 
-            // Phase 8 — Remaining 4 Kite badges & Museum Thorn Wing
-            lib.kiteBadgesPhase8 = LoadSheet("Assets/Art/Pickups/kite_badges_p8.png");
+            // Phase 8 — Museum Thorn Wing
             lib.uiThornWing = LoadSingle("Assets/Art/UI/ui_thorn_wing.png");
 
             // Phase 8 — Full 60 Relics (preserving relicSprites[12] for Phase 3 tests)

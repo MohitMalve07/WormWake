@@ -93,6 +93,8 @@ namespace WormWake
         private float _plantSlide;
         private float _slideOwed;
         private float _momentumHold;
+        private int _gustsPerFlight = 1;
+        private float _momentumLasts = 1f;
 
         /// <summary>0..1. Built by clean slides in a row, spent by mistakes and by time. It changes how the sand pulls, never the speed itself.</summary>
         public float Momentum { get; private set; }
@@ -139,8 +141,7 @@ namespace WormWake
             float startX,
             float startY,
             GameTuningConfig tuning,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            RunProgressionModifiers progMods)
         {
             X = startX;
             Y = startY;
@@ -150,11 +151,13 @@ namespace WormWake
             Vy = 0f;
             Mode = TaviRideMode.GroundedDune;
             BoardTiltIndex = 2;
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            _gustsPerFlight = 1 + progMods.ExtraGusts;
+            _momentumLasts = 1f + progMods.MomentumLastsBonus;
+            GustsRemaining = _gustsPerFlight;
             GustsUsedThisFlight = 0;
             SlamChainCount = 0;
 
-            int maxCanteens = Mathf.Max(1, (progMods.MaxCanteens > 0 ? progMods.MaxCanteens : 3) + kiteMods.CanteenDelta);
+            int maxCanteens = progMods.MaxCanteens > 0 ? progMods.MaxCanteens : 3;
             MaxCanteens = maxCanteens;
             Canteens = maxCanteens;
             LastDamageSource = "PRICKLER";
@@ -199,7 +202,13 @@ namespace WormWake
             // Riding a slope or Mabel is no mistake, so the clock stands still.
             if (Mode == TaviRideMode.WormRide || (Mode == TaviRideMode.GroundedDune && IsTucked)) return;
             _momentumHold -= dt;
-            if (_momentumHold < 0f) Momentum = Mathf.Max(0f, Momentum - dt / tuning.momentumFadeSeconds);
+            if (_momentumHold < 0f) Momentum = Mathf.Max(0f, Momentum - dt / (tuning.momentumFadeSeconds * _momentumLasts));
+        }
+
+        public void AddMomentum(float amount, GameTuningConfig tuning)
+        {
+            Momentum = Mathf.Min(1f, Momentum + amount);
+            _momentumHold = tuning.momentumHoldSeconds;
         }
 
         private void ClearMoves()
@@ -292,14 +301,14 @@ namespace WormWake
         }
 
         /// <summary>A hit throws Tavi up and out of whatever hurt.</summary>
-        public void KnockUp(float minY, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public void KnockUp(float minY, GameTuningConfig tuning)
         {
             EnterAir();
             Y = Mathf.Max(Y, minY);
             Vx = Mathf.Max(Vx, tuning.minSpeed);
             Vy = 84f;
             Speed = Mathf.Sqrt(Vx * Vx + Vy * Vy);
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsRemaining = _gustsPerFlight;
         }
 
         public void PlaceForTest(
@@ -335,8 +344,7 @@ namespace WormWake
             DuneHeightfield terrain,
             IMabelArchSurface mabelArch,
             GameTuningConfig tuning,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            RunProgressionModifiers progMods)
         {
             if (tuning == null || terrain == null || !IsAlive) return;
 
@@ -371,13 +379,13 @@ namespace WormWake
             switch (Mode)
             {
                 case TaviRideMode.FacePlantStuck:
-                    StepFacePlant(dt, terrain, tuning, kiteMods);
+                    StepFacePlant(dt, terrain, tuning);
                     break;
                 case TaviRideMode.GroundedDune:
-                    StepGrounded(dt, input, terrain, tuning, gravScale, accelScale, kiteMods);
+                    StepGrounded(dt, input, terrain, tuning, gravScale, accelScale);
                     break;
                 case TaviRideMode.Airborne:
-                    StepAirborne(dt, input, terrain, mabelArch, tuning, progMods, kiteMods, gravScale);
+                    StepAirborne(dt, input, terrain, mabelArch, tuning, progMods, gravScale);
                     break;
                 case TaviRideMode.WormRide:
                     StepWormRide(dt, mabelArch, tuning);
@@ -388,11 +396,11 @@ namespace WormWake
             if (Mode != TaviRideMode.WormRide && mabelArch != null && mabelArch.ScoopsUpTavi
                 && mabelArch.TrySampleArch(X, out float archY, out _) && Y <= archY + 2f)
             {
-                StartWormRide(archY, mabelArch, kiteMods);
+                StartWormRide(archY, mabelArch);
             }
         }
 
-        private void StartWormRide(float archY, IMabelArchSurface mabelArch, RunKiteModifiers kiteMods)
+        private void StartWormRide(float archY, IMabelArchSurface mabelArch)
         {
             Y = archY;
             Vy = 0f;
@@ -400,13 +408,13 @@ namespace WormWake
             SwipeStrength = 1f;
             ClearMoves();
             WormRideElapsed = 0f;
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsRemaining = _gustsPerFlight;
             SlamChainCount = 0;
             mabelArch.NotifyTaviLandedOnArch();
             OnWormRideStarted?.Invoke();
         }
 
-        public int ApplySlamBounce(GameTuningConfig tuning, RunKiteModifiers kiteMods, float slamPowerScale = 1f)
+        public int ApplySlamBounce(GameTuningConfig tuning, float slamPowerScale = 1f)
         {
             EnterAir();
             SlamChainCount++;
@@ -417,7 +425,7 @@ namespace WormWake
             Vy = tuning.slamBounceUp * bounceScale;
             Vx = Mathf.Min(TopSpeed(tuning), Mathf.Max(Vx, tuning.minSpeed) + tuning.slamBounceForward);
             Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, TopSpeed(tuning));
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsRemaining = _gustsPerFlight;
             _momentumHold = tuning.momentumHoldSeconds;
             UpdateBoardTiltFromVelocity();
             OnSlam?.Invoke(SlamChainCount);
@@ -453,7 +461,7 @@ namespace WormWake
             return true;
         }
 
-        private void StepFacePlant(float dt, DuneHeightfield terrain, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        private void StepFacePlant(float dt, DuneHeightfield terrain, GameTuningConfig tuning)
         {
             FacePlantTimer -= dt;
             // The thumb gets a second chance: a swipe up pulls Tavi out at once.
@@ -463,7 +471,7 @@ namespace WormWake
                 Mode = TaviRideMode.GroundedDune;
                 Speed = _speedAfterPlant;
                 Vx = Speed;
-                JumpOffSand(terrain, tuning, kiteMods);
+                JumpOffSand(terrain, tuning);
                 return;
             }
             // A mild one ploughs on through the sand; only a wall stops Tavi dead.
@@ -488,8 +496,7 @@ namespace WormWake
             DuneHeightfield terrain,
             GameTuningConfig tuning,
             float gravScale,
-            float accelScale,
-            RunKiteModifiers kiteMods)
+            float accelScale)
         {
             _sandRest += dt;
             if (_sandRest >= tuning.swipeUpRestSeconds) SwipeStrength = 1f;
@@ -498,7 +505,7 @@ namespace WormWake
             float theta = Mathf.Atan(slope);
             if (_upBuffer > 0f)
             {
-                JumpOffSand(terrain, tuning, kiteMods);
+                JumpOffSand(terrain, tuning);
                 return;
             }
 
@@ -579,7 +586,7 @@ namespace WormWake
                     Vx = vx;
                     Vy = vy - g * dt;
                     EnterAir();
-                    GustsRemaining = kiteMods.MaxGustsPerFlight;
+                    GustsRemaining = _gustsPerFlight;
                     GustsUsedThisFlight = 0;
                     SlamChainCount = 0;
                     UpdateBoardTiltFromVelocity();
@@ -595,11 +602,11 @@ namespace WormWake
             BoardTiltIndex = AngleToTiltIndex(theta * Mathf.Rad2Deg);
         }
 
-        private void JumpOffSand(DuneHeightfield terrain, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        private void JumpOffSand(DuneHeightfield terrain, GameTuningConfig tuning)
         {
             SinkerHoldTimer = 0f;
             TakeoffDuneIndex = terrain.TryGetSegmentAt(X, out var seg) ? seg.index : -1;
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsRemaining = _gustsPerFlight;
             GustsUsedThisFlight = 0;
             SlamChainCount = 0;
             EnterAir();
@@ -620,7 +627,6 @@ namespace WormWake
             IMabelArchSurface mabelArch,
             GameTuningConfig tuning,
             RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods,
             float gravScale)
         {
             if (_upBuffer > 0f && GustsRemaining > 0)
@@ -660,7 +666,7 @@ namespace WormWake
                     && prevY >= archY - 8f
                     && Y <= archY + 2f)
                 {
-                    StartWormRide(archY, mabelArch, kiteMods);
+                    StartWormRide(archY, mabelArch);
                     return;
                 }
             }
@@ -685,7 +691,7 @@ namespace WormWake
                     Vy = Speed * Mathf.Sin(skimRad);
                     return;
                 }
-                ResolveLanding(terrain, tuning, progMods, kiteMods);
+                ResolveLanding(terrain, tuning, progMods);
             }
         }
 
@@ -706,7 +712,7 @@ namespace WormWake
             OnGustTriggered?.Invoke();
         }
 
-        private static float DiveStartVy(float vy) => vy > 0f ? vy * DiveKeepRise : vy;
+        public static float DiveStartVy(float vy) => vy > 0f ? vy * DiveKeepRise : vy;
 
         /// <summary>One step of flight. The landing marker and the balance bots use this too, so they never disagree with the ride.</summary>
         public static void StepFlight(
@@ -777,8 +783,7 @@ namespace WormWake
         private void ResolveLanding(
             DuneHeightfield terrain,
             GameTuningConfig tuning,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            RunProgressionModifiers progMods)
         {
             float slopeAngleDeg = terrain.GetSlopeAngleDeg(X);
             float cleanTolerance = tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg;
@@ -802,7 +807,7 @@ namespace WormWake
             _brakeWait = BrakeAfterDiveSeconds;
             float cleanBonusMult = progMods.CleanLandingBonusMultiplier > 0f ? progMods.CleanLandingBonusMultiplier : 1f;
 
-            GustsRemaining = kiteMods.MaxGustsPerFlight;
+            GustsRemaining = _gustsPerFlight;
             GustsUsedThisFlight = 0;
             SlamChainCount = 0;
 

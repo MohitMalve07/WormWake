@@ -1,7 +1,7 @@
 {
   "project": "WormWake",
-  "totalFiles": 37,
-  "validFiles": 37,
+  "totalFiles": 36,
+  "validFiles": 36,
   "failedFiles": 0,
   "assets": [
     {
@@ -505,28 +505,6 @@
         "integrated_lufs": -70.0,
         "true_peak_dbfs": -2.4,
         "rms_dbfs": "-16.679190",
-        "flat_factor": 0.0
-      },
-      "valid": true,
-      "issues": []
-    },
-    {
-      "file": "SFX_Pickup_Kite.wav",
-      "category": "SFX/Pickups",
-      "relPath": "Assets/Audio/SFX/Pickups/SFX_Pickup_Kite.wav",
-      "isLoop": false,
-      "seamDelta": null,
-      "probe": {
-        "duration_s": 0.42,
-        "sample_rate": 44100,
-        "channels": 1,
-        "codec": "pcm_s16le",
-        "size_bytes": 37122
-      },
-      "metrics": {
-        "integrated_lufs": -12.1,
-        "true_peak_dbfs": -2.8,
-        "rms_dbfs": "-11.757126",
         "flat_factor": 0.0
       },
       "valid": true,

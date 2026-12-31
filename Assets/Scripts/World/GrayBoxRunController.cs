@@ -9,7 +9,7 @@ namespace WormWake
     /// <summary>
     /// Orchestrates WormWake's complete Goldsand Sea playable loop (Phases 1-4):
     /// C1 dunes, one-thumb surfing, Wake/Flow/Chains/Tricks, final Pixel-Core art,
-    /// 4-layer parallax, 14 fps VFX pool, Pip auto-combat, Snatcher, 6 Kites, and Toll Crab boss.
+    /// 4-layer parallax, 14 fps VFX pool, Pip auto-combat, Snatcher, and Toll Crab boss.
     /// </summary>
     public class GrayBoxRunController : MonoBehaviour
     {
@@ -25,7 +25,6 @@ namespace WormWake
         [SerializeField] private DewFieldManager dewField;
         [SerializeField] private VfxManager vfxManager;
         [SerializeField] private PipCombatSystem pipCombat;
-        [SerializeField] private KiteOfferManager kiteOffers;
         [SerializeField] private TollCrabController tollCrab;
         [SerializeField] private SpriteRenderer oasisMarker;
         [SerializeField] private GameObject oasisGroupRoot;
@@ -76,11 +75,11 @@ namespace WormWake
         private readonly FlowAndRewardSimulation _rewards = new FlowAndRewardSimulation();
         private readonly EncounterScheduler _scheduler = new EncounterScheduler();
         private readonly FirstRunDirector _firstRunDirector = new FirstRunDirector();
+        private const float SlamSplashMeters = 18f;
+        private const float HeavySlamSplashMeters = 40f;
         private readonly MabelBossSimulation _mabelBoss = new MabelBossSimulation();
-        private readonly List<KiteType> _activeKites = new List<KiteType>(10);
 
         private RunProgressionModifiers _progMods;
-        private RunKiteModifiers _kiteMods;
         private IGeneratorRng _activeRng = UnityGeneratorRng.Shared;
         private WakeZone _lastWakeZone = WakeZone.Safe;
         private float _runTime;
@@ -96,7 +95,6 @@ namespace WormWake
         private bool _eventsBound;
         private bool _isDailyRoute;
         private DailyRouteSpec _activeDailySpec;
-        private int _dailyKiteOffersShown;
         private int _scheduleStartMeters;
         private bool _tickleOfferedThisRun;
         private bool _awaitingTickleDecision;
@@ -123,6 +121,8 @@ namespace WormWake
         private int _wormRidesSafe;
         private int _wormRidesFailed;
         private MabelState _prevMabelState;
+        private string _fightCue;
+        private bool _snapWasLanding;
 
         public RunSummaryData LastRunSummary { get; private set; }
         public RunTelemetryRecord LastTelemetryRecord { get; private set; }
@@ -155,10 +155,7 @@ namespace WormWake
         public DewFieldManager DewField => dewField;
         public VfxManager Vfx => vfxManager;
         public PipCombatSystem PipCombat => pipCombat;
-        public KiteOfferManager KiteOffers => kiteOffers;
         public TollCrabController TollCrab => tollCrab;
-        public IReadOnlyList<KiteType> ActiveKites => _activeKites;
-        public RunKiteModifiers KiteMods => _kiteMods;
 
         public void Configure(
             GameStateManager gm,
@@ -204,7 +201,6 @@ namespace WormWake
             ArtLibrary art,
             VfxManager vfx,
             PipCombatSystem pip,
-            KiteOfferManager kites,
             TollCrabController boss,
             GameObject oasisRoot,
             GameObject bBarRoot,
@@ -216,7 +212,6 @@ namespace WormWake
             artLibrary = art;
             vfxManager = vfx;
             pipCombat = pip;
-            kiteOffers = kites;
             tollCrab = boss;
             oasisGroupRoot = oasisRoot;
             bossBarRoot = bBarRoot;
@@ -277,6 +272,13 @@ namespace WormWake
                 tavi.Simulation.IsOnUpperRooftop = targetCfg != null && targetCfg.hasDualRoads;
             }
 
+            if (mabel != null)
+            {
+                // A new day in the desert: the friendly face lasts as long as the sunrise.
+                mabel.IsFriendMood = false;
+                mabel.ThornsLeft = MabelBossSimulation.RequiredThorns;
+            }
+
             GameEvents.RaiseRegionChanged(targetRegion);
             string label = targetRegion == RegionId.SaltMirror ? "SALT MIRROR"
                 : (targetRegion == RegionId.SunkenCity ? "SUNKEN CITY"
@@ -293,20 +295,6 @@ namespace WormWake
                 if (regionConfigs[i] != null && regionConfigs[i].regionId == id) return regionConfigs[i];
             }
             return null;
-        }
-
-        public void SelectKite(KiteType kite)
-        {
-            if (!_activeKites.Contains(kite))
-            {
-                _activeKites.Add(kite);
-            }
-            _kiteMods = RunKiteModifiers.Build(_activeKites);
-            GameEvents.RaiseKiteSelected(kite);
-            if (toastService != null)
-                toastService.Enqueue(kite.ToString().ToUpperInvariant(), "KITE ACTIVE", MiragePalette.DewCyan, 1.3f);
-            else
-                ShowCallout($"{kite.ToString().ToUpperInvariant()}!", 1.5f);
         }
 
         private void OnEnable() => BindEvents();
@@ -351,7 +339,9 @@ namespace WormWake
                 kiteBaron.OnBossDefeated += HandleKiteBaronDefeated;
                 kiteBaron.OnBossLeft += HandleBossLeft;
             }
+            _mabelBoss.OnThornPulled += HandleThornPulled;
             _mabelBoss.OnMabelBefriended += HandleMabelBefriended;
+            _mabelBoss.OnLeft += HandleMabelLeft;
             if (terrain != null) terrain.OnDuneAdded += HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged += HandleFlowChanged;
@@ -399,7 +389,9 @@ namespace WormWake
                 kiteBaron.OnBossDefeated -= HandleKiteBaronDefeated;
                 kiteBaron.OnBossLeft -= HandleBossLeft;
             }
+            _mabelBoss.OnThornPulled -= HandleThornPulled;
             _mabelBoss.OnMabelBefriended -= HandleMabelBefriended;
+            _mabelBoss.OnLeft -= HandleMabelLeft;
             if (terrain != null) terrain.OnDuneAdded -= HandleDuneAddedForDew;
 
             _rewards.OnFlowChanged -= HandleFlowChanged;
@@ -433,7 +425,6 @@ namespace WormWake
 
             _isDailyRoute = isDaily;
             _activeDailySpec = dailySpec;
-            _dailyKiteOffersShown = 0;
             _scheduleStartMeters = 0;
             _tickleOfferedThisRun = false;
             _awaitingTickleDecision = false;
@@ -442,19 +433,14 @@ namespace WormWake
                 ? (IGeneratorRng)new SeededGeneratorRng(seed.Value)
                 : UnityGeneratorRng.Shared;
 
-            _activeKites.Clear();
-            if (_isDailyRoute)
-            {
-                if (DailyRouteService.TryGetTwistKite(dailySpec.Twist, out KiteType twistKite)) _activeKites.Add(twistKite);
-            }
-
             BoardConfig equippedBoard = profileService != null ? profileService.GetEquippedBoard() : null;
             _progMods = RunProgressionModifiers.Compute(tuning, equippedBoard, profileService != null ? profileService.Data : null);
-            if (_isDailyRoute && dailySpec.Twist == DailyTwistType.LowGravityFloat)
+            if (_isDailyRoute)
             {
-                _progMods.GravityScale *= 0.82f;
+                if (dailySpec.Twist == DailyTwistType.LowGravityFloat) _progMods.GravityScale *= 0.82f;
+                else if (dailySpec.Twist == DailyTwistType.TailwindAllDay) _progMods.ExtraGusts = 1;
+                else if (dailySpec.Twist == DailyTwistType.HeavySlamParty) _progMods.SlamSplashBonusMeters += HeavySlamSplashMeters - SlamSplashMeters;
             }
-            _kiteMods = RunKiteModifiers.Build(_activeKites);
 
             _rewards.Reset(tuning);
             if (profileService != null && profileService.AllRelics != null && profileService.AllRelics.Length > 0)
@@ -493,11 +479,6 @@ namespace WormWake
             }
             if (dewField != null) dewField.ResetField();
             if (pipCombat != null) pipCombat.ResetSystem();
-            if (kiteOffers != null)
-            {
-                kiteOffers.UseFullPool = true;
-                kiteOffers.ClearOffers();
-            }
             if (tollCrab != null) tollCrab.ResetBoss();
             if (kiteBaron != null) kiteBaron.ResetBoss();
             _mabelBoss.Reset();
@@ -511,6 +492,8 @@ namespace WormWake
             _wormRidesSafe = 0;
             _wormRidesFailed = 0;
             _prevMabelState = MabelState.Stalking;
+            _fightCue = null;
+            _snapWasLanding = false;
             _thermalVentCooldown = 4.5f;
             _activeRegion = RegionId.GoldsandSea;
             _blendTimer = NoBlend;
@@ -533,8 +516,8 @@ namespace WormWake
 
             const float startX = 12f;
             tavi.SetBoardStyle(equippedBoard != null ? equippedBoard.boardType : BoardType.MabelsScale);
-            tavi.ResetForRun(startX, terrain.Heightfield, tuning, _progMods, _kiteMods);
-            mabel.ResetForRun(startX, tuning, _progMods, _kiteMods);
+            tavi.ResetForRun(startX, terrain.Heightfield, tuning, _progMods);
+            mabel.ResetForRun(startX, tuning, _progMods);
             mabel.Simulation.SetBossLungeCadence(false);
             tavi.Simulation.IsDualRoadRegion = false;
             if (_isDailyRoute)
@@ -669,7 +652,11 @@ namespace WormWake
             _runTime += dt;
 
             // Only a boss keeps the queue running from one step to the next.
-            if (entitySpawner != null) entitySpawner.BossOnStage = _scheduler.IsRunning;
+            if (entitySpawner != null)
+            {
+                entitySpawner.BossOnStage = _scheduler.IsRunning || _mabelBoss.IsActive;
+                entitySpawner.BossSendsScuttles = !_mabelBoss.IsActive;
+            }
             terrain.EnsureGeneratedAhead(tavi.WorldX, 520f);
             terrain.PruneBehind(tavi.WorldX - 320f);
 
@@ -677,8 +664,10 @@ namespace WormWake
             tavi.Simulation.NeverTires = _firstRunDirector.IsActive;
 
             _rewards.StepGoldenHour(dt, tuning);
-            mabel.Simulation.IsGoldenHourWatching = _rewards.IsGoldenHourActive;
-            if (entitySpawner != null) entitySpawner.IsGoldenHourActive = _rewards.IsGoldenHourActive;
+            // No truce in her own fight.
+            bool golden = _rewards.IsGoldenHourActive && !_mabelBoss.IsActive;
+            mabel.Simulation.IsGoldenHourWatching = golden;
+            if (entitySpawner != null) entitySpawner.IsGoldenHourActive = golden;
 
             // One clock for the whole view, so sky, hills, dust and sand change together.
             if (_blendTimer >= 0f)
@@ -691,7 +680,7 @@ namespace WormWake
             }
 
             // Black Glass thermal vents: telegraph then launch Tavi high from valleys.
-            if (_activeRegion == RegionId.BlackGlass && tavi.Mode == TaviRideMode.GroundedDune)
+            if (_activeRegion == RegionId.BlackGlass && tavi.Mode == TaviRideMode.GroundedDune && !_scheduler.IsRunning && !_mabelBoss.IsActive)
             {
                 _thermalVentCooldown -= dt;
                 if (_thermalVentCooldown <= 0f)
@@ -704,7 +693,7 @@ namespace WormWake
                 }
             }
 
-            tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods, _kiteMods);
+            tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods);
             StepBoardFeel(dt);
 
             if (tavi.Simulation.IsBraking && _spray != null)
@@ -722,34 +711,37 @@ namespace WormWake
             mabel.Simulation.HoldVisits = _scheduler.IsRunning
                 || _scheduler.NextBossDistance - WorldScale.TraveledMeters(tavi.WorldX) < MabelSimulation.VisitLengthMeters;
             bool archWasUp = mabel.Simulation.IsArchRideable;
-            mabel.Simulation.Step(dt, tavi.WorldX, tavi.Speed, terrain.Heightfield, tuning, _progMods, _kiteMods);
+            mabel.Simulation.Step(dt, tavi.WorldX, tavi.Speed, terrain.Heightfield, tuning, _progMods);
             // Missed her: take "LAND ON MABEL'S BACK!" down until she leaps again.
             if (archWasUp && !mabel.Simulation.IsArchRideable && _firstRunDirector.IsFirstRunProtected && hudPresenter != null)
                 hudPresenter.ClearOnboardingCue();
-            if (mabel.Simulation.CanBiteTavi(tavi.WorldX))
+            if (mabel.Simulation.CanBiteTavi(tavi.WorldX, tavi.WorldY - terrain.Heightfield.GetHeight(tavi.WorldX)))
             {
                 if (_firstRunDirector.IsFirstRunProtected)
                 {
                     tavi.Simulation.ApplyFreeSneeze(tuning);
                     mabel.TriggerSneezeAnim();
-                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
+                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning);
                     AudioManager.Instance?.PlaySfx("mabel_sneeze");
                     ShowCallout("SNEEZED FREE!", 1.4f);
                 }
                 else if (tavi.Simulation.ApplyMabelBite(tuning))
                 {
                     mabel.TriggerBiteAnim();
-                    mabel.Simulation.NotifyBiteCompleted(tavi.WorldX, tuning, _kiteMods);
+                    mabel.Simulation.NotifyBiteCompleted(tavi.WorldX, tuning);
                     if (vfxManager != null) vfxManager.PlayBite(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
                     AudioManager.Instance?.PlaySfx("mabel_bite");
                     ShowCallout("CHOMP!", 1.1f);
                 }
             }
+            if (_mabelBoss.IsActive) StepMabelFight(dt, tuning);
             mabel.TickVisualTimers(dt);
             mabel.SyncVisual(terrain.Heightfield);
 
             // Pip ears mood + auto-combat.
             WakeZone currentZone = mabel.Simulation.CurrentWakeZone;
+            // She keeps him close in her fight, so being near her earns nothing there.
+            WakeZone earnedZone = _mabelBoss.IsActive ? WakeZone.Safe : currentZone;
             if (currentZone == WakeZone.Teeth) _secTeeth += dt;
             else if (currentZone == WakeZone.Rumble) _secRumble += dt;
             else _secSafe += dt;
@@ -758,7 +750,7 @@ namespace WormWake
             if (curMabelState != _prevMabelState)
             {
                 // Every phase has its own voice: far growl, roar, sand breaking, sand closing.
-                if (curMabelState == MabelState.Arching)
+                if (curMabelState == MabelState.Arching && _prevMabelState == MabelState.Lunging)
                 {
                     _mabelLunges++;
                     AudioManager.Instance?.PlaySfx("combat_slam", 0.6f, 0.7f);
@@ -766,7 +758,7 @@ namespace WormWake
                     if (cameraController != null) cameraController.AddShake(0.2f);
                 }
                 else if (curMabelState == MabelState.Lunging) AudioManager.Instance?.PlaySfx("mabel_lunge");
-                else if (_prevMabelState == MabelState.Arching || _prevMabelState == MabelState.Riding)
+                else if (curMabelState != MabelState.Riding && (_prevMabelState == MabelState.Arching || _prevMabelState == MabelState.Riding) && !mabel.Simulation.IsArchRideable)
                 {
                     AudioManager.Instance?.PlaySfx("surf_faceplant", 0.65f, 0.5f);
                     if (_spray != null) _spray.Burst(mabel.Simulation.ArchEndX, 0f, tavi.Speed, 0.8f);
@@ -792,13 +784,13 @@ namespace WormWake
             tavi.SetMabelNear(currentZone != WakeZone.Safe);
             if (pipCombat != null && entitySpawner != null)
             {
-                pipCombat.Step(dt, tavi, entitySpawner, _progMods, _kiteMods);
+                pipCombat.Step(dt, tavi, entitySpawner);
             }
 
-            if (currentZone != _lastWakeZone)
+            if (earnedZone != _lastWakeZone)
             {
-                _rewards.EvaluateToothFairyTransition(_lastWakeZone, currentZone, tavi.Simulation.Canteens, tuning, _kiteMods, _runTime);
-                _lastWakeZone = currentZone;
+                if (!_mabelBoss.IsActive) _rewards.EvaluateToothFairyTransition(_lastWakeZone, earnedZone, tavi.Simulation.Canteens, tuning, _runTime);
+                _lastWakeZone = earnedZone;
             }
 
             // Her shadow slides along the sand with her, and lies over Tavi once her teeth are close.
@@ -821,7 +813,7 @@ namespace WormWake
                 _teethHapticTimer = 0f;
             }
 
-            int wakeDew = _rewards.StepWake(dt, currentZone, tuning, _kiteMods);
+            int wakeDew = _rewards.StepWake(dt, earnedZone, tuning);
             if (wakeDew > 0 && dewField != null)
             {
                 _wakeEruptionTimer -= dt;
@@ -842,7 +834,7 @@ namespace WormWake
                 float frac = Mathf.Clamp01(mabel.Simulation.RideTimeRemaining / Mathf.Max(0.1f, mabel.Simulation.RideDuration));
                 bool urgent = mabel.Simulation.RideTimeRemaining <= 1.5f;
                 // First ride: show the way off once two relics are in. Later rides: only when time runs out.
-                if (!_rideWarned && (urgent || (_firstRunDirector.IsFirstRunProtected && _rewards.UnsavedWormRideRelics.Count >= 2)))
+                if (!_rideWarned && !_mabelBoss.IsActive && (urgent || (_firstRunDirector.IsFirstRunProtected && _rewards.UnsavedWormRideRelics.Count >= 2)))
                 {
                     _rideWarned = true;
                     if (hudPresenter != null) hudPresenter.ShowOnboardingCue("SWIPE UP TO JUMP OFF!", GestureHint.SwipeUp);
@@ -874,7 +866,7 @@ namespace WormWake
             if (entitySpawner != null)
             {
                 entitySpawner.StepEntities(dt, tavi.WorldX);
-                entitySpawner.CheckInteractions(tavi, tuning, _kiteMods, _progMods);
+                entitySpawner.CheckInteractions(tavi, tuning, _progMods);
                 if (_rewards.Stage >= FlowStage.Gale && scarfRenderer != null)
                     entitySpawner.CheckGaleScarfSlice(scarfRenderer);
 
@@ -886,22 +878,15 @@ namespace WormWake
 
             if (tavi.Simulation.IsCommittedDive) PraiseLesson(OnboardingTask.Dive);
             if (_landingMarker == null) _landingMarker = new GameObject("LandingMarker").AddComponent<LandingMarker>();
-            _landingMarker.Sync(tavi.Simulation, terrain.Heightfield, entitySpawner, tuning, _progMods, tavi.LastLean);
-
-            // Zero-pause kite fly-through selection.
-            if (kiteOffers != null && kiteOffers.CheckSelection(tavi, out KiteType pickedKite))
-            {
-                SelectKite(pickedKite);
-                AudioManager.Instance?.PlaySfx("pickup_kite");
-                if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.transform, tavi.WorldX, tavi.WorldY);
-            }
+            _landingMarker.Sync(tavi.Simulation, terrain.Heightfield, entitySpawner, tuning, _progMods, tavi.LastLean, mabel.Simulation);
 
             // Boss 1: The Toll Crab / Boss 2: The Kite Baron / Boss 3: Mabel 3-Thorn.
             bool showingBoss = false;
             if (tollCrab != null && tollCrab.Simulation.Phase != TollCrabPhase.Inactive)
             {
-                tollCrab.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
+                tollCrab.StepBoss(dt, tavi, terrain.Heightfield, tuning, entitySpawner, vfxManager, cameraController);
                 bool showBar = tollCrab.Simulation.IsActive;
+                ShowFightCue(tollCrab.Simulation.IsClawVulnerable ? "DIVE ON THE CLAW!" : null, GestureHint.None);
                 showingBoss = showBar;
                 if (hudPresenter != null)
                 {
@@ -916,8 +901,10 @@ namespace WormWake
             }
             else if (kiteBaron != null && kiteBaron.Simulation.Phase != KiteBaronPhase.Inactive)
             {
-                kiteBaron.StepBoss(dt, tavi, terrain.Heightfield, tuning, _kiteMods, entitySpawner, vfxManager, cameraController);
+                kiteBaron.StepBoss(dt, tavi, terrain.Heightfield, tuning, entitySpawner, vfxManager, cameraController);
                 bool showBar = kiteBaron.Simulation.IsActive;
+                ShowFightCue(kiteBaron.Simulation.Phase == KiteBaronPhase.SwoopWarning ? "SWOOP! STAY LOW!"
+                    : kiteBaron.Simulation.IsKnotVulnerable ? "DIVE ON HIS KITE!" : null, GestureHint.None);
                 showingBoss = showBar;
                 if (hudPresenter != null)
                     hudPresenter.UpdateBossBar(showBar, kiteBaron.Simulation.HealthNormalized, showBar ? "THE KITE BARON" : string.Empty);
@@ -943,7 +930,7 @@ namespace WormWake
                 dewField.StepAndCollect(dt, tavi, _rewards.Stage, _progMods, out int collectedBaseDew);
                 if (collectedBaseDew > 0)
                 {
-                    _rewards.AwardPickupDew(collectedBaseDew, _kiteMods);
+                    _rewards.AwardPickupDew(collectedBaseDew);
                     AudioManager.Instance?.PlaySfx("pickup_dew");
                     if (vfxManager != null) vfxManager.PlayDew(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
                 }
@@ -965,33 +952,18 @@ namespace WormWake
                 else ShowCallout("NEW BEST!", 1.5f);
             }
 
-            // Scheduled encounters (Oases, Kite Oases, Toll Crab Boss).
+            // Scheduled encounters: oases, regions and bosses.
             int distM = WorldScale.TraveledMeters(tavi.WorldX);
-            // Mabel's leap is an event too: kites wait until Tavi can reach them, and a boss waits until she is gone.
+            // Mabel's leap is an event too: the rest waits until it is over, and a boss waits until she is gone.
             if (!_firstRunDirector.IsActive && _scheduler.IsDue(distM) && !mabel.Simulation.IsBodyOut
                 && !(_scheduler.Next.Type == EncounterType.Boss && mabel.Simulation.IsVisiting))
             {
                 var ev = _scheduler.Begin();
                 // A boss is the whole show, so empty the road before it comes into view.
                 if (entitySpawner != null && ev.Type == EncounterType.Boss) entitySpawner.ClearRoad(tavi.WorldX + GrayBoxEntitySpawner.BeyondScreenMeters);
-                if (ev.Type == EncounterType.Oasis || ev.Type == EncounterType.KiteOasis)
+                if (ev.Type == EncounterType.Oasis)
                 {
                     TriggerOasis(tavi.WorldX + 18f, tuning);
-                    if (ev.Type == EncounterType.KiteOasis && kiteOffers != null)
-                    {
-                        if (_isDailyRoute)
-                        {
-                            kiteOffers.SpawnDeterministicKiteOffer(
-                                tavi.WorldX + 130f,
-                                terrain.Heightfield,
-                                DailyRouteService.GetDailyKiteOffer(in _activeDailySpec, _dailyKiteOffersShown++));
-                        }
-                        else
-                        {
-                            kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
-                        }
-                        ShowCallout("FLY THROUGH A KITE!", 1.8f);
-                    }
                     _scheduler.End(distM);
                 }
                 else if (ev.Type == EncounterType.RegionTransition)
@@ -1015,11 +987,7 @@ namespace WormWake
                 }
                 else if (ev.Type == EncounterType.Boss && ev.Boss == BossType.Mabel)
                 {
-                    toastService?.ClearQueue();
-                    _mabelBoss.StartEncounter();
-                    mabel.Simulation.SetBossLungeCadence(true);
-                    AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
-                    ShowCallout("RIDE MABEL! PULL 3 THORNS!", 2.4f);
+                    StartMabelFight();
                 }
                 else
                 {
@@ -1088,7 +1056,7 @@ namespace WormWake
                     var tuning = stateManager != null ? stateManager.Tuning : null;
                     tavi.Simulation.ReviveWithTickle(tuning);
                     mabel.TriggerSneezeAnim();
-                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
+                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning);
                     AudioManager.Instance?.PlaySfx("mabel_sneeze");
                     ShowCallout("TICKLE! SNEEZED FREE!", 1.5f);
                 }
@@ -1120,6 +1088,7 @@ namespace WormWake
                 RunDew = _rewards.RunDew,
                 RunDurationSeconds = _runTime,
                 DefeatedTollCrab = _defeatedTollCrab,
+                BefriendedMabel = _mabelBefriendedThisRun,
                 DeathCause = _deathCause,
                 SavedRelicIds = _rewards.SavedRunRelics.ToArray(),
                 DoubleDewClaimed = false,
@@ -1197,9 +1166,10 @@ namespace WormWake
                     0f);
             }
 
+            int clean = _rewards.CleanMovesSinceLastOasis, needed = tuning != null ? tuning.oasisHealMovesRequired : 5;
             bool healed = _rewards.TryOasisHeal(tavi.Simulation, tuning);
             AudioManager.Instance?.PlaySfx("world_oasis");
-            ShowCallout(healed ? "OASIS! +1 CANTEEN" : "OASIS", 1.5f);
+            ShowCallout(healed ? "OASIS! +1 CANTEEN" : clean >= needed ? "OASIS! SPEED UP!" : $"OASIS! {clean}/{needed} CLEAN", 1.5f);
         }
 
         private void TriggerHitFlashBorder()
@@ -1302,7 +1272,7 @@ namespace WormWake
                     AudioManager.Instance?.PlaySfx("surf_plain", Mathf.Lerp(1.1f, 0.9f, impact), Mathf.Lerp(0.35f, 1f, impact));
                     break;
                 case LandingOutcome.FacePlant:
-                    _rewards.HandleFacePlant(tuning, _kiteMods);
+                    _rewards.HandleFacePlant(tuning);
                     if (vfxManager != null) vfxManager.PlayFacePlant(tavi.WorldX, tavi.WorldY);
                     if (cameraController != null) cameraController.AddShake(0.15f);
                     MobileHaptics.FacePlant();
@@ -1316,13 +1286,13 @@ namespace WormWake
         private void HandleSlam(int chainIndex)
         {
             var tuning = stateManager != null ? stateManager.Tuning : null;
-            _rewards.AwardSlam(chainIndex, mabel.Simulation.CurrentWakeZone, tuning, _kiteMods);
+            _rewards.AwardSlam(chainIndex, mabel.Simulation.CurrentWakeZone, tuning);
 
             if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 6f);
             if (cameraController != null) cameraController.AddShake(tuning != null ? tuning.slamShakeStrength : 0.24f);
             MobileHaptics.Slam();
             AudioManager.Instance?.PlaySlam(chainIndex);
-            if (floatingText != null)
+            if (floatingText != null && !_mabelBoss.IsActive && _calloutTimer <= 0f) // Both use the same strip.
             {
                 string slamLabel = chainIndex >= 0 && chainIndex < SlamChainLabels.Length
                     ? SlamChainLabels[chainIndex]
@@ -1333,23 +1303,10 @@ namespace WormWake
 
             if (entitySpawner != null)
             {
-                // Worm Taxi combo (Snake Charmer + Sweet Tooth): 3-slam chain summons Mabel's lunge on demand!
-                if (_kiteMods.HasWormTaxi && chainIndex >= 3 && mabel != null && !mabel.Simulation.IsArchRideable)
+                if (_rewards.Stage == FlowStage.Storm || _progMods.SlamSplashBonusMeters > 0f || _progMods.SlamPowerScale > 1.05f)
                 {
-                    mabel.Simulation.SummonLunge(tavi.WorldX);
-                    ShowCallout("WORM TAXI!", 1.4f);
-                }
-
-                // Meteor combo (Tailwind + Heavy Heart): slam after 2 Gusts clears the whole screen!
-                if (_kiteMods.HasMeteor && tavi.Simulation.GustsUsedThisFlight >= 2)
-                {
-                    entitySpawner.ClearAllEnemiesOnScreen(tavi.WorldX + 60f, 240f);
-                    ShowCallout("METEOR!", 1.5f);
-                }
-                else if (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart || _progMods.SlamSplashBonusMeters > 0f || _progMods.SlamPowerScale > 1.05f)
-                {
-                    float baseSplash = (_rewards.Stage == FlowStage.Storm || _kiteMods.HasHeavyHeart) ? 36f : 18f;
-                    float radius = Mathf.Max(baseSplash + _progMods.SlamSplashBonusMeters, _kiteMods.SlamAoERadiusMeters) * Mathf.Max(1f, _progMods.SlamPowerScale);
+                    float baseSplash = _rewards.Stage == FlowStage.Storm ? 36f : SlamSplashMeters;
+                    float radius = (baseSplash + _progMods.SlamSplashBonusMeters) * Mathf.Max(1f, _progMods.SlamPowerScale);
                     entitySpawner.ApplyStormSlamShockwave(tavi.WorldX, tavi.WorldY, radius);
                 }
             }
@@ -1392,7 +1349,6 @@ namespace WormWake
         {
             _wormRidesStarted++;
             _rewards.BeginWormRide();
-            _mabelBoss.NotifyWormRideStarted();
             mabel.SetVisibleRelicCount(0);
             _rideWarned = false;
             tavi.Simulation.ThrowClearOnMabelDive = _firstRunDirector.IsFirstRunProtected;
@@ -1400,7 +1356,7 @@ namespace WormWake
             if (vfxManager != null) vfxManager.PlayWormRide(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
             MobileHaptics.WormRide();
             AudioManager.Instance?.PlaySfx("mabel_wormride_start");
-            ShowCallout("WORM RIDE!", 1.2f);
+            if (!_mabelBoss.IsActive) ShowCallout("WORM RIDE!", 1.2f);
         }
 
         private void HandleWormRideExited(bool safe)
@@ -1410,20 +1366,15 @@ namespace WormWake
             if (safe)
             {
                 _wormRidesSafe++;
-                if (_mabelBoss.IsActive && _mabelBoss.TryPullThornDuringWormRide())
-                {
-                    AudioManager.Instance?.PlaySfx("boss_tollcrab_crack");
-                    ShowCallout($"THORN PULLED! {_mabelBoss.ThornsRemaining} LEFT", 1.8f);
-                }
-                int saved = _rewards.CompleteWormRideSafe(mabel.Simulation.RideTimeRemaining, tuning, _kiteMods);
+                int saved = _rewards.CompleteWormRideSafe(mabel.Simulation.RideTimeRemaining, tuning);
                 _firstRunDirector.NotifyFirstWormRideCompleted();
-                tavi.TriggerCheer();
+                if (!_mabelBoss.IsActive) tavi.TriggerCheer();
                 if (saved > 0)
                 {
                     MobileHaptics.RelicSaved();
                     AudioManager.Instance?.PlaySfx("pickup_relic", 0.92f + ((saved % 5) * 0.05f));
                 }
-                ShowCallout(saved > 0 ? $"SAVED {saved} RELIC{(saved == 1 ? "" : "S")}!" : "NICE JUMP!", 1.3f);
+                if (saved > 0 || !_mabelBoss.IsActive) ShowCallout(saved > 0 ? $"SAVED {saved} RELIC{(saved == 1 ? "" : "S")}!" : "NICE JUMP!", 1.3f);
             }
             else
             {
@@ -1435,7 +1386,7 @@ namespace WormWake
             mabel.SetVisibleRelicCount(0);
         }
 
-        private void HandleExpressDuneCleared() => _rewards.AwardTrick(TrickType.Express, stateManager?.Tuning, _kiteMods);
+        private void HandleExpressDuneCleared() => _rewards.AwardTrick(TrickType.Express, stateManager?.Tuning);
 
         private void HandleDamaged()
         {
@@ -1447,11 +1398,11 @@ namespace WormWake
             if (_deathCause != "BITE") AudioManager.Instance?.PlaySfx("combat_prickler_hit");
         }
 
-        private void HandleThreaderPassed() => _rewards.AwardTrick(TrickType.Threader, stateManager?.Tuning, _kiteMods);
+        private void HandleThreaderPassed() => _rewards.AwardTrick(TrickType.Threader, stateManager?.Tuning);
 
         private void HandleScuttleSliced()
         {
-            _rewards.AwardPickupDew(2, _kiteMods);
+            _rewards.AwardPickupDew(2);
             if (vfxManager != null) vfxManager.PlayDew(tavi.transform, tavi.WorldX + 14f, tavi.WorldY + 10f); // A light cut, not a slam.
             AudioManager.Instance?.PlaySfx("combat_scarf_slice");
             ShowCallout("SLICE!", 0.7f);
@@ -1466,19 +1417,19 @@ namespace WormWake
 
         private void HandleSnatcherSlammed(int rewardDew)
         {
-            _rewards.AwardPickupDew(rewardDew, _kiteMods);
+            _rewards.AwardPickupDew(rewardDew);
             AudioManager.Instance?.PlaySfx("combat_snatcher_slam");
             ShowCallout($"+{rewardDew} DEW!", 1.1f);
         }
 
         private void HandleEnemyKilledByPip(int baseDew)
         {
-            _rewards.AwardPickupDew(baseDew, _kiteMods);
+            _rewards.AwardPickupDew(baseDew);
         }
 
         private void HandleCrackedRoofBroken()
         {
-            _rewards.AwardPickupDew(10, _kiteMods);
+            _rewards.AwardPickupDew(10);
             if (cameraController != null) cameraController.AddShake(0.22f);
             AudioManager.Instance?.PlaySfx("combat_slam");
             ShowCallout("ROOF BREAK! +10 DEW", 1.1f);
@@ -1492,35 +1443,104 @@ namespace WormWake
             _scheduler.End(WorldScale.TraveledMeters(tavi.WorldX));
             AudioManager.Instance?.PlaySfx("boss_tollcrab_defeat");
             AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
+            if (toastService != null) toastService.ClearQueue(); // The win comes before small bounty cards.
             if (toastService != null) toastService.Enqueue("KITE POPPED!", "+1 CANTEEN", MiragePalette.SunCream, 2.0f);
             ShowCallout("KITE POPPED! +1 CANTEEN", 2.4f);
+        }
+
+        /// <summary>Boss 3. Also the way in for tests.</summary>
+        public void StartMabelFight()
+        {
+            toastService?.ClearQueue();
+            mabel.IsFriendMood = false;
+            mabel.ThornsLeft = MabelBossSimulation.RequiredThorns;
+            _mabelBoss.StartEncounter(mabel.Simulation);
+            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Boss);
+            AudioManager.Instance?.PlaySfx("mabel_lunge", 0.65f);
+            ShowCallout(_mabelBefriendedThisRun ? "MABEL HAS NEW THORNS!" : "MABEL! KNOCK OUT 3 THORNS!", 2.6f);
+        }
+
+        private void StepMabelFight(float dt, GameTuningConfig tuning)
+        {
+            var sim = mabel.Simulation;
+            if (_snapWasLanding && !sim.IsSnapLanding && !sim.IsSnapSpent)
+            {
+                AudioManager.Instance?.PlaySfx("mabel_bite", 1.25f, 0.45f);
+                if (floatingText != null) floatingText.Spawn("DODGED!", new Vector2(-40f, 10f), MiragePalette.DewCyan, 16f, 0.55f, 8f);
+            }
+            _snapWasLanding = sim.IsSnapLanding;
+
+            _mabelBoss.Step(dt, tavi.Simulation, sim, tuning);
+            if (!_mabelBoss.IsActive) return;
+            var (cue, hint) = FightCue(sim);
+            ShowFightCue(cue, hint);
+        }
+
+        /// <summary>One line at a time: the move that is right now.</summary>
+        private static (string, GestureHint) FightCue(MabelSimulation sim)
+        {
+            if (sim.State == MabelState.Snapping && sim.SnapIn > 0f)
+                return sim.IsHighSnap ? ("HIGH BITE! STAY LOW!", GestureHint.None) : ("LOW BITE! JUMP!", GestureHint.SwipeUp);
+            if (!sim.IsThornUp) return (null, GestureHint.None);
+            if (sim.State == MabelState.Riding) return ("JUMP UP!", GestureHint.SwipeUp);
+            return sim.IsHopping ? ("DIVE ON THE THORN!", GestureHint.Tap) : ("LAND ON HER BACK!", GestureHint.None);
+        }
+
+        private void ShowFightCue(string cue, GestureHint hint)
+        {
+            if (cue == _fightCue) return;
+            _fightCue = cue;
+            if (hudPresenter != null) hudPresenter.ShowOnboardingCue(cue, hint);
+            // Each bite growls first: deep for the low one, shrill for the high one.
+            if (cue != null && mabel.Simulation.State == MabelState.Snapping) AudioManager.Instance?.PlaySfx("mabel_lunge", mabel.Simulation.IsHighSnap ? 1.3f : 0.9f, 0.7f);
+        }
+
+        private void HandleThornPulled(int pulled, int total)
+        {
+            mabel.ThornsLeft = total - pulled;
+            mabel.KnockOutThorn(tavi.Simulation.Vx);
+            AudioManager.Instance?.PlaySfx("boss_tollcrab_crack", 0.9f + 0.15f * pulled);
+            if (cameraController != null) cameraController.AddShake(0.35f);
+            if (_spray != null) _spray.Burst(tavi.WorldX, tavi.WorldY, tavi.Speed, 0.8f, onSand: false);
+            tavi.TriggerCheer();
+            if (pulled < total) ShowCallout("THORN OUT!", 1.8f);
+        }
+
+        /// <summary>Not beaten in time: no reward, but the road goes on.</summary>
+        private void HandleMabelLeft()
+        {
+            ShowFightCue(null, GestureHint.None);
+            StartNextLoop();
+            ShowCallout("SHE GOT AWAY!", 1.8f);
+        }
+
+        private void StartNextLoop()
+        {
+            _regionLoopCount++;
+            if (entitySpawner != null) entitySpawner.RegionLoopCount = _regionLoopCount;
+            _scheduler.ScheduleNextLoop(WorldScale.TraveledMeters(tavi.WorldX), stateManager?.Tuning);
+            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
         }
 
         private void HandleMabelBefriended()
         {
             _mabelBefriendedThisRun = true;
-            _regionLoopCount++;
-            if (mabel != null)
-            {
-                mabel.IsFriendMood = true;
-                mabel.Simulation.SetBossLungeCadence(false);
-            }
+            ShowFightCue(null, GestureHint.None);
+            StartNextLoop();
+            mabel.IsFriendMood = true;
             if (parallaxBackdrop != null) parallaxBackdrop.SetSunriseMode(true, immediate: false);
             _blendTimer = 0f;
             tavi.Simulation.RefillCanteen(1);
             tavi.TriggerCheer(2.2f);
             TriggerOasis(tavi.WorldX + 140f, stateManager?.Tuning);
-            int distM = WorldScale.TraveledMeters(tavi.WorldX);
-            _scheduler.ScheduleNextLoop(distM, stateManager?.Tuning);
             AudioManager.Instance?.PlaySfx("world_golden_hour");
-            AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
 
             if (profileService != null)
             {
                 profileService.RecordMabelBefriended(_regionLoopCount);
             }
 
-            if (entitySpawner != null) entitySpawner.RegionLoopCount = _regionLoopCount;
+            if (toastService != null) toastService.ClearQueue(); // The win comes before small bounty cards.
             if (toastService != null) toastService.Enqueue("MABEL IS YOUR FRIEND!", "THORN WING UNLOCKED", MiragePalette.SunCream, 3.0f);
             ShowCallout("MABEL IS YOUR FRIEND!", 3.0f);
         }
@@ -1528,6 +1548,7 @@ namespace WormWake
         /// <summary>An unbeaten boss leaves with no reward, so the event queue can carry on.</summary>
         private void HandleBossLeft()
         {
+            ShowFightCue(null, GestureHint.None);
             _scheduler.End(WorldScale.TraveledMeters(tavi.WorldX));
             AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
             ShowCallout("IT GOT AWAY!", 1.8f);
@@ -1542,6 +1563,7 @@ namespace WormWake
             _scheduler.End(WorldScale.TraveledMeters(tavi.WorldX));
             AudioManager.Instance?.PlaySfx("boss_tollcrab_defeat");
             AudioManager.Instance?.SetMusicMode(AudioMusicMode.Gameplay);
+            if (toastService != null) toastService.ClearQueue(); // The win comes before small bounty cards.
             if (toastService != null) toastService.Enqueue("TOWER CRACKED!", "+1 CANTEEN", MiragePalette.SunCream, 2.0f);
             ShowCallout("TOWER CRACKED! +1 CANTEEN", 2.4f);
         }
@@ -1564,7 +1586,7 @@ namespace WormWake
             AudioManager.Instance?.PlaySfx("world_trick");
             string title = $"{trick.ToString().ToUpperInvariant()}! +{dew}";
             if (toastService != null) toastService.Enqueue(title, string.Empty, MiragePalette.DewGlint, 1.15f);
-            ShowCallout(title, 1.2f);
+            if (!_mabelBoss.IsActive) ShowCallout(title, 1.2f);
             GameEvents.RaiseTrickAwarded(trick, dew);
         }
 
@@ -1613,12 +1635,10 @@ namespace WormWake
                     break;
                 case OnboardingBeatKind.WakeMabel:
                     mabel.Simulation.IsDormantForOnboarding = false;
-                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning, _kiteMods);
+                    mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX, tuning);
                     break;
                 case OnboardingBeatKind.TriggerOasis:
                     TriggerOasis(tavi.WorldX + 110f, tuning);
-                    if (kiteOffers != null)
-                        kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
                     break;
                 case OnboardingBeatKind.TriggerEasyWormRide:
                     mabel.Simulation.SummonLunge(tavi.WorldX, easy: true);

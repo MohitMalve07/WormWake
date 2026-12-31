@@ -3,6 +3,7 @@
     "rootNamespace": "WormWake.Tests",
     "references": [
         "WormWake.Runtime",
+        "WormWake.PlayModeTests",
         "Unity.TextMeshPro",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Universal.2D.Runtime",

@@ -84,12 +84,12 @@ namespace WormWake.Tests
             int beforeCanteens = tavi.Simulation.Canteens;
             tavi.Simulation.PlaceForTest(200f, 80f, 80f, 0f, TaviRideMode.Airborne, 1);
             spawner.SpawnDirect(EnemyType.Prickler, 200f, 86f);
-            spawner.CheckInteractions(tavi, gm.Tuning, RunKiteModifiers.Build(null));
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.AreEqual(beforeCanteens - 1, tavi.Simulation.Canteens);
             Assert.Greater(tavi.Simulation.InvulnerabilityTimer, 0f);
 
             spawner.SpawnDirect(EnemyType.Prickler, tavi.WorldX, tavi.WorldY + 6f);
-            spawner.CheckInteractions(tavi, gm.Tuning, RunKiteModifiers.Build(null));
+            spawner.CheckInteractions(tavi, gm.Tuning);
             Assert.AreEqual(beforeCanteens - 1, tavi.Simulation.Canteens, "I-frames must block consecutive hits.");
             tavi.InputHandler.SetSimulatedInput(false, false, 0f);
         }
@@ -107,9 +107,8 @@ namespace WormWake.Tests
 
             run.StartNewRun(303);
             var prog = RunProgressionModifiers.Compute(gm.Tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
 
-            mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog, kite);
+            mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog);
             Assert.IsTrue(mabel.Simulation.IsArchRideable);
 
             float midArchX = (mabel.Simulation.ArchStartX + mabel.Simulation.ArchEndX) * 0.5f;

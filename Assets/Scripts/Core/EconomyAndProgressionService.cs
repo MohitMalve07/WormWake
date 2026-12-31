@@ -259,11 +259,6 @@ namespace WormWake
                 if (!string.IsNullOrEmpty(shelf.rewardId) && !save.unlockedMuseumRewards.Contains(shelf.rewardId))
                 {
                     save.unlockedMuseumRewards.Add(shelf.rewardId);
-                    if (shelf.rewardId.StartsWith("kite_", StringComparison.OrdinalIgnoreCase)
-                        && !save.unlockedKiteIds.Contains(shelf.rewardId))
-                    {
-                        save.unlockedKiteIds.Add(shelf.rewardId);
-                    }
                 }
                 if (shelf.shelfId == KitchenShelfId)
                 {

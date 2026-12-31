@@ -148,11 +148,10 @@ namespace WormWake
             float startX,
             DuneHeightfield terrain,
             GameTuningConfig tuning,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            RunProgressionModifiers progMods)
         {
             float startY = terrain != null ? terrain.GetHeight(startX) : 0f;
-            _simulation.Reset(startX, startY, tuning, progMods, kiteMods);
+            _simulation.Reset(startX, startY, tuning, progMods);
             _cheerTimer = 0f;
             _hurtTimer = 0f;
             _pipShootTimer = 0f;
@@ -168,8 +167,7 @@ namespace WormWake
             DuneHeightfield terrain,
             IMabelArchSurface mabelArch,
             GameTuningConfig tuning,
-            RunProgressionModifiers progMods,
-            RunKiteModifiers kiteMods)
+            RunProgressionModifiers progMods)
         {
             if (_cheerTimer > 0f) _cheerTimer = Mathf.Max(0f, _cheerTimer - dt);
             if (_hurtTimer > 0f) _hurtTimer = Mathf.Max(0f, _hurtTimer - dt);
@@ -179,7 +177,7 @@ namespace WormWake
 
             InputFrame input = inputHandler != null ? inputHandler.ConsumeFixedFrame() : default;
             LastLean = input.SlideX;
-            _simulation.Step(dt, input, terrain, mabelArch, tuning, progMods, kiteMods);
+            _simulation.Step(dt, input, terrain, mabelArch, tuning, progMods);
             StepShownTilt(dt);
             SyncVisual();
         }

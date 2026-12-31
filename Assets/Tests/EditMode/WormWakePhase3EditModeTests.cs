@@ -61,7 +61,7 @@ namespace WormWake.Tests
             Assert.AreEqual(12, lib.mabelHeadFrames.Length);
             Assert.AreEqual(8, lib.mabelRingAngles.Length);
             Assert.IsNotNull(lib.mabelTail);
-            Assert.AreEqual(2, lib.mabelThorns.Length);
+            Assert.AreEqual(3, lib.mabelThorns.Length);
 
             // Enemies & Toll Crab
             Assert.AreEqual(6, lib.enemyScuttle.Length);
@@ -72,12 +72,10 @@ namespace WormWake.Tests
             Assert.AreEqual(12, lib.bossTollCrabCracks.Length);
             Assert.AreEqual(2, lib.bossTollCrabDefeat.Length);
 
-            // Pickups, Kites & 12 Relics
+            // Pickups & 12 Relics
             Assert.IsNotNull(lib.dewSprite);
             Assert.IsNotNull(lib.canteenFull);
             Assert.IsNotNull(lib.canteenEmpty);
-            Assert.AreEqual(2, lib.kiteSprites.Length);
-            Assert.AreEqual(6, lib.kiteBadges.Length);
             Assert.AreEqual(12, lib.relicSprites.Length);
             foreach (var r in lib.relicSprites) Assert.IsNotNull(r);
 

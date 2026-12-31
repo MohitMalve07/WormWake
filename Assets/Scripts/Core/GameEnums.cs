@@ -66,28 +66,6 @@ namespace WormWake
         Mabel
     }
 
-    public enum KiteType
-    {
-        Tailwind,
-        HeavyHeart,
-        SnakeCharmer,
-        DewCatcher,
-        SilkScarf,
-        HotSand,
-        FoxFire,
-        CactusBoots,
-        SweetTooth,
-        EmptyCanteen
-    }
-
-    public enum KiteComboType
-    {
-        None,
-        WormTaxi,
-        Meteor,
-        CometPip
-    }
-
     public enum BoardType
     {
         MabelsScale,
@@ -100,7 +78,7 @@ namespace WormWake
     public enum UpgradeType
     {
         DewMagnet,
-        PipsSlingshot,
+        BoardWax,
         Canteens,
         SlamPower,
         SoftKnees,
@@ -111,7 +89,6 @@ namespace WormWake
     public enum EncounterType
     {
         Oasis,
-        KiteOasis,
         RegionTransition,
         Boss
     }

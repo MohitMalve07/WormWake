@@ -81,6 +81,7 @@ SpriteAtlasAsset:
     - {fileID: 21300000, guid: 3d034726af2d67846a3fe87c212ee3a2, type: 3}
     - {fileID: -630959716, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
     - {fileID: -1824581943, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
+    - {fileID: 678650547, guid: 0563f069785881e4b9886aca265a9a66, type: 3}
     - {fileID: -542500421, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
     - {fileID: 1179021682, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
     - {fileID: 1029072739, guid: 87cba0eb5ab288d4db354fa778e177c4, type: 3}
@@ -103,14 +104,6 @@ SpriteAtlasAsset:
     - {fileID: 362039601, guid: 303e9f8e88f289d4f97f4cb10f8290d2, type: 3}
     - {fileID: 1013226072, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
     - {fileID: -1658559446, guid: 55e0d2f58a777d54697e30db5131ed19, type: 3}
-    - {fileID: -1512855000, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
-    - {fileID: 778284214, guid: 96a83392a7eb976428029b259d4a1c3c, type: 3}
-    - {fileID: -84567103, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-    - {fileID: -624074886, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-    - {fileID: -621573923, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-    - {fileID: 370736102, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-    - {fileID: 1115392505, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
-    - {fileID: -1275764715, guid: 1f24dd5dcd2b0f6419303018761b4988, type: 3}
     - {fileID: 21300000, guid: 56fbb84fe514b9b4f99ef1f3cc1021ae, type: 3}
     - {fileID: 21300000, guid: 5e08dc78e6d5c8c40b9fa76e1b0b22e9, type: 3}
     - {fileID: 21300000, guid: 295fa1de11aad75459d91d9074fac110, type: 3}
@@ -205,10 +198,6 @@ SpriteAtlasAsset:
     - {fileID: -380519907, guid: b86f567a4c8b6574ab1cfcf0d258f175, type: 3}
     - {fileID: 21300000, guid: c804aa1565bc4984caff0c5ac1d2bfda, type: 3}
     - {fileID: 21300000, guid: 35abcfe7c2178254c934fb92e003c612, type: 3}
-    - {fileID: 544267612, guid: a072269c237f21242850c074a267c8ce, type: 3}
-    - {fileID: -1294642246, guid: a072269c237f21242850c074a267c8ce, type: 3}
-    - {fileID: -1262272430, guid: a072269c237f21242850c074a267c8ce, type: 3}
-    - {fileID: 993831919, guid: a072269c237f21242850c074a267c8ce, type: 3}
     - {fileID: 21300000, guid: ffa8ce9a93e3f25409324814a4ef3bcf, type: 3}
     - {fileID: 21300000, guid: b5b14086c42097145983f5750e7a5009, type: 3}
     - {fileID: 21300000, guid: 6c7466fd1d4c38d4387910f1cafe84bd, type: 3}

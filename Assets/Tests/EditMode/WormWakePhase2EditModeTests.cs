@@ -39,14 +39,8 @@ namespace WormWake.Tests
             sim.HandlePlainLanding();
             Assert.AreEqual(9, sim.CleanMoves);
 
-            // Silk Scarf halves Flow instead of ending it.
-            var silk = RunKiteModifiers.Build(new[] { KiteType.SilkScarf });
-            sim.HandleFacePlant(tuning, silk);
-            Assert.AreEqual(4, sim.CleanMoves);
-            Assert.AreEqual(FlowStage.Breeze, sim.Stage);
-
-            // Without Silk Scarf, face plant ends Flow.
-            sim.HandleFacePlant(tuning, RunKiteModifiers.Build(null));
+            // A face plant ends Flow.
+            sim.HandleFacePlant(tuning);
             Assert.AreEqual(0, sim.CleanMoves);
             Assert.AreEqual(FlowStage.Still, sim.Stage);
         }
@@ -55,24 +49,23 @@ namespace WormWake.Tests
         public void WakeSystem_PaysZeroWithoutFlowAndScalesAcrossSafeRumbleTeeth()
         {
             var tuning = LoadTuning();
-            var kite = RunKiteModifiers.Build(null);
             var sim = new FlowAndRewardSimulation();
             sim.Reset(tuning);
 
             // Flow == 0 -> Teeth pays NOTHING (GDD p. 5).
-            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Teeth, tuning, kite);
+            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Teeth, tuning);
             Assert.AreEqual(0, sim.RunDew);
 
             // With Flow = 1 (Still x1), Safe pays 0, Rumble pays 3/s, Teeth pays 16/s.
             sim.RegisterCleanMove(tuning);
-            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Safe, tuning, kite);
+            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Safe, tuning);
             Assert.AreEqual(0, sim.RunDew);
 
-            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Rumble, tuning, kite);
+            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Rumble, tuning);
             Assert.AreEqual(3, sim.RunDew);
 
             int beforeTeeth = sim.RunDew;
-            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Teeth, tuning, kite);
+            for (int i = 0; i < 60; i++) sim.StepWake(1f / 60f, WakeZone.Teeth, tuning);
             Assert.AreEqual(16, sim.RunDew - beforeTeeth);
         }
 
@@ -80,18 +73,17 @@ namespace WormWake.Tests
         public void SlamChains_PayEscalatingDewAndAwardAirMailAtFive()
         {
             var tuning = LoadTuning();
-            var kite = RunKiteModifiers.Build(null);
             var sim = new FlowAndRewardSimulation();
             sim.Reset(tuning);
 
             var tricks = new List<TrickType>();
             sim.OnTrickAwarded += (t, _) => tricks.Add(t);
 
-            int s1 = sim.AwardSlam(1, WakeZone.Safe, tuning, kite);
-            int s2 = sim.AwardSlam(2, WakeZone.Safe, tuning, kite);
-            int s3 = sim.AwardSlam(3, WakeZone.Safe, tuning, kite);
-            int s4 = sim.AwardSlam(4, WakeZone.Safe, tuning, kite);
-            int s5 = sim.AwardSlam(5, WakeZone.Safe, tuning, kite);
+            int s1 = sim.AwardSlam(1, WakeZone.Safe, tuning);
+            int s2 = sim.AwardSlam(2, WakeZone.Safe, tuning);
+            int s3 = sim.AwardSlam(3, WakeZone.Safe, tuning);
+            int s4 = sim.AwardSlam(4, WakeZone.Safe, tuning);
+            int s5 = sim.AwardSlam(5, WakeZone.Safe, tuning);
 
             Assert.Greater(s2, s1);
             Assert.Greater(s3, s2);
@@ -104,22 +96,21 @@ namespace WormWake.Tests
         public void NamedTricks_DentalWorkLastStopAndToothFairyAwardDewAndFlow()
         {
             var tuning = LoadTuning();
-            var kite = RunKiteModifiers.Build(null);
             var sim = new FlowAndRewardSimulation();
             sim.Reset(tuning);
 
             var tricks = new List<TrickType>();
             sim.OnTrickAwarded += (t, _) => tricks.Add(t);
 
-            sim.AwardSlam(1, WakeZone.Teeth, tuning, kite);
+            sim.AwardSlam(1, WakeZone.Teeth, tuning);
             Assert.Contains(TrickType.DentalWork, tricks);
 
             sim.BeginWormRide();
             sim.StepWormRideRelics(0.5f, tuning);
-            sim.CompleteWormRideSafe(0.4f, tuning, kite);
+            sim.CompleteWormRideSafe(0.4f, tuning);
             Assert.Contains(TrickType.LastStop, tricks);
 
-            sim.EvaluateToothFairyTransition(WakeZone.Teeth, WakeZone.Rumble, 1, tuning, kite, 10f);
+            sim.EvaluateToothFairyTransition(WakeZone.Teeth, WakeZone.Rumble, 1, tuning, 10f);
             Assert.Contains(TrickType.ToothFairy, tricks);
             Assert.Greater(sim.RunDew, 0);
             Assert.GreaterOrEqual(sim.CleanMoves, 3);
@@ -129,7 +120,6 @@ namespace WormWake.Tests
         public void WormRideRelics_SpawnOnIntervalBankOnSafeExitAndLoseOnDive()
         {
             var tuning = LoadTuning();
-            var kite = RunKiteModifiers.Build(null);
             var sim = new FlowAndRewardSimulation();
             sim.Reset(tuning);
 
@@ -137,7 +127,7 @@ namespace WormWake.Tests
             for (int i = 0; i < 120; i++) sim.StepWormRideRelics(1f / 60f, tuning);
             Assert.AreEqual(2, sim.UnsavedWormRideRelics.Count);
 
-            int saved = sim.CompleteWormRideSafe(2f, tuning, kite);
+            int saved = sim.CompleteWormRideSafe(2f, tuning);
             Assert.AreEqual(2, saved);
             Assert.AreEqual(2, sim.SavedRunRelics.Count);
             Assert.AreEqual(0, sim.UnsavedWormRideRelics.Count);
@@ -155,10 +145,9 @@ namespace WormWake.Tests
         {
             var tuning = LoadTuning();
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
-            var kite = RunKiteModifiers.Build(null);
 
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(0f, 0f, tuning, prog, kite);
+            tavi.Reset(0f, 0f, tuning, prog);
             tavi.ApplyDamage(1, tuning);
             Assert.AreEqual(2, tavi.Canteens);
 

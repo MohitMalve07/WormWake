@@ -12,7 +12,6 @@ namespace WormWake.Tests
         private GameTuningConfig _tuning;
         private DuneChunkConfig[] _chunks;
         private RunProgressionModifiers _prog;
-        private RunKiteModifiers _kites;
 
         [SetUp]
         public void SetUp()
@@ -21,7 +20,6 @@ namespace WormWake.Tests
             string[] guids = AssetDatabase.FindAssets("t:DuneChunkConfig", new[] { "Assets/Data/Chunks" });
             _chunks = System.Array.ConvertAll(guids, g => AssetDatabase.LoadAssetAtPath<DuneChunkConfig>(AssetDatabase.GUIDToAssetPath(g)));
             _prog = RunProgressionModifiers.Compute(_tuning, null, null);
-            _kites = RunKiteModifiers.Build(null);
         }
 
         private DuneHeightfield Terrain(int seed, float length = 800f)
@@ -34,12 +32,12 @@ namespace WormWake.Tests
         private TaviSurfSimulation Rider(DuneHeightfield hf)
         {
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(12f, hf.GetHeight(12f), _tuning, _prog, _kites);
+            tavi.Reset(12f, hf.GetHeight(12f), _tuning, _prog);
             return tavi;
         }
 
         private void Step(TaviSurfSimulation tavi, DuneHeightfield hf, bool hold = false, float lean = 0f, bool swipe = false) =>
-            tavi.Step(Dt, new InputFrame { IsHolding = hold, SlideX = lean, GustFlickTriggered = swipe }, hf, null, _tuning, _prog, _kites);
+            tavi.Step(Dt, new InputFrame { IsHolding = hold, SlideX = lean, GustFlickTriggered = swipe }, hf, null, _tuning, _prog);
 
         private static float SteepestUphill(DuneHeightfield hf)
         {
@@ -59,7 +57,7 @@ namespace WormWake.Tests
             {
                 var hf = Terrain(seed, from + 800f);
                 var tavi = Rider(hf);
-                tavi.Reset(from, hf.GetHeight(from), _tuning, _prog, _kites);
+                tavi.Reset(from, hf.GetHeight(from), _tuning, _prog);
                 int air = 0;
                 for (int i = 0; i < 60 * 60; i++)
                 {

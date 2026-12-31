@@ -179,7 +179,6 @@ namespace WormWake.Editor
                 // Pickups & World (6)
                 Entry("pickup_dew",           "Assets/Audio/SFX/Pickups/SFX_Pickup_Dew.wav",         AudioBus.Sfx, 0.56f, 0.95f, 1.12f, 0.04f, 3, 90),
                 Entry("pickup_relic",         "Assets/Audio/SFX/Pickups/SFX_Pickup_Relic.wav",       AudioBus.Sfx, 0.84f, 1.00f, 1.00f, 0.08f, 2, 165),
-                Entry("pickup_kite",          "Assets/Audio/SFX/Pickups/SFX_Pickup_Kite.wav",        AudioBus.Sfx, 0.82f, 1.00f, 1.00f, 0.20f, 1, 160),
                 Entry("world_golden_hour",    "Assets/Audio/SFX/Pickups/SFX_World_GoldenHour.wav",   AudioBus.Sfx, 0.78f, 1.00f, 1.00f, 0.50f, 1, 175),
                 Entry("world_oasis",          "Assets/Audio/SFX/Pickups/SFX_World_Oasis.wav",        AudioBus.Sfx, 0.76f, 1.00f, 1.00f, 0.40f, 1, 155),
                 Entry("world_trick",          "Assets/Audio/SFX/Pickups/SFX_World_Trick.wav",        AudioBus.Sfx, 0.80f, 0.98f, 1.06f, 0.10f, 2, 160),

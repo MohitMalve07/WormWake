@@ -13,6 +13,7 @@ namespace WormWake
         public int RunDew;
         public float RunDurationSeconds;
         public bool DefeatedTollCrab;
+        public bool BefriendedMabel;
         public string DeathCause;
         public bool IsNewBest;
         public int DeltaVsLastRun;
@@ -44,6 +45,7 @@ namespace WormWake
     {
         public static string Pick(in RunSummaryData summary, int nextMilestoneMeters)
         {
+            if (summary.BefriendedMabel) return "YOU TAMED MABEL!";
             if (summary.DefeatedTollCrab) return "TOWER CRACKED!";
             if (summary.IsNewBest) return "NEW BEST!";
             if (nextMilestoneMeters > summary.DistanceMeters && nextMilestoneMeters - summary.DistanceMeters <= 150)

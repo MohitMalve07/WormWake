@@ -744,7 +744,7 @@ namespace WormWake.Editor
             // Daily Route preview modal.
             var (dayPanel, dayClose) = CreateModalShell(root, "DailyPanel", "DAILY ROUTE", art, font, shadowMat);
             var dayList = CreateTmp("List", dayPanel.transform,
-                "SAME DUNES. SAME KITES.\nONE RULE TWIST.\n3 TRIES PER DAY.\n\nLIVE IN PHASE 7",
+                "SAME DUNES FOR ALL.\nONE RULE TWIST.\n3 TRIES PER DAY.\n\nLIVE IN PHASE 7",
                 16f, MiragePalette.DewCyan, TextAlignmentOptions.Center, font, shadowMat);
             dayList.rectTransform.anchoredPosition = new Vector2(0f, 22f);
             dayList.rectTransform.sizeDelta = new Vector2(340f, 220f);

@@ -104,7 +104,6 @@ namespace WormWake
             terrain.Initialize(chunks, rng, 800f);
 
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
-            var kites = RunKiteModifiers.Build(Array.Empty<KiteType>());
 
             var tavi = new TaviSurfSimulation();
             var mabel = new MabelSimulation();
@@ -117,7 +116,7 @@ namespace WormWake
             {
                 if (outcome == LandingOutcome.Clean) rewards.RegisterCleanMove(tuning);
                 else if (outcome == LandingOutcome.Plain) rewards.HandlePlainLanding();
-                else if (outcome == LandingOutcome.FacePlant) rewards.HandleFacePlant(tuning, kites);
+                else if (outcome == LandingOutcome.FacePlant) rewards.HandleFacePlant(tuning);
             };
             tavi.OnWormRideStarted += () =>
             {
@@ -129,7 +128,7 @@ namespace WormWake
                 if (safe)
                 {
                     wormRidesSafe++;
-                    rewards.CompleteWormRideSafe(mabel.RideTimeRemaining, tuning, kites);
+                    rewards.CompleteWormRideSafe(mabel.RideTimeRemaining, tuning);
                 }
                 else
                 {
@@ -139,8 +138,8 @@ namespace WormWake
             tavi.OnDamaged += () => rewards.HandleHit(tuning);
 
             const float startX = 12f;
-            tavi.Reset(startX, terrain.GetHeight(startX), tuning, prog, kites);
-            mabel.Reset(startX, tuning, prog, kites);
+            tavi.Reset(startX, terrain.GetHeight(startX), tuning, prog);
+            mabel.Reset(startX, tuning, prog);
             rewards.Reset(tuning);
 
             float elapsed = 0f;
@@ -160,16 +159,16 @@ namespace WormWake
                 terrain.PruneBehind(tavi.X - 320f);
 
                 InputFrame input = thumb.Apply(EvaluatePolicy(policy, elapsed, tavi, mabel, terrain, hazards, tuning), elapsed);
-                tavi.Step(FixedDt, input, terrain, mabel, tuning, prog, kites);
+                tavi.Step(FixedDt, input, terrain, mabel, tuning, prog);
                 int toCrab = tuning.tollCrabDistance - WorldScale.TraveledMeters(tavi.X);
                 mabel.HoldVisits = toCrab > 0 && toCrab < MabelSimulation.VisitLengthMeters;
-                mabel.Step(FixedDt, tavi.X, tavi.Speed, terrain, tuning, prog, kites);
+                mabel.Step(FixedDt, tavi.X, tavi.Speed, terrain, tuning, prog);
 
                 if (mabel.CanBiteTavi(tavi.X))
                 {
                     if (tavi.ApplyMabelBite(tuning))
                     {
-                        mabel.NotifyBiteCompleted(tavi.X, tuning, kites);
+                        mabel.NotifyBiteCompleted(tavi.X, tuning);
                     }
                 }
 
@@ -207,7 +206,7 @@ namespace WormWake
                 else if (zone == WakeZone.Rumble) secRumble += FixedDt;
                 else secSafe += FixedDt;
 
-                rewards.StepWake(FixedDt, zone, tuning, kites);
+                rewards.StepWake(FixedDt, zone, tuning);
                 if (tavi.Mode == TaviRideMode.WormRide) rewards.StepWormRideRelics(FixedDt, tuning);
                 rewards.StepGoldenHour(FixedDt, tuning);
 
@@ -549,14 +548,13 @@ namespace WormWake
         private static float RunZoneDewBaseline(WakeZone zone, GameTuningConfig tuning)
         {
             var sim = new FlowAndRewardSimulation();
-            var kites = RunKiteModifiers.Build(Array.Empty<KiteType>());
             sim.Reset(tuning);
 
             const int totalSteps = 60 * 60; // 60 s at 60 Hz
             for (int step = 0; step < totalSteps; step++)
             {
                 if (step % 360 == 0) sim.RegisterCleanMove(tuning); // 10 clean landings/min
-                sim.StepWake(FixedDt, zone, tuning, kites);
+                sim.StepWake(FixedDt, zone, tuning);
             }
             return sim.RunDew;
         }

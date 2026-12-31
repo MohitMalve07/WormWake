@@ -503,6 +503,13 @@ namespace WormWake
             return _landingMarkers[i] = FromRows(rows, color, new Vector2(0.5f, 0f), "GB_LandingMarker_" + outcome);
         }
 
+        /// <summary>Danger color, pointing the way a strike will come.</summary>
+        public static Sprite GetDangerArrowSprite() => _dangerArrow != null ? _dangerArrow
+            : _dangerArrow = FromRows(DangerArrowRows, MiragePalette.GetColor32(MirageColor.D2), new Vector2(0.5f, 0.5f), "GB_DangerArrow");
+
+        private static Sprite _dangerArrow;
+        private static readonly string[] DangerArrowRows = { "####....", ".####...", "..####..", "...####.", "....####", "...####.", "..####..", ".####...", "####...." };
+
         /// <summary>Ghost hand for the control signs, with a cyan ring at the fingertip while it presses.</summary>
         public static Sprite GetHandSprite(bool pressing)
         {

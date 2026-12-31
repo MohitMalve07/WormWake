@@ -2,19 +2,6 @@ using UnityEngine;
 
 namespace WormWake
 {
-    public static class PipCombatMath
-    {
-        public const float BaseFireIntervalSeconds = 1.15f;
-
-        /// <summary>Fox Fire doubles Pip's fire rate while Tavi is in the air (GDD p. 6).</summary>
-        public static float GetFireInterval(bool airborne, RunKiteModifiers kiteMods)
-        {
-            return (airborne && kiteMods.HasFoxFire)
-                ? BaseFireIntervalSeconds * 0.5f
-                : BaseFireIntervalSeconds;
-        }
-    }
-
     /// <summary>
     /// Pooled pebble projectile fired automatically by Pip toward the nearest threat ahead.
     /// </summary>

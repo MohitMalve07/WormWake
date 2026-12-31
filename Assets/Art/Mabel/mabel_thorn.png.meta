@@ -136,8 +136,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 12
-        height: 18
+        width: 30
+        height: 38
       alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -156,10 +156,10 @@ TextureImporter:
       name: mabel_thorn_02
       rect:
         serializedVersion: 2
-        x: 12
+        x: 30
         y: 0
-        width: 12
-        height: 18
+        width: 30
+        height: 38
       alignment: 9
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -170,6 +170,28 @@ TextureImporter:
       bones: []
       spriteID: 7b6b97b48a4ea224e9dfb26dc0fb98c5
       internalID: -1824581943
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mabel_thorn_03
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 0
+        width: 30
+        height: 38
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 51c79cf5b2a79e947a2a186a2e45a571
+      internalID: 678650547
       vertices: []
       indices: 
       edges: []
@@ -191,6 +213,7 @@ TextureImporter:
       mabel_thorn_0: -3666947045842366116
       mabel_thorn_01: -630959716
       mabel_thorn_02: -1824581943
+      mabel_thorn_03: 678650547
       mabel_thorn_1: 6837972017423601776
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0

@@ -39,14 +39,13 @@ namespace WormWake
         public List<UpgradeType> unlockedUpgrades = new List<UpgradeType>
         {
             UpgradeType.DewMagnet,
-            UpgradeType.PipsSlingshot,
+            UpgradeType.BoardWax,
             UpgradeType.Canteens
         };
 
         public List<string> collectedRelicIds = new List<string>();
         public List<string> completedShelfIds = new List<string>();
         public List<string> unlockedMuseumRewards = new List<string>();
-        public List<string> unlockedKiteIds = new List<string>();
         public bool tutorialCompleted;
         /// <summary>Which version of the controls the player was taught. Older saves replay the tutorial once.</summary>
         public int controlsTaught;
@@ -116,13 +115,12 @@ namespace WormWake
             if (upgradeLevels == null) upgradeLevels = new List<UpgradeLevelEntry>();
             if (unlockedUpgrades == null) unlockedUpgrades = new List<UpgradeType>();
             if (!unlockedUpgrades.Contains(UpgradeType.DewMagnet)) unlockedUpgrades.Add(UpgradeType.DewMagnet);
-            if (!unlockedUpgrades.Contains(UpgradeType.PipsSlingshot)) unlockedUpgrades.Add(UpgradeType.PipsSlingshot);
+            if (!unlockedUpgrades.Contains(UpgradeType.BoardWax)) unlockedUpgrades.Add(UpgradeType.BoardWax);
             if (!unlockedUpgrades.Contains(UpgradeType.Canteens)) unlockedUpgrades.Add(UpgradeType.Canteens);
 
             if (collectedRelicIds == null) collectedRelicIds = new List<string>();
             if (completedShelfIds == null) completedShelfIds = new List<string>();
             if (unlockedMuseumRewards == null) unlockedMuseumRewards = new List<string>();
-            if (unlockedKiteIds == null) unlockedKiteIds = new List<string>();
             if (unlockedThornIds == null) unlockedThornIds = new List<string>();
             if (activeBounties == null) activeBounties = new List<BountyProgressEntry>();
 

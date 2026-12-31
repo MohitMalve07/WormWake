@@ -667,7 +667,7 @@ def build_all_sfx():
         add_at(dfd, synth_oud_pluck(m, 0.65), int(SR * (0.28 + i * 0.16)), 0.62)
     export_master_sfx("SFX/Mabel/SFX_Boss_TollCrabDefeat.wav", dfd)
 
-    # 4. Pickups & World (6)
+    # 4. Pickups & World (5)
     dew = np.zeros(int(SR * 0.20), dtype=np.float32)
     if bubble_pop is not None:
         add_at(dew, soft_norm(bubble_pop, 0.9), 0, 0.65)
@@ -680,11 +680,6 @@ def build_all_sfx():
         add_at(rel, soft_norm(reward_bell, 0.9), 0, 0.72)
     add_at(rel, synth_oud_pluck(74, 0.52), int(SR * 0.05), 0.45)
     export_master_sfx("SFX/Pickups/SFX_Pickup_Relic.wav", rel)
-
-    kt = np.zeros(int(SR * 0.42), dtype=np.float32)
-    for i, m in enumerate((69, 74, 78)):
-        add_at(kt, synth_whistle(m, 0.18), int(SR * i * 0.09), 0.55)
-    export_master_sfx("SFX/Pickups/SFX_Pickup_Kite.wav", kt)
 
     gh = np.zeros(int(SR * 1.15), dtype=np.float32)
     add_at(gh, synth_tuba(50, 0.85), 0, 0.52)

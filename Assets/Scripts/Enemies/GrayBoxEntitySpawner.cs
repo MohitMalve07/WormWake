@@ -46,6 +46,8 @@ namespace WormWake
         public bool IsGoldenHourActive { get; set; }
         /// <summary>A boss is out: no groups, so the arena stays readable.</summary>
         public bool BossOnStage { get; set; }
+        /// <summary>Off in Mabel's fight: a stray bounce would lift an idle rider over her bites.</summary>
+        public bool BossSendsScuttles { get; set; } = true;
         public bool SuppressProceduralSpawns { get; set; }
         public RegionId ActiveRegion { get; set; } = RegionId.GoldsandSea;
         /// <summary>Where the active region began, so its enemies blend in from there.</summary>
@@ -307,12 +309,12 @@ namespace WormWake
             return false;
         }
 
-        public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        public void CheckInteractions(TaviController tavi, GameTuningConfig tuning)
         {
-            CheckInteractions(tavi, tuning, kiteMods, default);
+            CheckInteractions(tavi, tuning, default);
         }
 
-        public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunKiteModifiers kiteMods, RunProgressionModifiers progMods)
+        public void CheckInteractions(TaviController tavi, GameTuningConfig tuning, RunProgressionModifiers progMods)
         {
             if (tavi == null || !tavi.IsAlive) return;
 
@@ -372,7 +374,7 @@ namespace WormWake
                     {
                         entity.IsConsumed = true;
                         DespawnAt(i);
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
+                        tavi.Simulation.ApplySlamBounce(tuning, progMods.SlamPowerScale);
                     }
                 }
                 else if (entity.Type == EnemyType.Sinker)
@@ -385,15 +387,9 @@ namespace WormWake
                 }
                 else if (entity.Type == EnemyType.Tumbler)
                 {
-                    if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
+                    if (tavi.Simulation.ApplyDamage(1, tuning, "TUMBLER") && tavi.IsAlive)
                     {
-                        entity.IsConsumed = true;
-                        DespawnAt(i);
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
-                    }
-                    else if (tavi.Simulation.ApplyDamage(1, tuning, "TUMBLER") && tavi.IsAlive)
-                    {
-                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning, kiteMods);
+                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning);
                     }
                 }
                 else if (entity.Type == EnemyType.Snatcher)
@@ -404,7 +400,7 @@ namespace WormWake
                     {
                         entity.IsConsumed = true;
                         DespawnAt(i);
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
+                        tavi.Simulation.ApplySlamBounce(tuning, progMods.SlamPowerScale);
                         OnSnatcherSlammed?.Invoke(20);
                     }
                     else if (!entity.HasStolenDew)
@@ -416,18 +412,11 @@ namespace WormWake
                 }
                 else if (entity.Type == EnemyType.Prickler)
                 {
-                    if (kiteMods.HasCactusBoots && tavi.Mode == TaviRideMode.Airborne)
-                    {
-                        entity.IsConsumed = true;
-                        DespawnAt(i);
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods, progMods.SlamPowerScale);
-                        continue;
-                    }
                     entity.HitTavi = true;
                     entity.ThreaderChecked = true;
                     if (tavi.Simulation.ApplyDamage(1, tuning, "PRICKLER") && tavi.IsAlive)
                     {
-                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning, kiteMods);
+                        tavi.Simulation.KnockUp(entity.WorldY + 8f, tuning);
                     }
                 }
             }
@@ -518,23 +507,6 @@ namespace WormWake
             return popped;
         }
 
-        public int ClearAllEnemiesOnScreen(float centerX, float halfSpanMeters = 240f)
-        {
-            int cleared = 0;
-            for (int i = _active.Count - 1; i >= 0; i--)
-            {
-                var e = _active[i];
-                if (e == null || e.IsConsumed) continue;
-                if (Mathf.Abs(e.WorldX - centerX) <= halfSpanMeters)
-                {
-                    e.IsConsumed = true;
-                    DespawnAt(i);
-                    cleared++;
-                }
-            }
-            return cleared;
-        }
-
         private void DespawnAt(int index)
         {
             var entity = _active[index];
@@ -575,7 +547,7 @@ namespace WormWake
             if (BossOnStage)
             {
                 _heldForBoss.AddRange(_planned);
-                if (seg.index % BossScuttleEveryDunes == 0) SpawnOnSand(EnemyType.Scuttle, seg.crestX, 0f);
+                if (BossSendsScuttles && seg.index % BossScuttleEveryDunes == 0) SpawnOnSand(EnemyType.Scuttle, seg.crestX, 0f);
                 return;
             }
             foreach (var spawn in _planned) SpawnOnSand(spawn.Type, spawn.X, spawn.Height);

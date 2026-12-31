@@ -119,14 +119,14 @@ namespace WormWake.Tests
                 new EncounterEvent { Type = EncounterType.Boss, TriggerDistanceMeters = 5000, Boss = BossType.TollCrab },
                 new EncounterEvent { Type = EncounterType.Oasis, TriggerDistanceMeters = 3000 },
                 new EncounterEvent { Type = EncounterType.RegionTransition, TriggerDistanceMeters = 3000, Region = RegionId.SaltMirror },
-                new EncounterEvent { Type = EncounterType.KiteOasis, TriggerDistanceMeters = 1500 }
+                new EncounterEvent { Type = EncounterType.Oasis, TriggerDistanceMeters = 1500 }
             }, minGapMeters: 300);
 
             Assert.IsFalse(scheduler.IsDue(1499));
             Assert.IsTrue(scheduler.IsDue(1500));
 
             var first = scheduler.Begin();
-            Assert.AreEqual(EncounterType.KiteOasis, first.Type);
+            Assert.AreEqual(EncounterType.Oasis, first.Type);
             Assert.IsTrue(scheduler.IsRunning);
             Assert.IsFalse(scheduler.IsDue(5000));
 
@@ -170,27 +170,6 @@ namespace WormWake.Tests
             total += acc.Add(0.5f, 1f);
             Assert.AreEqual(4, total);
             Assert.AreEqual(0f, acc.PendingFraction, 0.001f);
-        }
-
-        [Test]
-        public void RunModifiers_DetectsAllThreeKitePairCombos()
-        {
-            var wormTaxi = RunKiteModifiers.Build(new[] { KiteType.SnakeCharmer, KiteType.SweetTooth });
-            Assert.IsTrue(wormTaxi.HasWormTaxi);
-            Assert.IsFalse(wormTaxi.HasMeteor);
-            Assert.IsFalse(wormTaxi.HasCometPip);
-            Assert.AreEqual(3f, wormTaxi.WormRideExtraSeconds, 0.001f);
-            Assert.AreEqual(0.5f, wormTaxi.LungeIntervalMultiplier, 0.001f);
-
-            var meteor = RunKiteModifiers.Build(new[] { KiteType.Tailwind, KiteType.HeavyHeart });
-            Assert.IsTrue(meteor.HasMeteor);
-            Assert.AreEqual(2, meteor.MaxGustsPerFlight);
-            Assert.AreEqual(40f, meteor.SlamAoERadiusMeters, 0.001f);
-
-            var cometPip = RunKiteModifiers.Build(new[] { KiteType.HotSand, KiteType.FoxFire });
-            Assert.IsTrue(cometPip.HasCometPip);
-            Assert.IsFalse(cometPip.HasWormTaxi);
-            Assert.IsFalse(cometPip.HasMeteor);
         }
 
         [Test]

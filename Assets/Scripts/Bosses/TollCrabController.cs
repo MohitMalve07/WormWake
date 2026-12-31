@@ -64,7 +64,6 @@ namespace WormWake
             TaviController tavi,
             DuneHeightfield terrain,
             GameTuningConfig tuning,
-            RunKiteModifiers kiteMods,
             GrayBoxEntitySpawner spawner,
             VfxManager vfx,
             SurfCameraController cam)
@@ -101,12 +100,12 @@ namespace WormWake
             // Claw hitbox lies on the front-left side of the 120x112 boss facing Tavi.
             if (_simulation.IsClawTouching(tavi.WorldX, tavi.WorldY))
             {
-                // A slam comes down onto the claw; rising through it does not count.
-                if (_simulation.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Simulation.Vy <= 20f)
+                // Only a dive that comes down onto the claw counts. His Scuttles bounce everybody up, so a mere touch would beat him for a sleeping player.
+                if (_simulation.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Simulation.IsDiving && tavi.Simulation.Vy <= 20f)
                 {
                     if (_simulation.TryRegisterClawSlam())
                     {
-                        tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
+                        tavi.Simulation.ApplySlamBounce(tuning);
                         if (vfx != null) vfx.PlaySlam(_simulation.ClawX, _simulation.ClawY);
                         if (cam != null) cam.AddShake(0.32f);
                     }

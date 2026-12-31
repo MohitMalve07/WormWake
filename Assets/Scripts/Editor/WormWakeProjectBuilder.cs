@@ -37,7 +37,6 @@ namespace WormWake.Editor
         private const string DewPrefabPath = "Assets/Prefabs/GrayBox_Dew.prefab";
         private const string VfxPrefabPath = "Assets/Prefabs/VFX_OneShot.prefab";
         private const string PipShotPrefabPath = "Assets/Prefabs/Pip_Shot.prefab";
-        private const string KiteOfferPrefabPath = "Assets/Prefabs/Kite_Offer.prefab";
         private const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
 
         [MenuItem("WormWake/Build Phase 0 Foundation")]
@@ -128,7 +127,6 @@ namespace WormWake.Editor
             EnsureDirectories();
             Directory.CreateDirectory("Assets/Data/Enemies");
             Directory.CreateDirectory("Assets/Data/Bosses");
-            Directory.CreateDirectory("Assets/Data/Kites");
             ConfigureProjectSettings();
             GenerateMiragePaletteAssets();
 
@@ -147,9 +145,8 @@ namespace WormWake.Editor
             var dewPrefab = CreateOrUpdateDewPrefab(DewPrefabPath);
             var vfxPrefab = CreateOrUpdateSimplePrefab<VfxOneShot>(VfxPrefabPath, withAnimator: true);
             var pipShotPrefab = CreateOrUpdateSimplePrefab<PipShot>(PipShotPrefabPath, withAnimator: false);
-            var kitePrefab = CreateOrUpdateSimplePrefab<KiteOfferItem>(KiteOfferPrefabPath, withAnimator: true);
 
-            BuildPhase4Scene(tuning, art, goldsand, chunks, scuttlePrefab, pricklerPrefab, snatcherPrefab, dewPrefab, vfxPrefab, pipShotPrefab, kitePrefab);
+            BuildPhase4Scene(tuning, art, goldsand, chunks, scuttlePrefab, pricklerPrefab, snatcherPrefab, dewPrefab, vfxPrefab, pipShotPrefab);
             UpdateBuildSettings();
 
             AssetDatabase.SaveAssets();
@@ -211,7 +208,7 @@ namespace WormWake.Editor
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[WormWake] Phase 8 Full Expansion built (4 regions, 7 enemies, 3 bosses, 10 kites, 60 relics, 5 atlases).");
+            Debug.Log("[WormWake] Phase 8 Full Expansion built (4 regions, 7 enemies, 3 bosses, 60 relics, 5 atlases).");
         }
 
         [MenuItem("WormWake/Build Phase 9 Mobile Optimization")]
@@ -827,12 +824,6 @@ namespace WormWake.Editor
             crab.pixelSize = new Vector2Int(120, 112);
             EditorUtility.SetDirty(crab);
 
-            UpsertKite("Assets/Data/Kites/Kite_01_Tailwind.asset", KiteType.Tailwind, "Tailwind", "Two Gusts per flight");
-            UpsertKite("Assets/Data/Kites/Kite_02_HeavyHeart.asset", KiteType.HeavyHeart, "Heavy Heart", "Slams hit everything within 40 m");
-            UpsertKite("Assets/Data/Kites/Kite_03_SnakeCharmer.asset", KiteType.SnakeCharmer, "Snake Charmer", "Worm Rides last 3 seconds longer");
-            UpsertKite("Assets/Data/Kites/Kite_04_DewCatcher.asset", KiteType.DewCatcher, "Dew Catcher", "Rumble pays as much as half of Teeth");
-            UpsertKite("Assets/Data/Kites/Kite_05_SilkScarf.asset", KiteType.SilkScarf, "Silk Scarf", "A face plant halves Flow instead of ending it");
-            UpsertKite("Assets/Data/Kites/Kite_06_FoxFire.asset", KiteType.FoxFire, "Fox Fire", "Pip shoots twice as fast while airborne");
         }
 
         private static void UpsertEnemy(string path, EnemyType type, string name, Vector2Int size, bool slammable, int steal, int bonus)
@@ -848,15 +839,6 @@ namespace WormWake.Editor
             e.slamBonusDew = bonus;
             e.damageCanteens = 1;
             EditorUtility.SetDirty(e);
-        }
-
-        private static void UpsertKite(string path, KiteType type, string name, string desc)
-        {
-            var k = CreateAssetIfMissing<KiteConfig>(path);
-            k.kiteType = type;
-            k.displayName = name;
-            k.description = desc;
-            EditorUtility.SetDirty(k);
         }
 
         private static GameObject CreateOrUpdateSimplePrefab<T>(string prefabPath, bool withAnimator) where T : Component
@@ -880,8 +862,7 @@ namespace WormWake.Editor
             GameObject snatcherPrefab,
             GameObject dewPrefab,
             GameObject vfxPrefab,
-            GameObject pipShotPrefab,
-            GameObject kitePrefab)
+            GameObject pipShotPrefab)
         {
             BuildPhase2Scene(tuning, goldsand, chunks, scuttlePrefab, pricklerPrefab, dewPrefab);
 
@@ -920,11 +901,6 @@ namespace WormWake.Editor
             var pipGo = new GameObject("PipCombatSystem");
             var pip = pipGo.AddComponent<PipCombatSystem>();
             pip.Configure(poolManager, pipShotPrefab);
-
-            // Zero-pause 3-height Kite offers.
-            var kiteGo = new GameObject("KiteOfferManager");
-            var kites = kiteGo.AddComponent<KiteOfferManager>();
-            kites.Configure(poolManager, art, kitePrefab);
 
             // Boss 1: The Toll Crab.
             var bossGo = new GameObject("Boss_TollCrab");
@@ -1031,7 +1007,7 @@ namespace WormWake.Editor
             var existingScarf = UnityEngine.Object.FindAnyObjectByType<FlowScarfRenderer>();
 
             runController.ConfigurePhase2(existingScarf, dewField, existingOasisSr, parallax.GoldenHourFlare, existingRideBar, existingRideFill, existingCallout);
-            runController.ConfigurePhase4(art, vfx, pip, kites, boss, oasisRoot, bBarRoot, bBarFill, bNameText, dangerImg, hitBorder);
+            runController.ConfigurePhase4(art, vfx, pip, boss, oasisRoot, bBarRoot, bBarFill, bNameText, dangerImg, hitBorder);
             EditorUtility.SetDirty(runController);
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), ScenePath);
         }

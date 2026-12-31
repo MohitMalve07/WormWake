@@ -96,7 +96,7 @@ namespace WormWake.Tests
 
             // Force one Worm Ride arch and exit safely.
             var prog = RunProgressionModifiers.Compute(gm.Tuning, null, profile.Data);
-            mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog, run.KiteMods);
+            mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain.Heightfield, gm.Tuning, prog);
             float midX = (mabel.Simulation.ArchStartX + mabel.Simulation.ArchEndX) * 0.5f;
             mabel.Simulation.TrySampleArch(midX, out float archY, out _);
             tavi.InputHandler.SetSimulatedInput(true, true, 0f);

@@ -21,7 +21,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 53c952be20ee2a849998a35bdf8428d8, type: 2}
   - {fileID: 11400000, guid: 2ac5b97f2fb86f346b6150656343daef, type: 2}
   - {fileID: 11400000, guid: 0d7d710122e41694e9cdd4b6e62cf295, type: 2}
-  rewardDescription: Sweet Tooth Kite
-  rewardId: kite_sweet_tooth
+  rewardDescription: 
+  rewardId: 
   completionDewBonus: 140
   townPropId: travel_sign

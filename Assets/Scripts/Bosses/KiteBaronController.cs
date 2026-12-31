@@ -15,6 +15,7 @@ namespace WormWake
 
         private readonly KiteBaronSimulation _simulation = new KiteBaronSimulation();
         private SpriteRenderer _sr;
+        private DangerLaneSign _lane;
         private float _animClock;
         private float _defeatHideTimer;
         private KiteBaronPhase _lastPhase = KiteBaronPhase.Inactive;
@@ -46,6 +47,7 @@ namespace WormWake
         {
             _simulation.Reset();
             _defeatHideTimer = 0f;
+            if (_lane != null) _lane.Hide();
             if (_sr != null) _sr.enabled = false;
         }
 
@@ -64,7 +66,6 @@ namespace WormWake
             TaviController tavi,
             DuneHeightfield terrain,
             GameTuningConfig tuning,
-            RunKiteModifiers kiteMods,
             GrayBoxEntitySpawner spawner,
             VfxManager vfx,
             SurfCameraController cam)
@@ -90,7 +91,13 @@ namespace WormWake
             {
                 _lastPhase = _simulation.Phase;
                 if (_lastPhase == KiteBaronPhase.Warning) AudioManager.Instance?.PlaySfx("boss_tollcrab_warn");
+                else if (_lastPhase == KiteBaronPhase.SwoopWarning) AudioManager.Instance?.PlaySfx("boss_tollcrab_warn", 1.5f);
+                else if (_lastPhase == KiteBaronPhase.Swooping) AudioManager.Instance?.PlaySfx("surf_gust", 0.7f);
             }
+            if (_lane == null) _lane = new GameObject("BaronSwoopLane").AddComponent<DangerLaneSign>();
+            if (_lastPhase == KiteBaronPhase.SwoopWarning) _lane.Show(true, _simulation.PhaseTimer, _simulation.WorldX - 26f, tavi.WorldX, terrain);
+            else _lane.Hide();
+            if (_simulation.TrySwoopHit(tavi.WorldY - (terrain != null ? terrain.GetHeight(tavi.WorldX) : 0f))) tavi.Simulation.ApplyDamage(1, tuning, "BOSS");
 
             if (requestBird && spawner != null && terrain != null)
             {
@@ -98,12 +105,12 @@ namespace WormWake
                 spawner.SpawnDirect(EnemyType.Scuttle, bx, terrain.GetHeight(bx) + 18f);
             }
 
-            // Any airborne slam contacting the kite hitbox pops one white knot!
-            if (_simulation.IsKnotVulnerable && tavi.Mode == TaviRideMode.Airborne && _simulation.IsKnotTouching(tavi.WorldX, tavi.WorldY))
+            // Only a dive pops a knot. His birds bounce everybody up, so a mere touch would beat him for a sleeping player.
+            if (_simulation.IsKnotVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Simulation.IsDiving && _simulation.IsKnotTouching(tavi.WorldX, tavi.WorldY))
             {
                 if (_simulation.TryPopKnot())
                 {
-                    tavi.Simulation.ApplySlamBounce(tuning, kiteMods);
+                    tavi.Simulation.ApplySlamBounce(tuning);
                     if (vfx != null) vfx.PlaySlam(_simulation.WorldX, _simulation.WorldY);
                     if (cam != null) cam.AddShake(0.28f);
                 }

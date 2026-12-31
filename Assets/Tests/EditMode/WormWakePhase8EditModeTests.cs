@@ -10,12 +10,11 @@ namespace WormWake.Tests
     public class WormWakePhase8EditModeTests
     {
         [Test]
-        public void Phase8Catalog_All4Regions7Enemies3Bosses10KitesAnd60RelicSpritesExist()
+        public void Phase8Catalog_All4Regions7Enemies3BossesAnd60RelicSpritesExist()
         {
             Assert.AreEqual(4, AssetDatabase.FindAssets("t:RegionConfig", new[] { "Assets/Data/Regions" }).Length);
             Assert.AreEqual(7, AssetDatabase.FindAssets("t:EnemyConfig", new[] { "Assets/Data/Enemies" }).Length);
             Assert.AreEqual(3, AssetDatabase.FindAssets("t:BossConfig", new[] { "Assets/Data/Bosses" }).Length);
-            Assert.AreEqual(10, AssetDatabase.FindAssets("t:KiteConfig", new[] { "Assets/Data/Kites" }).Length);
 
             var lib = AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset");
             Assert.IsNotNull(lib);
@@ -28,8 +27,7 @@ namespace WormWake.Tests
             Assert.AreEqual(8, lib.bossKiteBaronWarn.Length);
             Assert.AreEqual(12, lib.bossKiteBaronKnots.Length);
             Assert.AreEqual(2, lib.bossKiteBaronDefeat.Length);
-            Assert.AreEqual(4, lib.bossMabelThorns.Length);
-            Assert.AreEqual(4, lib.kiteBadgesPhase8.Length);
+            Assert.AreEqual(20, lib.bossMabelThorns.Length);
             Assert.AreEqual(60, lib.relicSpritesAll.Length);
             Assert.IsNotNull(lib.uiThornWing);
 
@@ -84,7 +82,7 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void KiteBaronAndMabelBossSimulations_ProgressToFriendEndingCleanly()
+        public void KiteBaron_FallsAfterFourKnots()
         {
             var baron = new KiteBaronSimulation();
             baron.StartEncounter(8500f, null);
@@ -98,32 +96,6 @@ namespace WormWake.Tests
             }
             Assert.IsTrue(baronDead);
             Assert.AreEqual(KiteBaronPhase.Defeated, baron.Phase);
-
-            var mabelBoss = new MabelBossSimulation();
-            mabelBoss.StartEncounter();
-            bool befriended = false;
-            mabelBoss.OnMabelBefriended += () => befriended = true;
-            for (int ride = 1; ride <= 3; ride++)
-            {
-                mabelBoss.NotifyWormRideStarted();
-                Assert.IsTrue(mabelBoss.TryPullThornDuringWormRide());
-                Assert.IsFalse(mabelBoss.TryPullThornDuringWormRide(), "Only 1 thorn per Worm Ride.");
-            }
-            Assert.IsTrue(befriended);
-            Assert.AreEqual(MabelBossPhase.Befriended, mabelBoss.Phase);
-        }
-
-        [Test]
-        public void AllTenKitesAndThreePairCombos_ComputeCorrectFlags()
-        {
-            var allTen = RunKiteModifiers.Build(KiteOfferManager.FullKitePool);
-            Assert.IsTrue(allTen.HasWormTaxi);
-            Assert.IsTrue(allTen.HasMeteor);
-            Assert.IsTrue(allTen.HasCometPip);
-            Assert.IsTrue(allTen.HasCactusBoots);
-            Assert.AreEqual(0.5f, allTen.LungeIntervalMultiplier, 0.001f);
-            Assert.AreEqual(2f, allTen.DewMultiplier, 0.001f);
-            Assert.AreEqual(-1, allTen.CanteenDelta);
         }
     }
 }

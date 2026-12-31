@@ -63,7 +63,6 @@ namespace WormWake.Tests
         {
             public readonly List<float> Crests = new List<float>();
             public readonly Dictionary<float, string> Spawns = new Dictionary<float, string>();
-            public readonly List<string> Kites = new List<string>();
         }
 
         private RouteLog RideDaily(DailyRouteSpec spec, bool skilled, float untilMeters)
@@ -87,15 +86,11 @@ namespace WormWake.Tests
             {
                 Steer(skilled);
                 known = _spawner.ActiveEntities.Count;
-                int remaining = _run.Scheduler.RemainingCount;
-                bool kiteNext = _run.Scheduler.HasNext && _run.Scheduler.Next.Type == EncounterType.KiteOasis;
                 _run.StepFixed(Dt);
                 _tavi.Simulation.RefillCanteen(5);
                 // Win every boss as soon as it opens up, so the dunes after a fight are compared too.
                 crab.Simulation.TryRegisterClawSlam();
                 baron.Simulation.TryPopKnot();
-                if (kiteNext && _run.Scheduler.RemainingCount < remaining)
-                    log.Kites.Add(string.Join(",", _run.KiteOffers.ActiveOffers.Select(k => k.Type)));
             }
             _terrain.OnDuneAdded -= OnDune;
             Assert.GreaterOrEqual(_tavi.WorldX, untilMeters);
@@ -123,12 +118,6 @@ namespace WormWake.Tests
                 TestContext.WriteLine($"{date}: compared {shared.Count} dunes, {shared.Count(x => WorldScale.ToTraveled(x) > 9000f)} in Black Glass");
                 foreach (float x in shared) Assert.AreEqual(a.Spawns[x], b.Spawns[x], $"{date}: spawns differ at {x:F0} m.");
                 Assert.IsTrue(shared.Any(x => a.Spawns[x].Contains("Sinker")), "Compared dunes should reach Black Glass.");
-
-                Assert.GreaterOrEqual(a.Kites.Count, 3);
-                Assert.GreaterOrEqual(b.Kites.Count, 3);
-                // An unbeaten boss holds the queue for 60 s, so one rider may have met one more oasis by now.
-                int oases = Mathf.Min(a.Kites.Count, b.Kites.Count);
-                CollectionAssert.AreEqual(a.Kites.Take(oases), b.Kites.Take(oases), $"{date}: kite offers differ.");
             }
         }
 
@@ -141,12 +130,7 @@ namespace WormWake.Tests
         {
             var director = _run.FirstRunDirector;
             var beats = new List<OnboardingBeatKind>();
-            int kitesAtOasis = 0;
-            void OnBeat(OnboardingBeatKind kind, string _)
-            {
-                beats.Add(kind);
-                if (kind == OnboardingBeatKind.TriggerOasis) kitesAtOasis = _run.KiteOffers.ActiveOffers.Count;
-            }
+            void OnBeat(OnboardingBeatKind kind, string _) => beats.Add(kind);
             director.OnBeatTriggered += OnBeat;
 
             LandingMarker marker = null;
@@ -164,7 +148,6 @@ namespace WormWake.Tests
                 float seconds = 0f;
                 int relicsFromFirstRide = 0;
                 beats.Clear();
-                kitesAtOasis = 0;
                 _run.StartNewRun(seed, enableFirstRunOnboarding: true);
                 int scheduled = _run.Scheduler.RemainingCount;
 
@@ -205,7 +188,6 @@ namespace WormWake.Tests
                 worstLunges = Mathf.Max(worstLunges, lunges);
                 worstSeconds = Mathf.Max(worstSeconds, seconds);
 
-                Assert.AreEqual(3, kitesAtOasis, who);
                 Assert.GreaterOrEqual(relicsFromFirstRide, 1, $"{who}: a touch is not a ride.");
                 CollectionAssert.AreEqual(new[]
                 {
