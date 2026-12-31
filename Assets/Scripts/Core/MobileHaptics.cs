@@ -37,6 +37,8 @@ namespace WormWake
         // GDD p. 13 table
         public static void CleanLanding() => Trigger(12, 65, 0);
         public static void RelicSaved() => Trigger(14, 75, 0);
+        /// <summary>Barely there for a soft touch-down, still weaker than a clean landing for a hard one.</summary>
+        public static void Landing(float impact01) => Trigger(8, (int)Mathf.Lerp(20f, 55f, impact01), 0);
         public static void FacePlant() => Trigger(20, 135, 1);
         public static void Slam() => Trigger(26, 155, 1);
         public static void WormRide() => Trigger(26, 155, 1);

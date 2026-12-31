@@ -36,6 +36,12 @@ namespace WormWake
             _cleanStretchOffset = 2.5f;
         }
 
+        /// <summary>The view sinks with a landing and comes straight back.</summary>
+        public void DipOnLanding(float impact01)
+        {
+            if (ScreenShakeEnabled) _cleanStretchOffset = -4f * Mathf.Clamp01(impact01);
+        }
+
         private void Awake()
         {
             _camera = GetComponent<Camera>();

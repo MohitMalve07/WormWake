@@ -23,6 +23,7 @@ LOOP_FILES = {
     "MUS_Stem_WormRideHum.ogg",
     "MUS_Boss_TollCrab.ogg",
     "MUS_Menu_LastWell.ogg",
+    "SFX_Surf_GlideLoop.wav",
     "AMB_DesertWind.ogg",
     "AMB_OasisPool.ogg",
 }

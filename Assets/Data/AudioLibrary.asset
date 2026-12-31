@@ -21,6 +21,7 @@ MonoBehaviour:
   musicLastWell: {fileID: 8300000, guid: ac786aa86160e2744ac9278ac710fabc, type: 3}
   ambienceDesert: {fileID: 8300000, guid: afc200025aa035b48af4ec64b27c77ab, type: 3}
   ambienceOasis: {fileID: 8300000, guid: c75046491479c8f4086a017f87305c40, type: 3}
+  surfGlideLoop: {fileID: 8300000, guid: a637ed7abe01e664296d8859eae237a7, type: 3}
   sfxEntries:
   - key: surf_clean
     clip: {fileID: 8300000, guid: 5aec9c47be329cf4d9e2c2c39e232916, type: 3}

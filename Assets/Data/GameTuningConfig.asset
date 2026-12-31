@@ -23,12 +23,12 @@ MonoBehaviour:
   lightGravity: 134
   heavyGravity: 410
   cleanLandingAngleDeg: 45
-  cleanLandingSpeedBoost: 6.4
+  cleanLandingSpeedBoost: 13
   slamBounceUp: 140
   slamBounceForward: 13
   gustUpSpeed: 96
   tuckGravity: 192
-  blindDiveSpeedKeep: 0.7
+  blindDiveSpeedKeep: 0.88
   swipeUpSpeedKeep: 0.9
   swipeUpTireStep: 0.35
   swipeUpTireFloor: 0.3
@@ -41,13 +41,13 @@ MonoBehaviour:
   duneMaxWidth: 175
   duneMaxHeight: 44
   mabelStartSpeed: 90
-  mabelMaxSpeed: 158
+  mabelMaxSpeed: 168
   mabelSpeedRampDistance: 4000
   mabelLungeSpeedBonus: 27
   mabelLungeDuration: 4
   mabelTrailSpeed: 85
-  mabelVisitGapEarly: 950
-  mabelVisitGapLate: 700
+  mabelVisitGapEarly: 870
+  mabelVisitGapLate: 660
   mabelHuntSecondsEarly: 6
   mabelHuntSecondsLate: 9
   mabelMaxLagMeters: 200

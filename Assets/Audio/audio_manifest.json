@@ -1,7 +1,7 @@
 {
   "project": "WormWake",
-  "totalFiles": 36,
-  "validFiles": 36,
+  "totalFiles": 37,
+  "validFiles": 37,
   "failedFiles": 0,
   "assets": [
     {
@@ -660,6 +660,28 @@
         "true_peak_dbfs": -2.9,
         "rms_dbfs": "-14.546786",
         "flat_factor": 0.0
+      },
+      "valid": true,
+      "issues": []
+    },
+    {
+      "file": "SFX_Surf_GlideLoop.wav",
+      "category": "SFX/Surf",
+      "relPath": "Assets/Audio/SFX/Surf/SFX_Surf_GlideLoop.wav",
+      "isLoop": true,
+      "seamDelta": 0.0,
+      "probe": {
+        "duration_s": 3.0,
+        "sample_rate": 44100,
+        "channels": 1,
+        "codec": "pcm_s16le",
+        "size_bytes": 264678
+      },
+      "metrics": {
+        "integrated_lufs": -11.4,
+        "true_peak_dbfs": -1.2,
+        "rms_dbfs": "-13.775826",
+        "flat_factor": 3.521825
       },
       "valid": true,
       "issues": []

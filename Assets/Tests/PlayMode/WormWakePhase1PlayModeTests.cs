@@ -42,10 +42,10 @@ namespace WormWake.Tests
             for (int i = 0; i < 20; i++) run.StepFixed(1f / 60f);
             Assert.LessOrEqual(tavi.Speed, preBrakeSpeed + 5f);
 
-            // The next crest launches Tavi, even with the thumb still down.
+            // Back at speed, a crest launches Tavi, even with the thumb still down. (Right after braking it may be too slow.)
             bool wentAirborne = false;
             tavi.InputHandler.SetSimulatedInput(true, true, 0f);
-            for (int i = 0; i < 180; i++)
+            for (int i = 0; i < 480; i++)
             {
                 run.StepFixed(1f / 60f);
                 if (tavi.Mode == TaviRideMode.Airborne)

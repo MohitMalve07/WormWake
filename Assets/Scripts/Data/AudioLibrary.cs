@@ -40,6 +40,9 @@ namespace WormWake
         public AudioClip ambienceDesert;
         public AudioClip ambienceOasis;
 
+        [Header("Board on Sand")]
+        public AudioClip surfGlideLoop;
+
         [Header("SFX Entries")]
         public SfxEntry[] sfxEntries;
 

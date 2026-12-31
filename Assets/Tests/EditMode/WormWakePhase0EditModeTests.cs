@@ -207,14 +207,14 @@ namespace WormWake.Tests
             Assert.AreEqual(134f, tuning.lightGravity);
             Assert.AreEqual(410f, tuning.heavyGravity);
             Assert.AreEqual(45f, tuning.cleanLandingAngleDeg);
-            Assert.AreEqual(6.4f, tuning.cleanLandingSpeedBoost);
+            Assert.AreEqual(13f, tuning.cleanLandingSpeedBoost); // The GDD's +14 m/s, for a perfect landing.
             Assert.AreEqual(140f, tuning.slamBounceUp);
             Assert.AreEqual(13f, tuning.slamBounceForward);
             Assert.AreEqual(96f, tuning.gustUpSpeed);
             Assert.AreEqual(90f, tuning.mabelStartSpeed);
-            Assert.AreEqual(158f, tuning.mabelMaxSpeed);
-            Assert.AreEqual(950f, tuning.mabelVisitGapEarly);
-            Assert.AreEqual(700f, tuning.mabelVisitGapLate);
+            Assert.AreEqual(168f, tuning.mabelMaxSpeed);
+            Assert.AreEqual(870f, tuning.mabelVisitGapEarly);
+            Assert.AreEqual(660f, tuning.mabelVisitGapLate);
             Assert.AreEqual(200f, tuning.mabelMaxLagMeters);
             Assert.AreEqual(130f, tuning.wakeRumbleDistance);
             Assert.AreEqual(70f, tuning.wakeTeethDistance);

@@ -731,13 +731,31 @@ def build_all_sfx():
     export_master_sfx("SFX/UI/SFX_UI_Results.wav", res)
 
 
+def build_sand_glide_loop():
+    """Board on sand: a steady hiss. The game changes its volume and pitch with speed, so it has no swell of its own."""
+    n = int(3.0 * SR)
+    xf = int(SR * 0.35)
+    hiss = bandpass(np.random.default_rng(48).normal(0, 1, n + xf).astype(np.float32), 700, 3800)
+    sand = decode_audio(LIB_CLIPS["sand"], 1)
+    out = make_seamless_loop(hiss / (np.std(hiss) + 1e-6), 0.35)
+    if sand is not None:
+        grit = highpass(tile_to_length(sand, n, 0.35), 500)
+        out[:min(n, grit.shape[0])] += (grit / (np.std(grit) + 1e-6))[:n] * 0.6
+    out = np.tanh(out / np.std(out) * 0.45) * 0.55
+    # Any point of a seamless loop can be the start: take the smoothest one.
+    local = np.convolve(out, np.ones(16) / 16, mode="valid")
+    out = np.roll(out, -int(np.argmin(np.abs(local[16:] - local[:-16]))) - 16)
+    write_wav_raw(os.path.join(AUDIO_ROOT, "SFX", "Surf", "SFX_Surf_GlideLoop.wav"), out)
+
+
 def main():
-    print("Building WormWake Phase 6 audio suite (36 assets)...")
+    print("Building WormWake Phase 6 audio suite (37 assets)...")
     build_adaptive_stems()
     build_boss_and_menu_music()
     build_ambience_loops()
     build_all_sfx()
-    print("Done building all 36 assets under Assets/Audio/.")
+    build_sand_glide_loop()
+    print("Done building all 37 assets under Assets/Audio/.")
 
 
 if __name__ == "__main__":

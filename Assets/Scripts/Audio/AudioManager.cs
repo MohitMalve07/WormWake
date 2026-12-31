@@ -81,6 +81,9 @@ namespace WormWake
         private readonly PooledVoice[] _sfxPool = new PooledVoice[SfxPoolSize];
         private readonly Dictionary<string, float> _lastPlayedTime = new Dictionary<string, float>();
 
+        private AudioSource _srcGlide;
+        private float _glideGain, _glidePitch = 1f;
+
         private float _facePlantDuckTimer;
         private float _currentDuckFactor = 1f;
         private GameState _gameState = GameState.MainMenu;
@@ -174,6 +177,7 @@ namespace WormWake
             _srcLastWell = CreateLoopSource("Music_LastWell", musicGroup);
             _srcAmbDesert = CreateLoopSource("Amb_Desert", ambienceGroup);
             _srcAmbOasis = CreateLoopSource("Amb_Oasis", ambienceGroup);
+            _srcGlide = CreateLoopSource("Sfx_Glide", sfxGroup);
 
             var poolRoot = new GameObject("SfxVoices");
             poolRoot.transform.SetParent(transform, false);
@@ -218,6 +222,7 @@ namespace WormWake
             _srcLastWell.clip = library.musicLastWell;
             _srcAmbDesert.clip = library.ambienceDesert;
             _srcAmbOasis.clip = library.ambienceOasis;
+            _srcGlide.clip = library.surfGlideLoop;
         }
 
         private void HandleGameStateChanged(GameState newState)
@@ -397,13 +402,20 @@ namespace WormWake
             PlaySfx("surf_clean", pitch);
         }
 
+        /// <summary>The hiss of the board on sand, or of the air in a dive. Call it every step; it falls silent outside a run.</summary>
+        public void SetGlide(float gain01, float pitch)
+        {
+            _glideGain = Mathf.Clamp01(gain01);
+            _glidePitch = pitch;
+        }
+
         public void PlaySlam(int chainIndex)
         {
             float pitch = ComputeSlamPitch(chainIndex);
             PlaySfx("combat_slam", pitch);
         }
 
-        public bool PlaySfx(string key, float pitchOverride = -1f)
+        public bool PlaySfx(string key, float pitchOverride = -1f, float volumeScale = 1f)
         {
             EnsureInitialized();
             if (library == null || !library.TryGetSfx(key, out var entry) || entry.clip == null)
@@ -452,7 +464,7 @@ namespace WormWake
 
             chosen.Key = key;
             chosen.Bus = entry.bus;
-            chosen.EntryVolume = entry.volume;
+            chosen.EntryVolume = entry.volume * volumeScale;
             chosen.Priority = entry.priority;
             chosen.EndTime = now + (entry.clip.length / Mathf.Max(0.25f, pitch));
 
@@ -461,7 +473,7 @@ namespace WormWake
             src.clip = entry.clip;
             src.outputAudioMixerGroup = entry.bus == AudioBus.Ui ? (uiGroup ?? sfxGroup) : sfxGroup;
             src.pitch = pitch;
-            src.volume = Mathf.Clamp01(entry.volume * headroom * busGain);
+            src.volume = Mathf.Clamp01(chosen.EntryVolume * headroom * busGain);
             src.Play();
 
             _lastPlayedTime[key] = now;
@@ -488,6 +500,15 @@ namespace WormWake
 
             float musicBus = GetEffectiveBusGain(AudioBus.Music) * _currentDuckFactor;
             float ambBus = GetEffectiveBusGain(AudioBus.Ambience) * (_gameState == GameState.Paused ? 0.45f : 1f);
+
+            if (_srcGlide != null && _srcGlide.clip != null)
+            {
+                EnsurePlaying(_srcGlide);
+                float glide = _gameState == GameState.Playing ? _glideGain : 0f;
+                float follow = Mathf.Min(1f, dt * 14f);
+                _srcGlide.volume = Mathf.Lerp(_srcGlide.volume, glide * GetEffectiveBusGain(AudioBus.Sfx) * 0.4f, follow);
+                _srcGlide.pitch = Mathf.Lerp(_srcGlide.pitch, _glidePitch, follow);
+            }
 
             float sf = Mathf.Min(1f, dt * StemFadeSpeed);
             float mf = Mathf.Min(1f, dt * ModeFadeSpeed);

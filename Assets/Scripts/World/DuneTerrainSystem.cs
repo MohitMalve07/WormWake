@@ -35,6 +35,13 @@ namespace WormWake
 
         public event Action<DuneSegment> OnDuneAdded;
 
+        /// <summary>
+        /// Low, soft dunes to learn on, the authored ones at 2,500 m, and steeper ones up to 8,000 m. Steeper dunes throw
+        /// higher and leave less downhill to land on. Depends on distance alone, so a Daily Route is the same for everyone.
+        /// </summary>
+        public static float HeightScaleAt(float traveledMeters) =>
+            Mathf.Lerp(0.78f, 1f, traveledMeters / 2500f) + Mathf.Lerp(0f, 0.2f, (traveledMeters - 2500f) / 5500f);
+
         public IReadOnlyList<DuneSegment> ActiveSegments => _segments;
         public float GeneratedEndX => _generatedEndX;
         public int LastChunkIndex => _lastChunkIndex;
@@ -168,7 +175,7 @@ namespace WormWake
                 float startY = _generatedEndY;
                 // Keep valley elevations softly bounded around y = 0 so framing stays consistent.
                 float endY = Mathf.Clamp(spec.valleyOffsetMeters, -8f, 12f);
-                float crestY = Mathf.Max(startY, endY) + Mathf.Max(12f, spec.heightMeters);
+                float crestY = Mathf.Max(startY, endY) + Mathf.Max(12f, spec.heightMeters * HeightScaleAt(WorldScale.ToTraveled(_generatedEndX)));
 
                 var seg = new DuneSegment
                 {

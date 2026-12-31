@@ -102,6 +102,8 @@ namespace WormWake
         private bool _awaitingTickleDecision;
         private LandingMarker _landingMarker;
         private float _brakeDustTimer;
+        private SandSpray _spray;
+        private float _stepOwed;
         private bool _rideWarned;
         private RegionId _activeRegion = RegionId.GoldsandSea;
         private const float MabelShadowMeters = 90f;
@@ -318,6 +320,8 @@ namespace WormWake
                 tavi.Simulation.OnSlam += HandleSlam;
                 tavi.Simulation.OnGustTriggered += HandleGustTriggered;
                 tavi.Simulation.OnDiveStarted += HandleDiveStarted;
+                tavi.Simulation.OnTakeOff += HandleTakeOff;
+                tavi.Simulation.OnTucked += HandleTucked;
                 tavi.Simulation.OnWormRideStarted += HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited += HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared += HandleExpressDuneCleared;
@@ -364,6 +368,8 @@ namespace WormWake
                 tavi.Simulation.OnSlam -= HandleSlam;
                 tavi.Simulation.OnGustTriggered -= HandleGustTriggered;
                 tavi.Simulation.OnDiveStarted -= HandleDiveStarted;
+                tavi.Simulation.OnTakeOff -= HandleTakeOff;
+                tavi.Simulation.OnTucked -= HandleTucked;
                 tavi.Simulation.OnWormRideStarted -= HandleWormRideStarted;
                 tavi.Simulation.OnWormRideExited -= HandleWormRideExited;
                 tavi.Simulation.OnExpressDuneCleared -= HandleExpressDuneCleared;
@@ -543,6 +549,7 @@ namespace WormWake
                 bestRunFlag.SetTarget(targetBest, terrain.Heightfield);
             }
 
+            if (_spray != null) _spray.Clear();
             if (scarfRenderer != null) scarfRenderer.ResetScarf(tavi.WorldX - 4f, tavi.WorldY + 14f, FlowStage.Still);
             if (oasisMarker != null) oasisMarker.enabled = false;
             if (oasisGroupRoot != null) oasisGroupRoot.SetActive(false);
@@ -580,6 +587,7 @@ namespace WormWake
 
         private void Update()
         {
+            StepRun();
             if (_hitFlashFrames > 0)
             {
                 _hitFlashFrames--;
@@ -611,11 +619,32 @@ namespace WormWake
             if (restartPressed) StartNewRun();
         }
 
-        private void FixedUpdate()
+        /// <summary>
+        /// Whole steps to run for this frame. A frame close to a whole number of steps gets exactly that many: FixedUpdate
+        /// would drift between none and two at 60 fps, which looks like a stutter.
+        /// </summary>
+        public static int StepsForFrame(float frameSeconds, float stepSeconds, ref float owed)
         {
-            if (_awaitingTickleDecision) return;
-            if (stateManager == null || stateManager.CurrentState != GameState.Playing) return;
-            StepFixed(Time.fixedDeltaTime);
+            const int maxCatchUp = 4;
+            float steps = frameSeconds / stepSeconds;
+            int whole = Mathf.RoundToInt(steps);
+            if (whole >= 1 && Mathf.Abs(steps - whole) <= 0.1f) return Mathf.Min(whole, maxCatchUp);
+            owed += frameSeconds;
+            int run = Mathf.FloorToInt(owed / stepSeconds + 0.001f);
+            owed = run > maxCatchUp ? 0f : Mathf.Max(0f, owed - run * stepSeconds);
+            return Mathf.Min(run, maxCatchUp);
+        }
+
+        private void StepRun()
+        {
+            if (_awaitingTickleDecision || stateManager == null || stateManager.CurrentState != GameState.Playing)
+            {
+                _stepOwed = 0f;
+                AudioManager.Instance?.SetGlide(0f, 1f); // The revive prompt counts as playing.
+                return;
+            }
+            int steps = StepsForFrame(Time.deltaTime, Time.fixedDeltaTime, ref _stepOwed);
+            for (int i = 0; i < steps && stateManager.CurrentState == GameState.Playing; i++) StepFixed(Time.fixedDeltaTime);
         }
 
         public void StepFixed(float dt)
@@ -671,6 +700,7 @@ namespace WormWake
             }
 
             tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods, _kiteMods);
+            StepBoardFeel(dt);
 
             if (tavi.Simulation.IsBraking && vfxManager != null)
             {
@@ -1159,9 +1189,42 @@ namespace WormWake
             _hitFlashFrames = 1;
         }
 
+        /// <summary>Grains and hiss that follow the board, so speed, crouch and dive are felt all the time, not only at events.</summary>
+        private void StepBoardFeel(float dt)
+        {
+            var sim = tavi.Simulation;
+            bool onSand = sim.Mode == TaviRideMode.GroundedDune;
+            float pace = Mathf.InverseLerp(50f, 170f, sim.Speed);
+            if (onSand) AudioManager.Instance?.SetGlide(0.25f + 0.55f * pace + (sim.IsTucked ? 0.2f : 0f), 0.8f + 0.5f * pace);
+            else AudioManager.Instance?.SetGlide(sim.IsCommittedDive ? 0.35f : 0f, 1.5f);
+
+            if (sandRenderer == null) return;
+            if (_spray == null) _spray = SandSpray.Create(sandRenderer.Material);
+            if (onSand) _spray.Trail(dt, sim.X, sim.Y, sim.Speed, SlopeHere, sim.IsTucked ? pace + 0.3f : pace);
+            _spray.Step(dt, terrain.Heightfield, sandRenderer.CrestColor, sandRenderer.FaceColor);
+        }
+
+        private float SlopeHere => terrain.Heightfield.GetSlope(tavi.WorldX);
+
+        private void HandleTakeOff()
+        {
+            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, SlopeHere, 0.4f * Mathf.InverseLerp(60f, 170f, tavi.Speed));
+        }
+
+        private void HandleTucked()
+        {
+            MobileHaptics.UiTap();
+            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, SlopeHere, 0.3f);
+        }
+
         private void HandleLandingResolved(LandingOutcome outcome)
         {
             var tuning = stateManager != null ? stateManager.Tuning : null;
+            float impact = Mathf.InverseLerp(10f, 130f, tavi.Simulation.LandingImpact);
+            tavi.Squat(impact);
+            // A clean landing always throws sand; the closer to the slope, the more.
+            float burst = outcome == LandingOutcome.Clean ? 0.4f + 0.6f * tavi.Simulation.LandingFit : impact * 0.7f;
+            if (_spray != null) _spray.Burst(tavi.WorldX, tavi.WorldY, tavi.Speed, SlopeHere, burst);
             switch (outcome)
             {
                 case LandingOutcome.Clean:
@@ -1175,7 +1238,9 @@ namespace WormWake
                     break;
                 case LandingOutcome.Plain:
                     _rewards.HandlePlainLanding();
-                    AudioManager.Instance?.PlaySfx("surf_plain");
+                    if (cameraController != null) cameraController.DipOnLanding(impact);
+                    MobileHaptics.Landing(impact);
+                    AudioManager.Instance?.PlaySfx("surf_plain", Mathf.Lerp(1.1f, 0.9f, impact), Mathf.Lerp(0.35f, 1f, impact));
                     break;
                 case LandingOutcome.FacePlant:
                     _rewards.HandleFacePlant(tuning, _kiteMods);

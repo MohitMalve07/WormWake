@@ -31,16 +31,17 @@ namespace WormWake.Tests
 
         private delegate void BossStep(TaviSurfSimulation tavi, DuneHeightfield terrain, RunKiteModifiers kites);
 
-        /// <summary>Rides real dunes: dive on downhills, float elsewhere (or hold all the time).</summary>
-        private void Ride(int seed, float topSpeed, float seconds, bool alwaysHold, System.Action<float, DuneHeightfield> start, BossStep step, System.Func<bool> isOver)
+        /// <summary>Rides the dunes where the boss really lives: dive on downhills, float elsewhere (or hold all the time).</summary>
+        private void Ride(int seed, float distance, float topSpeed, float seconds, bool alwaysHold, System.Action<float, DuneHeightfield> start, BossStep step, System.Func<bool> isOver, System.Func<bool> jumps = null)
         {
             _tuning.maxSpeed = topSpeed;
             var terrain = new DuneHeightfield();
-            terrain.Initialize(_chunks, new SeededGeneratorRng(seed), 800f);
+            float from = WorldScale.TraveledToWorldX(distance);
+            terrain.Initialize(_chunks, new SeededGeneratorRng(seed), from + 800f);
             var prog = RunProgressionModifiers.Compute(_tuning, null, null);
             var kites = RunKiteModifiers.Build(null);
             var tavi = new TaviSurfSimulation();
-            tavi.Reset(12f, terrain.GetHeight(12f), _tuning, prog, kites);
+            tavi.Reset(from, terrain.GetHeight(from), _tuning, prog, kites);
 
             bool started = false;
             for (int i = 0; i < seconds * 60f && !isOver(); i++)
@@ -48,9 +49,9 @@ namespace WormWake.Tests
                 terrain.EnsureGeneratedAhead(tavi.X, 520f);
                 terrain.PruneBehind(tavi.X - 320f);
                 bool hold = alwaysHold || terrain.GetSlope(tavi.X + tavi.Vx * 0.1f) < -0.12f;
-                tavi.Step(Dt, new InputFrame { IsHolding = hold }, terrain, null, _tuning, prog, kites);
+                tavi.Step(Dt, new InputFrame { IsHolding = hold, GustFlickTriggered = tavi.Mode == TaviRideMode.GroundedDune && jumps != null && jumps() }, terrain, null, _tuning, prog, kites);
 
-                if (!started && tavi.X > 300f)
+                if (!started && tavi.X > from + 300f)
                 {
                     started = true;
                     start(tavi.X, terrain);
@@ -68,13 +69,15 @@ namespace WormWake.Tests
             for (int seed = 0; seed < 10; seed++)
             {
                 var crab = new TollCrabSimulation();
-                Ride(seed, topSpeed, 90f, false, crab.StartEncounter, (tavi, terrain, kites) =>
+                Ride(seed, _tuning.tollCrabDistance, topSpeed, 90f, false, crab.StartEncounter, (tavi, terrain, kites) =>
                 {
                     crab.Step(Dt, tavi.X, terrain, out _);
                     if (crab.IsClawVulnerable && tavi.Mode == TaviRideMode.Airborne && tavi.Vy <= 20f
                         && crab.IsClawTouching(tavi.X, tavi.Y) && crab.TryRegisterClawSlam())
                         tavi.ApplySlamBounce(_tuning, kites);
-                }, () => crab.Phase == TollCrabPhase.Defeated || crab.Phase == TollCrabPhase.Leaving);
+                }, () => crab.Phase == TollCrabPhase.Defeated || crab.Phase == TollCrabPhase.Leaving, 
+                    // Too slow to fly off most crests, so this rider has to swipe up to reach the claw.
+                    () => topSpeed <= 100f && crab.IsClawVulnerable);
                 if (crab.Phase == TollCrabPhase.Defeated) wins++;
             }
             Assert.GreaterOrEqual(wins, 8, $"Beat the Toll Crab in {wins}/10 rides at {topSpeed} m/s.");
@@ -90,7 +93,7 @@ namespace WormWake.Tests
             {
                 var baron = new KiteBaronSimulation();
                 var birds = new List<Vector2>();
-                Ride(seed, topSpeed, 90f, false, baron.StartEncounter, (tavi, terrain, kites) =>
+                Ride(seed, _tuning.kiteBaronDistance, topSpeed, 90f, false, baron.StartEncounter, (tavi, terrain, kites) =>
                 {
                     baron.Step(Dt, tavi.X, terrain, out bool sendBird);
                     if (sendBird) birds.Add(new Vector2(tavi.X + 52f, terrain.GetHeight(tavi.X + 52f) + 18f));

@@ -358,7 +358,7 @@ namespace WormWake
                     float landSlopeDeg = terrain.GetSlopeAngleDeg(x);
                     float landVelDeg = Mathf.Atan2(vy, Mathf.Max(1f, vx)) * Mathf.Rad2Deg;
                     float angleErr = Mathf.Abs(landVelDeg - landSlopeDeg);
-                    var outcome = TaviSurfSimulation.ClassifyLanding(vx, vy, landSlopeDeg, hold, step * stepDt, tuning.cleanLandingAngleDeg);
+                    var outcome = TaviSurfSimulation.ClassifyLanding(vx, vy, landSlopeDeg, hold, step * stepDt, tuning.cleanLandingAngleDeg, tuning.facePlantSlopeDeg);
                     bool isFacePlant = outcome == LandingOutcome.FacePlant;
                     bool isClean = outcome == LandingOutcome.Clean;
                     bool hitsHazard = false;

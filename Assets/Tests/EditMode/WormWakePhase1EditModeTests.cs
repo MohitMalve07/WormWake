@@ -120,7 +120,7 @@ namespace WormWake.Tests
             var tuning = LoadTuning();
             var chunks = LoadChunks();
             var hf = new DuneHeightfield();
-            hf.Initialize(chunks, new SeededGeneratorRng(7), 800f);
+            hf.Initialize(chunks, new SeededGeneratorRng(7), 6000f);
 
             var prog = RunProgressionModifiers.Compute(tuning, null, null);
             var kite = RunKiteModifiers.Build(null);
@@ -145,8 +145,8 @@ namespace WormWake.Tests
             Assert.AreEqual(TaviRideMode.GroundedDune, sim.Mode);
 
             // 3. A dive begun right above a steep uphill is forgiven...
-            float upX = 100f;
-            for (float x = 100f; x < 500f; x += 1f)
+            float upX = 4500f; // Early dunes are too gentle for a face plant.
+            for (float x = 4500f; x < 5700f; x += 1f)
                 if (hf.GetSlope(x) > hf.GetSlope(upX)) upX = x;
             float upY = hf.GetHeight(upX);
             sim.PlaceForTest(upX, upY + 0.1f, 120f, -90f, TaviRideMode.Airborne);
@@ -154,12 +154,12 @@ namespace WormWake.Tests
             Assert.AreEqual(0, sim.FacePlantCount);
 
             // ...but one kept up all the way down is a face plant.
-            sim.PlaceForTest(upX - 14f, upY + 12f, 120f, -60f, TaviRideMode.Airborne);
+            sim.PlaceForTest(upX - 60f, upY + 45f, 120f, -20f, TaviRideMode.Airborne);
             for (int i = 0; i < 60 && sim.Mode == TaviRideMode.Airborne; i++)
                 sim.Step(1f / 60f, new InputFrame { IsHolding = true }, hf, null, tuning, prog, kite);
             Assert.AreEqual(1, sim.FacePlantCount);
             Assert.AreEqual(TaviRideMode.FacePlantStuck, sim.Mode);
-            Assert.AreEqual(tuning.facePlantStuckSeconds, sim.FacePlantTimer, 0.02f);
+            Assert.That(sim.FacePlantTimer, Is.InRange(0.12f, tuning.facePlantStuckSeconds)); // The steeper the wall, the longer.
         }
 
         [Test]

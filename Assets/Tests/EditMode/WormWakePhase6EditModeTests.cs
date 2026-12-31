@@ -25,8 +25,8 @@ namespace WormWake.Tests
 
             var doc = JsonUtility.FromJson<ManifestDoc>(File.ReadAllText(manifestPath));
             Assert.IsNotNull(doc);
-            Assert.AreEqual(36, doc.totalFiles);
-            Assert.AreEqual(36, doc.validFiles);
+            Assert.AreEqual(37, doc.totalFiles);
+            Assert.AreEqual(37, doc.validFiles);
             Assert.AreEqual(0, doc.failedFiles);
         }
 

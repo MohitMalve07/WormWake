@@ -43,6 +43,11 @@ namespace WormWake
         /// <summary>Mabel's shadow: sand behind this point is drawn in its shaded colors.</summary>
         public float ShadowFrontX { get; set; } = float.NegativeInfinity;
 
+        /// <summary>The two lightest sand colors, for grains thrown off it.</summary>
+        public Color CrestColor => _bandColors[0];
+        public Color FaceColor => _bandColors[1];
+        public Material Material => _meshRenderer.sharedMaterial;
+
         private void Awake()
         {
             EnsureInitialized();

@@ -19,6 +19,7 @@ namespace WormWake
     /// New Input System one-thumb reader for touch, mouse and keyboard. The newest finger is in charge.
     /// Taps and swipes are kept until the next fixed step takes them, so none are lost between frames.
     /// </summary>
+    [DefaultExecutionOrder(-50)] // Reads the thumb before the ride steps, so a tap counts in the frame it happens.
     public class OneThumbInputHandler : MonoBehaviour
     {
         private const int NoTouch = 0;

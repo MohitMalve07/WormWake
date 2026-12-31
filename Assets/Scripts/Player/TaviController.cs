@@ -27,6 +27,10 @@ namespace WormWake
         private float _hurtTimer;
         private float _pipShootTimer;
         private bool _mabelNear;
+        private float _squatTimer;
+        private int _squatPixels;
+        private int _shownTilt = 2;
+        private float _tiltTimer;
 
         public TaviSurfSimulation Simulation => _simulation;
         public OneThumbInputHandler InputHandler => inputHandler;
@@ -77,6 +81,13 @@ namespace WormWake
         public void TriggerCheer(float duration = 0.85f) => _cheerTimer = Mathf.Max(_cheerTimer, duration);
         public void TriggerHurt(float duration = 0.35f) => _hurtTimer = Mathf.Max(_hurtTimer, duration);
         public void TriggerPipShoot(float duration = 0.25f) => _pipShootTimer = Mathf.Max(_pipShootTimer, duration);
+        /// <summary>Knees give way for a moment as the board meets the sand.</summary>
+        public void Squat(float impact01)
+        {
+            _squatPixels = impact01 > 0.5f ? 2 : 1;
+            _squatTimer = 0.1f;
+        }
+
         public void SetMabelNear(bool near) => _mabelNear = near;
 
         private bool HasFinalArt =>
@@ -146,6 +157,8 @@ namespace WormWake
             _hurtTimer = 0f;
             _pipShootTimer = 0f;
             _mabelNear = false;
+            _squatTimer = 0f;
+            _shownTilt = _simulation.BoardTiltIndex;
             if (inputHandler != null) inputHandler.ResetInput();
             SyncVisual();
         }
@@ -162,10 +175,22 @@ namespace WormWake
             if (_hurtTimer > 0f) _hurtTimer = Mathf.Max(0f, _hurtTimer - dt);
             if (_pipShootTimer > 0f) _pipShootTimer = Mathf.Max(0f, _pipShootTimer - dt);
 
+            if (_squatTimer > 0f) _squatTimer -= dt;
+
             InputFrame input = inputHandler != null ? inputHandler.ConsumeFixedFrame() : default;
             LastLean = input.SlideX;
             _simulation.Step(dt, input, terrain, mabelArch, tuning, progMods, kiteMods);
+            StepShownTilt(dt);
             SyncVisual();
+        }
+
+        /// <summary>The board swings through every tilt on its way instead of jumping, say from nose down to flat.</summary>
+        private void StepShownTilt(float dt)
+        {
+            _tiltTimer -= dt;
+            if (_tiltTimer > 0f || _shownTilt == _simulation.BoardTiltIndex) return;
+            _shownTilt += _shownTilt < _simulation.BoardTiltIndex ? 1 : -1;
+            _tiltTimer = 0.03f;
         }
 
         public void SyncVisual()
@@ -187,7 +212,7 @@ namespace WormWake
                 _fallbackRenderer.enabled = false;
 
                 bool stuck = _simulation.Mode == TaviRideMode.FacePlantStuck;
-                int tilt = Mathf.Clamp(_simulation.BoardTiltIndex, 0, 4);
+                int tilt = Mathf.Clamp(_shownTilt, 0, 4);
 
                 _boardRenderer.enabled = visible && !stuck;
                 _boardRenderer.sprite = artLibrary.boardTilts[(int)_boardType * 5 + tilt];
@@ -196,7 +221,7 @@ namespace WormWake
                 // Boots and paws stand on the board. Pip sits near the tail, which moves down and up with the tilt.
                 const float deckY = 3f;
                 _taviAnimator.Renderer.enabled = visible;
-                _taviAnimator.transform.localPosition = WorldScale.MetersToWorld(2f, stuck ? -3f : deckY, 0f);
+                _taviAnimator.transform.localPosition = WorldScale.MetersToWorld(2f, stuck ? -3f : deckY - (_squatTimer > 0f ? _squatPixels : 0), 0f);
 
                 Sprite[] taviFrames = ResolveTaviFrames(stuck);
                 _taviAnimator.Play(taviFrames, fps: 10f, loop: true);

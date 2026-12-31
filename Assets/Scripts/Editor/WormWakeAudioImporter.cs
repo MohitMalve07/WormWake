@@ -149,6 +149,8 @@ namespace WormWake.Editor
             lib.ambienceDesert = LoadClip("Assets/Audio/Ambience/AMB_DesertWind.ogg");
             lib.ambienceOasis = LoadClip("Assets/Audio/Ambience/AMB_OasisPool.ogg");
 
+            lib.surfGlideLoop = LoadClip("Assets/Audio/SFX/Surf/SFX_Surf_GlideLoop.wav");
+
             var list = new List<SfxEntry>
             {
                 // Surf (4)

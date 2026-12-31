@@ -26,14 +26,23 @@ namespace WormWake
         public float lightGravity = 134f;
         public float heavyGravity = 410f;
         public float cleanLandingAngleDeg = 45f;
-        public float cleanLandingSpeedBoost = 6.4f;
+        /// <summary>For a landing exactly along the slope. Fades to nothing at the clean angle.</summary>
+        public float cleanLandingSpeedBoost = 13f;
         public float slamBounceUp = 140f;
         public float slamBounceForward = 13f;
         public float gustUpSpeed = 96f;
         /// <summary>Gravity while crouched on a downhill.</summary>
         public float tuckGravity = 192f;
-        /// <summary>Speed kept after a dive that lands neither clean nor in a face plant.</summary>
-        public float blindDiveSpeedKeep = 0.7f;
+        /// <summary>Speed kept at worst: by a dive onto flat sand, by one onto a slope just too gentle to face-plant, and by a glide.</summary>
+        public float blindDiveSpeedKeep = 0.88f;
+        public float steepDiveSpeedKeep = 0.8f;
+        public float plainLandingSpeedKeep = 0.88f;
+        /// <summary>Diving into a climb about this steep is a face plant.</summary>
+        public float facePlantSlopeDeg = 40f;
+        public float facePlantSpeedKeep = 0.65f;
+        /// <summary>Forward push of a full drag, in m/s per second: in a dive, and while gliding.</summary>
+        public float diveSteer = 154f;
+        public float airSteer = 60f;
         /// <summary>Speed kept when swiping up: height is bought with speed.</summary>
         public float swipeUpSpeedKeep = 0.9f;
         /// <summary>Each swipe up in a row is this much weaker, down to the floor. A clean landing, a slam or a rest on sand restores it.</summary>
@@ -53,15 +62,15 @@ namespace WormWake
         [Header("Mabel & The Wake")]
         /// <summary>Her speed while she chases, at the start and after the ramp.</summary>
         public float mabelStartSpeed = 90f;
-        public float mabelMaxSpeed = 158f;
+        public float mabelMaxSpeed = 168f;
         public float mabelSpeedRampDistance = 4000f;
         public float mabelLungeSpeedBonus = 27f;
         public float mabelLungeDuration = 4f;
         /// <summary>Behind Tavi between visits. Faster than someone who does nothing, slower than anyone who surfs.</summary>
         public float mabelTrailSpeed = 85f;
         /// <summary>Quiet traveled meters between two visits, at the start and from 9,000 m.</summary>
-        public float mabelVisitGapEarly = 950f;
-        public float mabelVisitGapLate = 700f;
+        public float mabelVisitGapEarly = 870f;
+        public float mabelVisitGapLate = 660f;
         /// <summary>Seconds she chases before she leaps, at the start and once she is at full speed.</summary>
         public float mabelHuntSecondsEarly = 6f;
         public float mabelHuntSecondsLate = 9f;
