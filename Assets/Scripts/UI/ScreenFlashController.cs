@@ -3,24 +3,20 @@ using UnityEngine;
 namespace WormWake
 {
     /// <summary>
-    /// Controls Art Bible p. 9 one-frame Hot Magenta hit border and Mabel Teeth left-edge shadow.
-    /// Bottom quarter stays clear of the shadow overlay. Respects FlashesEnabled accessibility toggle.
+    /// Controls Art Bible p. 9 one-frame Hot Magenta hit border. Respects FlashesEnabled accessibility toggle.
     /// </summary>
     public class ScreenFlashController : MonoBehaviour
     {
         [SerializeField] private GameObject hitBorderRoot;
-        [SerializeField] private GameObject teethShadowOverlay;
 
         private int _borderFrames;
 
         public bool FlashesEnabled { get; set; } = true;
         public bool IsBorderVisible => hitBorderRoot != null && hitBorderRoot.activeSelf;
-        public bool IsTeethShadowVisible => teethShadowOverlay != null && teethShadowOverlay.activeSelf;
 
-        public void Configure(GameObject hitBorder, GameObject teethShadow)
+        public void Configure(GameObject hitBorder)
         {
             hitBorderRoot = hitBorder;
-            teethShadowOverlay = teethShadow;
             ResetOverlays();
         }
 
@@ -31,17 +27,10 @@ namespace WormWake
             _borderFrames = 1;
         }
 
-        public void SetTeethShadowVisible(bool visible)
-        {
-            if (teethShadowOverlay == null) return;
-            teethShadowOverlay.SetActive(visible);
-        }
-
         public void ResetOverlays()
         {
             _borderFrames = 0;
             if (hitBorderRoot != null) hitBorderRoot.SetActive(false);
-            if (teethShadowOverlay != null) teethShadowOverlay.SetActive(false);
         }
 
         private void Update()

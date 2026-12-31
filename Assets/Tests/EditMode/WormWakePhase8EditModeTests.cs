@@ -66,21 +66,16 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void RegionRules_Discrete4StepTransitionAnd400mDifficultyBlendWork()
+        public void RegionRules_LayersBlendWithoutJumpsAnd400mDifficultyBlendWorks()
         {
-            Assert.AreEqual(0, RegionProgressionRules.GetDiscreteTransitionStep(0.0f));
-            Assert.AreEqual(1, RegionProgressionRules.GetDiscreteTransitionStep(0.6f));
-            Assert.AreEqual(2, RegionProgressionRules.GetDiscreteTransitionStep(1.1f));
-            Assert.AreEqual(3, RegionProgressionRules.GetDiscreteTransitionStep(1.6f));
-            Assert.AreEqual(4, RegionProgressionRules.GetDiscreteTransitionStep(2.0f));
-
-            var gold = AssetDatabase.LoadAssetAtPath<RegionConfig>("Assets/Data/Regions/Region_01_GoldsandSea.asset");
-            var glass = AssetDatabase.LoadAssetAtPath<RegionConfig>("Assets/Data/Regions/Region_04_BlackGlass.asset");
-            var outBands = new Color32[6];
-            RegionProgressionRules.ComputeDiscreteSandBands(gold, glass, 0, outBands);
-            Assert.AreEqual(MiragePalette.GetColor32(MirageColor.S5), outBands[0]);
-            RegionProgressionRules.ComputeDiscreteSandBands(gold, glass, 4, outBands);
-            Assert.AreEqual(MiragePalette.GetColor32(glass.sandLayers[0]), outBands[0]);
+            float[] starts = { RegionProgressionRules.SkyBlendStart, RegionProgressionRules.FarBlendStart, RegionProgressionRules.NearBlendStart, RegionProgressionRules.GroundBlendStart };
+            foreach (float start in starts)
+            {
+                Assert.AreEqual(0f, RegionProgressionRules.LayerBlend(0f, start));
+                Assert.AreEqual(1f, RegionProgressionRules.LayerBlend(1f, start), 0.0001f);
+                for (float t = 0f; t < 1f; t += 0.01f)
+                    Assert.Less(RegionProgressionRules.LayerBlend(t + 0.01f, start) - RegionProgressionRules.LayerBlend(t, start), 0.03f, "No jumps.");
+            }
 
             // Zero spike at region border; smooth 400 m ramp starting 200 m past border.
             Assert.AreEqual(0f, RegionProgressionRules.ComputeRegionEnemyBlend(3000f, 3000, 400), 0.001f);

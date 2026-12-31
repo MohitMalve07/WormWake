@@ -218,22 +218,23 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void RegionProgressionRules_ComputeDiscreteSandBands_IsZeroAllocation()
+        public void SandBlend_IsZeroAllocation()
         {
-            var gold = AssetDatabase.LoadAssetAtPath<RegionConfig>("Assets/Data/Regions/Region_01_GoldsandSea.asset");
             var glass = AssetDatabase.LoadAssetAtPath<RegionConfig>("Assets/Data/Regions/Region_04_BlackGlass.asset");
-            var buffer = new Color32[6];
-
-            // Warm up
-            RegionProgressionRules.ComputeDiscreteSandBands(gold, glass, 2, buffer);
-
-            long before = GC.GetAllocatedBytesForCurrentThread();
-            for (int i = 0; i < 100; i++)
+            var go = new GameObject("Sand", typeof(DuneSandRenderer));
+            try
             {
-                RegionProgressionRules.ComputeDiscreteSandBands(gold, glass, i % 5, buffer);
+                var sand = go.GetComponent<DuneSandRenderer>();
+                sand.SetRegion(glass, immediate: false);
+                sand.SetBlend(0.5f); // Warm up
+                long before = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < 100; i++) sand.SetBlend(i / 100f);
+                Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before);
             }
-            long delta = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.AreEqual(0L, delta, "ComputeDiscreteSandBands must allocate 0 bytes.");
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(go);
+            }
         }
 
         [Test]

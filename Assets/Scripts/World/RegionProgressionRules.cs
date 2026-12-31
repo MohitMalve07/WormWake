@@ -4,83 +4,18 @@ namespace WormWake
 {
     /// <summary>
     /// Pure C# rules for WormWake's 4 regions:
-    /// - 4-step discrete palette transition (~2.0 s, zero alpha blending, Art Bible p. 8).
+    /// - Timing of the blend from one region's look to the next.
     /// - 400 m blended difficulty curve offset from region borders (GDD p. 10).
     /// - Region traversal rules (slick salt, dual roads, thermal vents).
     /// </summary>
     public static class RegionProgressionRules
     {
-        public const int TransitionStepCount = 4;
-        public const float TransitionDurationSeconds = 2.0f;
+        /// <summary>Long enough to feel like riding into a new place, and over before the next event may start.</summary>
+        public const float TransitionDurationSeconds = 4.5f;
+        public const float SkyBlendStart = 0f, FarBlendStart = 0.13f, NearBlendStart = 0.26f, GroundBlendStart = 0.4f;
 
-        public static int GetDiscreteTransitionStep(float elapsedSeconds)
-        {
-            float t = Mathf.Clamp01(elapsedSeconds / TransitionDurationSeconds);
-            return Mathf.Clamp(Mathf.FloorToInt(t * TransitionStepCount), 0, TransitionStepCount);
-        }
-
-        private static readonly Color32[] ScratchFrom = new Color32[6];
-        private static readonly Color32[] ScratchTo = new Color32[6];
-
-        /// <summary>
-        /// Discrete 4-step band swap (never smooth linear blending per Art Bible rule 3).
-        /// Zero heap allocations.
-        /// </summary>
-        public static void ComputeDiscreteSandBands(
-            RegionConfig fromRegion,
-            RegionConfig toRegion,
-            int step,
-            Color32[] outBands)
-        {
-            if (outBands == null || outBands.Length < 6) return;
-            ExtractBandsNonAlloc(fromRegion, ScratchFrom);
-            ExtractBandsNonAlloc(toRegion, ScratchTo);
-
-            int clampedStep = Mathf.Clamp(step, 0, TransitionStepCount);
-            // Reveal bottom deep bands -> top edge cleanly across 4 discrete steps.
-            for (int i = 0; i < 6; i++)
-            {
-                bool useTarget;
-                switch (clampedStep)
-                {
-                    case 0: useTarget = false; break;
-                    case 1: useTarget = i >= 4; break;
-                    case 2: useTarget = i >= 2; break;
-                    case 3: useTarget = i >= 1; break;
-                    default: useTarget = true; break;
-                }
-                outBands[i] = useTarget ? ScratchTo[i] : ScratchFrom[i];
-            }
-        }
-
-        public static void ExtractBandsNonAlloc(RegionConfig region, Color32[] bands)
-        {
-            if (bands == null || bands.Length < 6) return;
-            if (region != null && region.sandLayers != null && region.sandLayers.Length >= 5)
-            {
-                for (int i = 0; i < 5; i++)
-                    bands[i] = MiragePalette.GetColor32(region.sandLayers[i]);
-                bands[5] = region.regionId == RegionId.GoldsandSea
-                    ? MiragePalette.GetColor32(MirageColor.S0)
-                    : bands[4];
-            }
-            else
-            {
-                bands[0] = MiragePalette.GetColor32(MirageColor.S5);
-                bands[1] = MiragePalette.GetColor32(MirageColor.S4);
-                bands[2] = MiragePalette.GetColor32(MirageColor.S3);
-                bands[3] = MiragePalette.GetColor32(MirageColor.S2);
-                bands[4] = MiragePalette.GetColor32(MirageColor.S1);
-                bands[5] = MiragePalette.GetColor32(MirageColor.S0);
-            }
-        }
-
-        public static Color32[] ExtractBands(RegionConfig region)
-        {
-            var bands = new Color32[6];
-            ExtractBandsNonAlloc(region, bands);
-            return bands;
-        }
+        /// <summary>How far one layer has changed when the whole transition is at t. Layers follow each other, back to front.</summary>
+        public static float LayerBlend(float t, float start) => Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((t - start) / 0.6f));
 
         /// <summary>
         /// Returns 0..1 blend weight for introducing a region's signature enemies starting 200 m
