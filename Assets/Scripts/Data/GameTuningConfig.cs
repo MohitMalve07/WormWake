@@ -54,6 +54,22 @@ namespace WormWake
         public float leanFullMm = 12f;
         public float facePlantStuckSeconds = 0.35f;
 
+        [Header("Momentum")]
+        /// <summary>Won by a perfect landing ridden out crouched, from the fourth in a row on. The first one pays half. 1 = full momentum.</summary>
+        public float momentumPerSlide = 0.35f;
+        /// <summary>Lost by the worst landing that is not a face plant.</summary>
+        public float momentumMissLoss = 0.08f;
+        /// <summary>A hit or a full face plant leaves this share.</summary>
+        public float momentumHitKeep = 0.5f;
+        /// <summary>Seconds after a clean landing or a slam before momentum starts to fade, and from full to nothing.</summary>
+        public float momentumHoldSeconds = 5f;
+        public float momentumFadeSeconds = 14f;
+        /// <summary>At full momentum: extra top speed, and the share of a climb's cost that is spared.</summary>
+        public float momentumTopSpeed = 28f;
+        public float momentumClimbRelief = 0.5f;
+        /// <summary>At full momentum the board planes over sand this much steeper before it digs in. The mistake costs momentum instead of a stop.</summary>
+        public float momentumPlaneDeg = 24f;
+
         [Header("Dunes")]
         public float duneMinWidth = 100f;
         public float duneMaxWidth = 175f;
@@ -69,7 +85,7 @@ namespace WormWake
         /// <summary>Behind Tavi between visits. Faster than someone who does nothing, slower than anyone who surfs.</summary>
         public float mabelTrailSpeed = 85f;
         /// <summary>Quiet traveled meters between two visits, at the start and from 9,000 m.</summary>
-        public float mabelVisitGapEarly = 870f;
+        public float mabelVisitGapEarly = 780f;
         public float mabelVisitGapLate = 660f;
         /// <summary>Seconds she chases before she leaps, at the start and once she is at full speed.</summary>
         public float mabelHuntSecondsEarly = 6f;

@@ -18,12 +18,26 @@ namespace WormWake
     /// Pure C# simulation of Mabel's visits, proximity Wake zone and moving rideable arch spline.
     /// She trails out of sight, then comes for a visit: rumble, chase, leap. Every visit ends in a leap to ride, bitten or not,
     /// and the next one waits for a stretch of quiet road that gets shorter with distance.
+    /// She never jumps from place to place: every move on screen is a slide over a set time, measured from Tavi, so it looks alike at any speed.
     /// </summary>
     public class MabelSimulation : IMabelArchSurface
     {
         private const float DefaultArchWidth = 170f;
         private const float DefaultArchPeakHeight = 58f;
-        private const float LungeWindupSeconds = 0.85f;
+        /// <summary>The warning: she rears up behind Tavi, then burrows under the board to the spot she leaps from.</summary>
+        private const float RearUpSeconds = 0.85f;
+        private const float BurrowSeconds = 0.6f;
+        private const float LeapSeconds = 0.72f;
+        private const float ExitSeconds = 0.8f;
+        private const float SurfaceSeconds = 0.35f;
+        private const float BiteReachMeters = 12f;
+        private const float DropBackSpeed = 250f;
+        private const float LeapAheadMeters = 24f;
+        private const float EasyLeapAheadMeters = 12f;
+        /// <summary>From the sand she churns to the middle of her head.</summary>
+        public const float BoilAheadMeters = 12f;
+        /// <summary>Further back than this she is out of the picture.</summary>
+        public const float SightMeters = 120f;
         private const float ArchWindowSeconds = 4f;
         private const float BossLungeSeconds = 6f;
         /// <summary>A visit starts by closing in to here, just short of the Teeth: near enough to see her head.</summary>
@@ -53,6 +67,19 @@ namespace WormWake
         public float ArchPeakHeight { get; private set; } = DefaultArchPeakHeight;
         public float ArchPeakY => ArchBaseY + ArchPeakHeight;
 
+        /// <summary>0 = under the sand, 1 = her head is all the way up.</summary>
+        public float Surface { get; private set; }
+        /// <summary>0..1..0 while she rears up before a leap.</summary>
+        public float RearUp => State == MabelState.Lunging && LungeTimer > BurrowSeconds
+            ? Mathf.Sin(Mathf.PI * Mathf.Clamp01((LungeTimer - BurrowSeconds) / RearUpSeconds)) : 0f;
+        public bool IsBurrowing => State == MabelState.Lunging && LungeTimer <= BurrowSeconds;
+        /// <summary>0..1: how much of her body has come out of the sand.</summary>
+        public float Leap { get; private set; }
+        /// <summary>0..1: how much of it has gone back in at the far end.</summary>
+        public float Exit { get; private set; }
+        public bool IsBodyOut => IsArchRideable || (IsLeaving && _leavesByArch);
+        private bool IsLeaving => State == MabelState.Diving || State == MabelState.Recovering;
+
         public float RideElapsed { get; private set; }
         public float RideDuration { get; private set; } = 6f;
         public float RideTimeRemaining => Mathf.Max(0f, RideDuration - RideElapsed);
@@ -69,8 +96,15 @@ namespace WormWake
         /// <summary>Another boss is on, or about to be: one big event at a time.</summary>
         public bool HoldVisits { get; set; }
         /// <summary>From the first rumble until she dives away.</summary>
-        public bool IsVisiting => State != MabelState.Stalking;
+        public bool IsVisiting => State != MabelState.Stalking && !IsLeaving;
         private bool _isEasyArch;
+        private bool _leavesByArch;
+        private bool _leaveStarted;
+        private bool _dropsBack;
+        private bool _summonHeld, _summonEasy;
+        private float _burrowFrom;
+        private float _dropTo;
+        private float _archSpeed;
         private int _bitesThisVisit;
         public bool ScoopsUpTavi => _isEasyArch && IsArchRideable;
 
@@ -91,6 +125,8 @@ namespace WormWake
             _bitesThisVisit = 0;
             HeadX = taviStartX - 145f;
             DistanceToTavi = taviStartX - HeadX;
+            Surface = Leap = Exit = 0f;
+            _isEasyArch = _leavesByArch = _leaveStarted = _dropsBack = _summonHeld = false;
             IsGoldenHourWatching = false;
             IsDormantForOnboarding = false;
             DailySpeedBonus = 0f;
@@ -116,9 +152,18 @@ namespace WormWake
             RideDuration = (tuning != null ? tuning.wormRideDuration : 6f)
                 + progMods.WormRideExtraSeconds
                 + kiteMods.WormRideExtraSeconds;
-            HasDiveTimerExpired = false;
-            RideElapsed = 0f;
+            _isEasyArch = false;
             EnterArching(taviX, terrain);
+        }
+
+        /// <summary>Called up on the spot: no wind-up, but she still has to burrow to where she leaps.</summary>
+        public void SummonLunge(float taviX, bool easy = false)
+        {
+            if (IsArchRideable || State == MabelState.Lunging) return;
+            IsDormantForOnboarding = false;
+            // Mid-exit she finishes going under first, then answers the call.
+            if (IsBodyOut) { _summonHeld = true; _summonEasy = easy; }
+            else StartBurrow(taviX, easy);
         }
 
         public void ForceEasyOnboardingLunge(float taviX, DuneHeightfield terrain, GameTuningConfig tuning, RunProgressionModifiers progMods, RunKiteModifiers kiteMods)
@@ -127,16 +172,8 @@ namespace WormWake
             RideDuration = (tuning != null ? tuning.wormRideDuration : 6f)
                 + progMods.WormRideExtraSeconds
                 + kiteMods.WormRideExtraSeconds;
-            HasDiveTimerExpired = false;
-            RideElapsed = 0f;
-            State = MabelState.Arching;
-            ArchStartX = taviX + 12f;
-            ArchWidth = 210f;
-            ArchPeakHeight = 52f;
-            ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
-            ArchTimer = 5.6f;
             _isEasyArch = true;
-            HeadX = ArchEndX;
+            EnterArching(taviX, terrain);
         }
 
         public void ApplyDailyHeadOffset(float closerMeters)
@@ -146,7 +183,7 @@ namespace WormWake
 
         public void NotifyFreeSneezeCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
-            ReturnToStalking(taviX - 135f, taviX, tuning, kiteMods);
+            Leave(taviX, tuning, kiteMods, 135f);
         }
 
         public void Step(
@@ -164,6 +201,7 @@ namespace WormWake
             {
                 State = MabelState.Stalking;
                 HeadX = taviX - 280f;
+                Surface = 0f;
                 DistanceToTavi = taviX - HeadX;
                 CurrentWakeZone = WakeZone.Safe;
                 return;
@@ -201,15 +239,32 @@ namespace WormWake
 
                 case MabelState.Hunting:
                     float behind = taviX - HeadX;
-                    if (behind > HuntGapMeters) HeadX += (taviSpeed + ClosingSpeed) * dt;
+                    if (_dropsBack)
+                    {
+                        HeadX += (taviSpeed - DropBackSpeed) * dt;
+                        _dropsBack = behind < HuntGapMeters;
+                    }
+                    // She slows down as she closes in, instead of stopping dead behind him.
+                    else if (behind > HuntGapMeters)
+                        HeadX += (taviSpeed + Mathf.Clamp((behind - HuntGapMeters) * 10f, Mathf.Clamp(baseSpeed - taviSpeed, 2f, ClosingSpeed), ClosingSpeed)) * dt;
                     else HeadX = Mathf.Max(HeadX + baseSpeed * dt, taviX - HuntGapMeters);
                     HuntTimer -= dt;
                     if (HuntTimer <= 0f) StartLunge();
                     break;
 
                 case MabelState.Lunging:
-                    HeadX += (baseSpeed + tuning.mabelLungeSpeedBonus) * dt;
                     LungeTimer -= dt;
+                    if (LungeTimer > BurrowSeconds)
+                    {
+                        HeadX += (baseSpeed + tuning.mabelLungeSpeedBonus) * dt;
+                        _burrowFrom = HeadX - taviX;
+                    }
+                    else
+                    {
+                        // Ends exactly where her body comes out.
+                        float burrowTo = (_isEasyArch ? EasyLeapAheadMeters : LeapAheadMeters) - BoilAheadMeters;
+                        HeadX = taviX + Mathf.Lerp(Mathf.Max(_burrowFrom, -1.25f * SightMeters), burrowTo, Mathf.SmoothStep(0f, 1f, 1f - LungeTimer / BurrowSeconds));
+                    }
                     if (LungeTimer <= 0f)
                     {
                         EnterArching(taviX, terrain);
@@ -219,6 +274,7 @@ namespace WormWake
                 case MabelState.Arching:
                     // Her back always drifts slower than Tavi, or nobody could land on it. The scripted first one is slowest.
                     float archDrift = _isEasyArch ? taviSpeed * 0.72f : Mathf.Clamp(baseSpeed, taviSpeed * 0.72f, taviSpeed * 0.8f);
+                    _archSpeed = archDrift;
                     ArchStartX += archDrift * dt;
                     if (terrain != null)
                     {
@@ -237,7 +293,9 @@ namespace WormWake
                     // Keep Mabel's moving arch gliding beneath Tavi while riding.
                     float targetCenter = taviX;
                     float currentCenter = ArchStartX + ArchWidth * 0.5f;
-                    ArchStartX += (targetCenter - currentCenter) * Mathf.Min(1f, 5f * dt);
+                    // Along with him from the first moment, then gently under him.
+                    _archSpeed = taviSpeed;
+                    ArchStartX += taviSpeed * dt + (targetCenter - currentCenter) * Mathf.Min(1f, 5f * Mathf.Clamp01(RideElapsed * 2f) * dt);
                     if (terrain != null)
                     {
                         ArchBaseY = Mathf.Lerp(ArchBaseY, terrain.GetHeight(taviX) - 6f, 4f * dt);
@@ -251,13 +309,38 @@ namespace WormWake
 
                 case MabelState.Diving:
                 case MabelState.Recovering:
-                    Leave(taviX, tuning, kiteMods);
+                    if (!_leaveStarted) StartLeaving(taviX, tuning, kiteMods, tuning.mabelMaxLagMeters);
+                    LungeCooldownTimer -= dt;
+                    if (_leavesByArch)
+                    {
+                        Exit = Mathf.Min(1f, Exit + dt / ExitSeconds);
+                        ArchStartX += _archSpeed * dt;
+                        HeadX = ArchEndX;
+                        if (Exit < 1f) break;
+                        ReturnToStalking(taviX - _dropTo);
+                        if (_summonHeld) StartBurrow(taviX, _summonEasy);
+                        _summonHeld = false;
+                    }
+                    else
+                    {
+                        HeadX += (taviSpeed - DropBackSpeed) * dt;
+                        if (HeadX <= taviX - _dropTo) ReturnToStalking(taviX - _dropTo);
+                    }
                     break;
             }
+
+            // Never past Tavi: while he blinks after a hit she cannot bite, only wait at his heels.
+            if (State == MabelState.Stalking || State == MabelState.Hunting || (State == MabelState.Lunging && !IsBurrowing)) HeadX = Mathf.Min(HeadX, taviX - BiteReachMeters + 1f);
+
+            if (IsArchRideable) Leap = Mathf.Min(1f, Leap + dt / LeapSeconds);
+            bool headUp = taviX - HeadX < SightMeters
+                && (State == MabelState.Stalking || State == MabelState.Hunting || (State == MabelState.Lunging && !IsBurrowing));
+            Surface = Mathf.MoveTowards(Surface, headUp ? 1f : 0f, dt / SurfaceSeconds);
 
             DistanceToTavi = taviX - HeadX;
             WakeZone newZone = IsArchRideable
                 ? WakeZone.Teeth
+                : IsLeaving ? WakeZone.Safe
                 : EvaluateWakeZone(DistanceToTavi, tuning, progMods);
 
             if (newZone != CurrentWakeZone)
@@ -269,8 +352,8 @@ namespace WormWake
 
         public bool CanBiteTavi(float taviX)
         {
-            return (State == MabelState.Stalking || State == MabelState.Hunting || State == MabelState.Lunging)
-                && _bitesThisVisit < MaxBitesPerVisit && HeadX >= taviX - 12f;
+            return (State == MabelState.Stalking || State == MabelState.Hunting || (State == MabelState.Lunging && !IsBurrowing))
+                && !_dropsBack && _bitesThisVisit < MaxBitesPerVisit && HeadX >= taviX - BiteReachMeters;
         }
 
         public void NotifyBiteCompleted(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
@@ -281,19 +364,50 @@ namespace WormWake
                 return;
             }
             // A bite costs a canteen, never the ride: the visit goes on to its leap, at once when she has had enough.
-            HeadX = taviX - HuntGapMeters;
-            if (++_bitesThisVisit >= MaxBitesPerVisit && State == MabelState.Hunting) StartLunge();
+            if (++_bitesThisVisit >= MaxBitesPerVisit || State == MabelState.Lunging) StartBurrow(taviX, false);
+            else _dropsBack = true;
         }
 
         private void StartLunge()
         {
             State = MabelState.Lunging;
-            LungeTimer = LungeWindupSeconds;
+            LungeTimer = RearUpSeconds + BurrowSeconds;
+            _isEasyArch = _dropsBack = false;
         }
 
-        /// <summary>The visit is over: out of sight, and quiet road until the next one.</summary>
-        private void Leave(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods) =>
-            ReturnToStalking(taviX - (tuning != null ? tuning.mabelMaxLagMeters : 200f), taviX, tuning, kiteMods);
+        private void StartBurrow(float taviX, bool easy)
+        {
+            _isEasyArch = easy;
+            State = MabelState.Lunging;
+            LungeTimer = BurrowSeconds;
+            _burrowFrom = HeadX - taviX;
+            _dropsBack = false;
+        }
+
+        /// <summary>The visit is over: down into the sand, out of sight, and quiet road until the next one.</summary>
+        private void Leave(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods, float dropTo = 0f)
+        {
+            bool byArch = IsArchRideable;
+            if (!IsLeaving) State = MabelState.Recovering;
+            _leavesByArch = byArch;
+            StartLeaving(taviX, tuning, kiteMods, dropTo > 0f ? dropTo : tuning != null ? tuning.mabelMaxLagMeters : 200f);
+            // Nobody can see her back there, so there is nothing to act out.
+            if (!byArch && HeadX <= taviX - _dropTo) ReturnToStalking(taviX - _dropTo);
+        }
+
+        private void StartLeaving(float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods, float dropTo)
+        {
+            _leaveStarted = true;
+            _dropTo = dropTo;
+            _dropsBack = false;
+            _bitesThisVisit = 0;
+            Exit = 0f;
+            HasDiveTimerExpired = false;
+            RideElapsed = 0f;
+            LungeCooldownTimer = BossLungeSeconds * kiteMods.LungeIntervalMultiplier;
+            float traveled = WorldScale.ToTraveled(taviX);
+            NextVisitMeters = traveled + VisitGap(traveled, tuning, kiteMods);
+        }
 
         private float VisitGap(float traveled, GameTuningConfig tuning, RunKiteModifiers kiteMods)
         {
@@ -330,39 +444,38 @@ namespace WormWake
         public void NotifyTaviExitedSafely()
         {
             State = MabelState.Recovering;
+            _leavesByArch = true;
             HasDiveTimerExpired = false;
         }
 
         public void NotifyTaviFailedDive()
         {
             State = MabelState.Diving;
+            _leavesByArch = true;
             HasDiveTimerExpired = false;
         }
 
         private void EnterArching(float taviX, DuneHeightfield terrain)
         {
             State = MabelState.Arching;
-            ArchStartX = taviX + 24f;
-            ArchWidth = DefaultArchWidth;
-            ArchPeakHeight = DefaultArchPeakHeight;
+            ArchStartX = taviX + (_isEasyArch ? EasyLeapAheadMeters : LeapAheadMeters);
+            ArchWidth = _isEasyArch ? 210f : DefaultArchWidth;
+            ArchPeakHeight = _isEasyArch ? 52f : DefaultArchPeakHeight;
             ArchBaseY = terrain != null ? terrain.GetHeight(ArchStartX + ArchWidth * 0.5f) - 10f : -10f;
-            ArchTimer = ArchWindowSeconds;
-            _isEasyArch = false;
+            ArchTimer = _isEasyArch ? 5.6f : ArchWindowSeconds;
+            Leap = Exit = 0f;
+            _leaveStarted = _dropsBack = false;
             RideElapsed = 0f;
             HasDiveTimerExpired = false;
             HeadX = ArchEndX;
         }
 
-        private void ReturnToStalking(float resetHeadX, float taviX, GameTuningConfig tuning, RunKiteModifiers kiteMods)
+        private void ReturnToStalking(float headX)
         {
             State = MabelState.Stalking;
-            _bitesThisVisit = 0;
-            HeadX = resetHeadX;
-            HasDiveTimerExpired = false;
-            RideElapsed = 0f;
-            LungeCooldownTimer = BossLungeSeconds * kiteMods.LungeIntervalMultiplier;
-            float traveled = WorldScale.ToTraveled(taviX);
-            NextVisitMeters = traveled + VisitGap(traveled, tuning, kiteMods);
+            HeadX = headX;
+            Leap = Exit = 0f;
+            _leaveStarted = _leavesByArch = false;
         }
 
         private static WakeZone EvaluateWakeZone(float distance, GameTuningConfig tuning, RunProgressionModifiers progMods)

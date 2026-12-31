@@ -46,7 +46,7 @@ MonoBehaviour:
   mabelLungeSpeedBonus: 27
   mabelLungeDuration: 4
   mabelTrailSpeed: 85
-  mabelVisitGapEarly: 870
+  mabelVisitGapEarly: 780
   mabelVisitGapLate: 660
   mabelHuntSecondsEarly: 6
   mabelHuntSecondsLate: 9

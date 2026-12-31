@@ -213,7 +213,7 @@ namespace WormWake.Tests
             Assert.AreEqual(96f, tuning.gustUpSpeed);
             Assert.AreEqual(90f, tuning.mabelStartSpeed);
             Assert.AreEqual(168f, tuning.mabelMaxSpeed);
-            Assert.AreEqual(870f, tuning.mabelVisitGapEarly);
+            Assert.AreEqual(780f, tuning.mabelVisitGapEarly);
             Assert.AreEqual(660f, tuning.mabelVisitGapLate);
             Assert.AreEqual(200f, tuning.mabelMaxLagMeters);
             Assert.AreEqual(130f, tuning.wakeRumbleDistance);

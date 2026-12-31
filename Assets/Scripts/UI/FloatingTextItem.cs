@@ -16,6 +16,7 @@ namespace WormWake
         private float _duration;
         private Vector2 _startPos;
         private float _risePx;
+        private const float WipeSeconds = 0.12f;
 
         public bool IsActive { get; private set; }
 
@@ -38,6 +39,7 @@ namespace WormWake
             label.raycastTarget = false;
 
             _startPos = anchoredPos;
+            label.maxVisibleCharacters = 1;
             _elapsed = 0f;
             _duration = Mathf.Max(0.1f, duration);
             _risePx = risePx;
@@ -56,6 +58,10 @@ namespace WormWake
                 Deactivate();
                 return false;
             }
+
+            // Written in and wiped out letter by letter; the Art Bible has no see-through fades.
+            float shown = Mathf.Min(_elapsed, _duration - _elapsed) / WipeSeconds;
+            if (label != null) label.maxVisibleCharacters = Mathf.CeilToInt(Mathf.Clamp01(shown) * label.text.Length);
 
             float t = JuiceEase.OutCubic(Mathf.Clamp01(_elapsed / _duration));
             if (rectTransform != null)

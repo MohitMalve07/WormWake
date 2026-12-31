@@ -288,6 +288,65 @@ namespace WormWake.Tests
         }
 
         [Test]
+        public void Momentum_GrowsWithCleanSlidesAndNotWithMashing()
+        {
+            float skilled = 0f, mashed = 0f;
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var hf = Terrain(seed, 9000f);
+                var good = Rider(hf);
+                var masher = Rider(hf);
+                for (int i = 0; i < 60 * 50; i++)
+                {
+                    bool hold = good.Mode == TaviRideMode.Airborne
+                        ? good.PredictDiveLanding(hf, _tuning, _prog, 0f, out _, out LandingOutcome landing) && landing == LandingOutcome.Clean
+                        : hf.GetSlope(good.X) < -0.1f;
+                    Step(good, hf, hold);
+                    Step(masher, hf, i % 8 < 4);
+                    skilled = Mathf.Max(skilled, good.Momentum);
+                    mashed = Mathf.Max(mashed, masher.Momentum);
+                    Assert.LessOrEqual(good.Speed, good.TopSpeed(_tuning) + 0.01f);
+                }
+            }
+            Assert.Greater(skilled, 0.6f);
+            Assert.AreEqual(0f, mashed, 0.001f);
+        }
+
+        [Test]
+        public void Momentum_FadesSlowlyAndHalvesOnAHit()
+        {
+            var hf = Terrain(3);
+            var tavi = Rider(hf);
+            tavi.PlaceForTest(200f, 3000f, 100f, 0f, TaviRideMode.Airborne, 1, 1f);
+            for (int i = 0; i < 60; i++)
+            {
+                float before = tavi.Momentum;
+                Step(tavi, hf);
+                Assert.Less(before - tavi.Momentum, 0.002f);
+            }
+            Assert.AreEqual(1f - 1f / _tuning.momentumFadeSeconds, tavi.Momentum, 0.01f);
+
+            float kept = tavi.Momentum * _tuning.momentumHitKeep;
+            tavi.ApplyDamage(1, _tuning);
+            Assert.AreEqual(kept, tavi.Momentum, 0.001f);
+        }
+
+        [Test]
+        public void Momentum_CarriesTheBoardOverAClimb()
+        {
+            var hf = Terrain(3, 6000f);
+            float x = SteepestUphill(hf) - 15f;
+            float EndSpeed(float momentum)
+            {
+                var tavi = Rider(hf);
+                tavi.PlaceForTest(x, hf.GetHeight(x), 120f, 120f * hf.GetSlope(x), TaviRideMode.GroundedDune, 1, momentum);
+                for (int i = 0; i < 15; i++) Step(tavi, hf);
+                return tavi.Speed;
+            }
+            Assert.Greater(EndSpeed(1f), EndSpeed(0f) + 2f);
+        }
+
+        [Test]
         public void FramePacing_DropsALongHitchInsteadOfLeaping()
         {
             float owed = 0f;

@@ -358,6 +358,7 @@ namespace WormWake
                     float landSlopeDeg = terrain.GetSlopeAngleDeg(x);
                     float landVelDeg = Mathf.Atan2(vy, Mathf.Max(1f, vx)) * Mathf.Rad2Deg;
                     float angleErr = Mathf.Abs(landVelDeg - landSlopeDeg);
+                    // Momentum could carry a dive into a climb, but a good rider does not spend it on that.
                     var outcome = TaviSurfSimulation.ClassifyLanding(vx, vy, landSlopeDeg, hold, step * stepDt, tuning.cleanLandingAngleDeg, tuning.facePlantSlopeDeg);
                     bool isFacePlant = outcome == LandingOutcome.FacePlant;
                     bool isClean = outcome == LandingOutcome.Clean;

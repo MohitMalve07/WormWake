@@ -202,6 +202,135 @@ namespace WormWake.Tests
             Assert.AreEqual(WakeZone.Safe, mabel.CurrentWakeZone);
         }
 
+        /// <summary>Nothing of her that shows above the sand may appear, vanish or jump: not in a visit, not when she is sent away.</summary>
+        [Test]
+        public void MabelNeverPopsOrTeleportsInSight([Values(56f, 74f, 105f, 180f)] float speed, [Values("ride", "miss", "bite", "golden", "sneeze", "boss", "dive", "summon")] string how)
+        {
+            const float dt = 1f / 60f;
+            var prog = RunProgressionModifiers.Compute(_tuning, null, null);
+            var kites = RunKiteModifiers.Build(null);
+            string[] guids = AssetDatabase.FindAssets("t:DuneChunkConfig", new[] { "Assets/Data/Chunks" });
+            var hf = new DuneHeightfield();
+            hf.Initialize(System.Array.ConvertAll(guids, g => AssetDatabase.LoadAssetAtPath<DuneChunkConfig>(AssetDatabase.GUIDToAssetPath(g))), new SeededGeneratorRng(5), 7000f);
+            var go = new GameObject("MabelUnderTest");
+            try
+            {
+                var view = go.AddComponent<MabelController>();
+                view.SetArtLibrary(AssetDatabase.LoadAssetAtPath<ArtLibrary>("Assets/Data/ArtLibrary.asset"));
+                var mabel = view.Simulation;
+                float x = 300f;
+                view.ResetForRun(x, _tuning, prog, kites);
+                mabel.SetBossLungeCadence(how == "boss");
+                view.SyncVisual(hf);
+                var parts = System.Array.FindAll(go.GetComponentsInChildren<SpriteRenderer>(true), r => !r.name.Contains("Relic"));
+                var last = new Dictionary<SpriteRenderer, Vector2>();
+                bool sent = false, leapt = false, called = false;
+                int leaps = 0;
+                float sinceBite = -1f;
+                float quiet = 0f;
+                for (int i = 0; i < 60 * 60 && quiet < 1f && x < 6500f; i++)
+                {
+                    x += speed * dt;
+                    mabel.Step(dt, x, speed, hf, _tuning, prog, kites);
+                    if (mabel.CanBiteTavi(x))
+                    {
+                        mabel.NotifyBiteCompleted(x, _tuning, kites);
+                        sent = true;
+                        sinceBite = 0f;
+                    }
+                    else if (sinceBite >= 0f) sinceBite += dt;
+                    if (mabel.State == MabelState.Lunging) sinceBite = -1f;
+                    if (sinceBite >= 0.5f)
+                    {
+                        Assert.Greater(mabel.DistanceToTavi, 60f, "after a bite she drops back");
+                        sinceBite = -1f;
+                    }
+                    if (mabel.State == MabelState.Stalking || mabel.State == MabelState.Hunting) Assert.Less(mabel.HeadX, x, "her head never passes Tavi");
+                    if (how == "summon" && !called && mabel.IsBodyOut && mabel.Exit > 0.3f)
+                    {
+                        called = true;
+                        mabel.SummonLunge(x);
+                    }
+                    if (!sent && mabel.State == MabelState.Hunting && mabel.DistanceToTavi < 82f)
+                    {
+                        sent = true;
+                        if (how == "bite") mabel.NotifyBiteCompleted(x, _tuning, kites);
+                        if (how == "golden") mabel.IsGoldenHourWatching = true;
+                        if (how == "sneeze") mabel.NotifyFreeSneezeCompleted(x, _tuning, kites);
+                    }
+                    if (mabel.State == MabelState.Arching && mabel.Leap > 0.5f && how is "ride" or "dive") mabel.NotifyTaviLandedOnArch();
+                    if (mabel.State == MabelState.Riding && mabel.RideElapsed > 1f)
+                    {
+                        if (how == "ride") mabel.NotifyTaviExitedSafely();
+                        else mabel.NotifyTaviFailedDive();
+                    }
+                    if (mabel.IsArchRideable && !leapt) leaps++;
+                    leapt = mabel.IsArchRideable || (leapt && mabel.IsBodyOut);
+                    if (mabel.State == MabelState.Stalking && (leaps > 0 || sent) && !(mabel.DistanceToTavi < 180f && quiet == 0f)) quiet += dt;
+                    view.TickVisualTimers(dt);
+                    view.SyncVisual(hf);
+
+                    foreach (var part in parts)
+                    {
+                        Vector2 at = new Vector2(WorldScale.UnitsToMeters(part.transform.position.x) - x, WorldScale.UnitsToMeters(part.transform.position.y));
+                        bool seen = part.enabled && InSight(part, hf, x);
+                        if (seen && i > 0)
+                        {
+                            Assert.IsTrue(last.ContainsKey(part), $"{part.name} pops up at {at}, {mabel.State}");
+                            Assert.Less(Vector2.Distance(at, last[part]), 14f, $"{part.name} jumps to {at}, {mabel.State}");
+                        }
+                        if (last.ContainsKey(part) && !part.enabled) Assert.IsFalse(_seenLast.Contains(part), $"{part.name} vanishes at {last[part]}, {mabel.State}");
+                        if (seen) _seenLast.Add(part); else _seenLast.Remove(part);
+                        if (part.enabled) last[part] = at; else last.Remove(part);
+                    }
+                }
+                Assert.IsTrue(sent || leaps > 0);
+                if (called) Assert.AreEqual(2, leaps, "a call during her exit is answered, not dropped");
+            }
+            finally
+            {
+                _seenLast.Clear();
+                Object.DestroyImmediate(go);
+            }
+        }
+
+        [Test]
+        public void SandComesUpOverAFewFramesAndThinsOut()
+        {
+            var hf = new DuneHeightfield();
+            string[] guids = AssetDatabase.FindAssets("t:DuneChunkConfig", new[] { "Assets/Data/Chunks" });
+            hf.Initialize(System.Array.ConvertAll(guids, g => AssetDatabase.LoadAssetAtPath<DuneChunkConfig>(AssetDatabase.GUIDToAssetPath(g))), new SeededGeneratorRng(5), 1000f);
+            var spray = SandSpray.Create(null);
+            try
+            {
+                spray.Burst(300f, 0f, 120f, 1f);
+                int last = 0, most = 0, biggestStep = 0;
+                for (int i = 0; i < 90; i++)
+                {
+                    spray.Step(1f / 60f, hf, Color.white, Color.black);
+                    biggestStep = Mathf.Max(biggestStep, Mathf.Abs(spray.LiveCount - last));
+                    last = spray.LiveCount;
+                    most = Mathf.Max(most, last);
+                }
+                Assert.That(most, Is.InRange(12, 24));
+                Assert.LessOrEqual(biggestStep, 8, "no grain cloud may appear or vanish in one frame");
+                Assert.AreEqual(0, last);
+            }
+            finally { Object.DestroyImmediate(spray.gameObject); }
+        }
+
+        private readonly HashSet<SpriteRenderer> _seenLast = new HashSet<SpriteRenderer>();
+
+        /// <summary>On the screen at its widest, with something of it above the dune line. The outer 6 px are bare paper.</summary>
+        private static bool InSight(SpriteRenderer part, DuneHeightfield hf, float taviX)
+        {
+            Bounds b = part.bounds;
+            float left = Mathf.Max(WorldScale.UnitsToMeters(b.min.x) + 6f, taviX - 100f), right = Mathf.Min(WorldScale.UnitsToMeters(b.max.x) - 6f, taviX + 180f);
+            float top = WorldScale.UnitsToMeters(b.max.y);
+            for (float x = left; x < right; x += 4f) if (top > hf.GetHeight(x) + 6f) return true;
+            return false;
+        }
+
         [Test]
         public void SchedulerKnowsTheNextBossBehindOtherEvents()
         {

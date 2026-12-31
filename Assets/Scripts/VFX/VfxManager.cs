@@ -22,6 +22,8 @@ namespace WormWake
             EnsureRegistered();
         }
 
+        private Sprite[] _slam, _wormRide;
+
         private void Awake()
         {
             EnsureRegistered();
@@ -36,14 +38,20 @@ namespace WormWake
             }
         }
 
-        public void PlayCleanLanding(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxClean : null, xM, yM, 24);
-        public void PlaySlam(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxSlam : null, xM, yM, 26);
-        public void PlayWormRide(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxWormRide : null, xM, yM, 25);
-        public void PlayBite(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxBite : null, xM, yM, 30);
-        public void PlayDew(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxDew : null, xM, yM, 25);
+        public void PlayCleanLanding(Transform rider, float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxClean : null, xM, yM, 24, rider);
+        /// <summary>Starts on the star: the full white disc before it hides Tavi and what was hit.</summary>
+        public void PlaySlam(float xM, float yM) => Spawn(_slam ??= Pick(artLibrary != null ? artLibrary.fxSlam : null, 1, 2, 3, 4, 5), xM, yM, 26);
+        /// <summary>The arrows build up and thin out again.</summary>
+        public void PlayWormRide(Transform rider, float xM, float yM) => Spawn(_wormRide ??= Pick(artLibrary != null ? artLibrary.fxWormRide : null, 0, 1, 2, 3, 4, 1, 0), xM, yM, 25, rider);
+        public void PlayBite(Transform rider, float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxBite : null, xM, yM, 30, rider);
+        public void PlayDew(Transform rider, float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxDew : null, xM, yM, 25, rider);
         public void PlayFacePlant(float xM, float yM) => Spawn(artLibrary != null ? artLibrary.fxFacePlant : null, xM, yM, 24);
 
-        private void Spawn(Sprite[] frames, float xM, float yM, int sortingOrder)
+        private static Sprite[] Pick(Sprite[] frames, params int[] order) =>
+            frames == null ? null : System.Array.ConvertAll(order, i => frames[Mathf.Min(i, frames.Length - 1)]);
+
+        /// <summary>With a rider the effect travels along; without one it stays where it happened.</summary>
+        private void Spawn(Sprite[] frames, float xM, float yM, int sortingOrder, Transform rider = null)
         {
             EnsureRegistered();
             if (poolManager == null || frames == null || frames.Length == 0) return;
@@ -51,7 +59,7 @@ namespace WormWake
             var fx = poolManager.Spawn<VfxOneShot>(VfxPoolKey, Vector3.zero, Quaternion.identity);
             if (fx != null)
             {
-                fx.Play(poolManager, frames, xM, yM, sortingOrder, DefaultFps);
+                fx.Play(poolManager, frames, xM, yM, sortingOrder, DefaultFps, rider);
             }
         }
     }

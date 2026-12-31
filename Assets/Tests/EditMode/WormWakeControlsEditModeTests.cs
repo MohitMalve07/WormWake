@@ -309,12 +309,12 @@ namespace WormWake.Tests
         }
 
         [Test]
-        public void Mabel_LetsTheUsualThumbReachTheCrabAboutAsOftenAsTheGddSays()
+        public void Mabel_LetsTheUsualThumbReachTheCrabABitMoreOftenThanTheGddSays()
         {
             int reached = 0;
             for (int i = 0; i < 200; i++)
                 if (BalanceBotSimulator.SimulateRun(BotPolicy.LookAheadSkilled, 1000 + i, _tuning, _chunks, 150f, 0.10f).ReachedTollCrab) reached++;
-            Assert.That(reached / 2f, Is.InRange(36f, 52f), "GDD: 44% for a thumb 0.10 s late.");
+            Assert.That(reached / 2f, Is.InRange(43f, 59f), "Aim: 51% for a thumb 0.10 s late. The GDD says 44%; eased on purpose so average riders keep up now that momentum exists.");
         }
 
         [TestCase(500f)]

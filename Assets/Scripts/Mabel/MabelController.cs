@@ -14,6 +14,9 @@ namespace WormWake
         // She lives in the sand: every body part draws behind the dune (order 0) and in front of the backdrop.
         private const int BodyOrder = -19;
         private const int MaxRelicMarkers = 6;
+        private const float HeadSinkMeters = 90f;
+        private const float MaxPast = 0.4f * Mathf.PI; // This far beyond the arch a ring is deep in the sand anywhere.
+        private const float BoilSightMeters = 150f;
 
         [SerializeField] private ArtLibrary artLibrary;
 
@@ -27,6 +30,8 @@ namespace WormWake
         private float _biteAnimTimer;
         private float _sneezeAnimTimer;
         private float _headAnimClock;
+        private float _headX;
+        private float _boilX = float.NegativeInfinity;
 
         public MabelSimulation Simulation => _simulation;
         public IMabelArchSurface ArchSurface => _simulation;
@@ -163,6 +168,7 @@ namespace WormWake
             _biteAnimTimer = 0f;
             _sneezeAnimTimer = 0f;
             _headAnimClock = 0f;
+            _boilX = float.NegativeInfinity;
             IsFriendMood = false;
             _simulation.Reset(taviStartX, tuning, progMods, kiteMods);
             SyncVisual(null);
@@ -206,11 +212,11 @@ namespace WormWake
 
             bool hasFinalRings = artLibrary != null && artLibrary.mabelRingAngles != null && artLibrary.mabelRingAngles.Length >= 8;
 
-            if (_simulation.IsArchRideable)
+            SyncHeadAndBoil(terrain);
+            if (_simulation.IsBodyOut)
             {
-                _headRenderer.enabled = false;
-                if (_wakeFxAnimator != null) _wakeFxAnimator.Renderer.enabled = false;
-
+                // Her body slides along one fixed curve: out at the near end, back in at the far end, never switched on or off in sight.
+                float front = Mathf.PI * (Mathf.Lerp(-0.55f, 1.2f, _simulation.Leap) + 0.9f * _simulation.Exit * (1f + _simulation.Exit));
                 if (_tailRenderer != null && artLibrary != null && artLibrary.mabelTail != null)
                 {
                     _tailRenderer.enabled = true;
@@ -218,16 +224,25 @@ namespace WormWake
                     float tailY = terrain != null ? terrain.GetHeight(tailX) : _simulation.ArchBaseY;
                     _tailRenderer.transform.position = WorldScale.MetersToWorld(
                         WorldScale.SnapMetersToPixel(tailX),
-                        WorldScale.SnapMetersToPixel(tailY + 8f),
+                        WorldScale.SnapMetersToPixel(tailY + 8f - 40f * Mathf.Max(1f - _simulation.Leap, _simulation.Exit * 2f)),
                         0f);
                 }
 
                 for (int i = 0; i < RingCount; i++)
                 {
                     // Same curve as TrySampleArch, carried on past both ends so her body goes down into the dune.
-                    float a = Mathf.PI * Mathf.Lerp(-0.2f, 1.2f, i / (RingCount - 1f));
+                    float a = front - 1.4f * Mathf.PI * (1f - i / (RingCount - 1f));
+                    float past = Mathf.Max(0f, -0.2f * Mathf.PI - a, a - 1.2f * Mathf.PI);
+                    // Her head leads the leap and goes down first.
+                    bool leads = i == RingCount - 1 && _simulation.Leap < 1f;
+                    if (leads) _headRenderer.enabled = true;
+                    if (past > MaxPast)
+                    {
+                        _ringRenderers[i].enabled = false;
+                        continue;
+                    }
                     float wx = _simulation.ArchStartX + _simulation.ArchWidth * a / Mathf.PI;
-                    float wy = _simulation.ArchBaseY + _simulation.ArchPeakHeight * Mathf.Sin(a);
+                    float wy = _simulation.ArchBaseY + _simulation.ArchPeakHeight * (Mathf.Sin(a) - 1.5f * past);
                     float ang = Mathf.Atan(_simulation.ArchPeakHeight * Mathf.PI / _simulation.ArchWidth * Mathf.Cos(a));
 
                     _ringRenderers[i].enabled = true;
@@ -238,6 +253,12 @@ namespace WormWake
                         WorldScale.SnapMetersToPixel(wx + Mathf.Sin(ang) * RingRadius),
                         WorldScale.SnapMetersToPixel(wy - Mathf.Cos(ang) * RingRadius),
                         0f);
+                    if (leads)
+                    {
+                        _headRenderer.transform.position = _ringRenderers[i].transform.position + WorldScale.MetersToWorld(
+                            10f, 4f - Mathf.Round(HeadSinkMeters * Mathf.InverseLerp(0.6f, 1f, _simulation.Leap)), 0f);
+                        SetHeadSprite(4);
+                    }
                 }
 
                 // Relics protrude 2/3 out of Mabel's arch back with intact Night Ink outline.
@@ -266,43 +287,48 @@ namespace WormWake
                 if (_tailRenderer != null) _tailRenderer.enabled = false;
                 for (int i = 0; i < RingCount; i++) _ringRenderers[i].enabled = false;
                 for (int i = 0; i < MaxRelicMarkers; i++) _relicRenderers[i].enabled = false;
+            }
+        }
 
-                _headRenderer.enabled = true;
-                float headY = terrain != null ? terrain.GetHeight(_simulation.HeadX) + 22f : 22f;
+        private void SetHeadSprite(int mood)
+        {
+            if (artLibrary == null || artLibrary.mabelHeadFrames == null || artLibrary.mabelHeadFrames.Length < 12) return;
+            _headRenderer.sprite = artLibrary.mabelHeadFrames[(IsFriendMood ? 10 : mood) + (Mathf.FloorToInt(_headAnimClock * 6f) & 1)];
+        }
+
+        private void SyncHeadAndBoil(DuneHeightfield terrain)
+        {
+            // While her body is out, HeadX is its far end; a head still sinking stays where it went down.
+            if (!_simulation.IsBodyOut) _headX = _simulation.HeadX;
+            if (_sneezeAnimTimer > 0f) SetHeadSprite(8);
+            else if (_biteAnimTimer > 0f) SetHeadSprite(6);
+            else if (_simulation.State == MabelState.Lunging) SetHeadSprite(2); // Her wind-up must show, near or far.
+            else SetHeadSprite(_simulation.CurrentWakeZone == WakeZone.Teeth ? 4 : 0);
+            _headRenderer.enabled = _simulation.Surface > 0f;
+            if (_headRenderer.enabled)
+            {
+                float up = Mathf.SmoothStep(0f, 1f, _simulation.Surface);
+                float headY = (terrain != null ? terrain.GetHeight(_headX) : 0f) + 22f + 12f * _simulation.RearUp - HeadSinkMeters * (1f - up);
                 _headRenderer.transform.position = WorldScale.MetersToWorld(
-                    WorldScale.SnapMetersToPixel(_simulation.HeadX - 18f),
+                    WorldScale.SnapMetersToPixel(_headX - 18f),
                     WorldScale.SnapMetersToPixel(headY),
                     0f);
-
-                if (artLibrary != null && artLibrary.mabelHeadFrames != null && artLibrary.mabelHeadFrames.Length >= 12)
-                {
-                    int frameToggle = Mathf.FloorToInt(_headAnimClock * 6f) & 1;
-                    int baseIdx;
-                    if (IsFriendMood) baseIdx = 10;
-                    else if (_sneezeAnimTimer > 0f) baseIdx = 8;
-                    else if (_biteAnimTimer > 0f) baseIdx = 6;
-                    else if (_simulation.CurrentWakeZone == WakeZone.Teeth) baseIdx = 4;
-                    else if (_simulation.State == MabelState.Lunging) baseIdx = 2;
-                    else baseIdx = 0;
-                    _headRenderer.sprite = artLibrary.mabelHeadFrames[baseIdx + frameToggle];
-                }
-
-                if (_wakeFxAnimator != null && artLibrary != null && artLibrary.fxMabelWake != null && artLibrary.fxMabelWake.Length > 0)
-                {
-                    bool showWake = _simulation.CurrentWakeZone != WakeZone.Safe && !_simulation.IsDormantForOnboarding;
-                    _wakeFxAnimator.Renderer.enabled = showWake;
-                    if (showWake)
-                    {
-                        float wx = _simulation.HeadX + 12f;
-                        float wy = terrain != null ? terrain.GetHeight(wx) : headY - 10f;
-                        _wakeFxAnimator.transform.position = WorldScale.MetersToWorld(
-                            WorldScale.SnapMetersToPixel(wx),
-                            WorldScale.SnapMetersToPixel(wy),
-                            0f);
-                        _wakeFxAnimator.Play(artLibrary.fxMabelWake, 14f, loop: true);
-                    }
-                }
             }
+
+            if (_wakeFxAnimator == null || artLibrary == null || artLibrary.fxMabelWake == null || artLibrary.fxMabelWake.Length == 0) return;
+            // The sand she churns: at her neck, over her back as she burrows, then around the hole she leaps from.
+            // Once her body is leaving, the hole stays where it is and Tavi rides away from it.
+            float taviX = _simulation.HeadX + _simulation.DistanceToTavi;
+            if (_simulation.IsArchRideable) _boilX = _simulation.ArchStartX;
+            else if (!_simulation.IsBodyOut && _simulation.DistanceToTavi < BoilSightMeters) _boilX = _simulation.HeadX + MabelSimulation.BoilAheadMeters;
+            bool showBoil = !_simulation.IsDormantForOnboarding && taviX - _boilX < BoilSightMeters;
+            _wakeFxAnimator.Renderer.enabled = showBoil;
+            if (!showBoil) return;
+            _wakeFxAnimator.transform.position = WorldScale.MetersToWorld(
+                WorldScale.SnapMetersToPixel(_boilX),
+                WorldScale.SnapMetersToPixel(terrain != null ? terrain.GetHeight(_boilX) : 12f),
+                0f);
+            _wakeFxAnimator.Play(artLibrary.fxMabelWake, 14f, loop: true);
         }
 
         private static void HandleWakeZoneChanged(WakeZone zone) => GameEvents.RaiseWakeZoneChanged(zone);

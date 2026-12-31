@@ -45,6 +45,8 @@ namespace WormWake
         /// <summary>Landing within this angle of the slope costs nothing; from the second one on it costs the most.</summary>
         private const float SmoothLandingDeg = 20f;
         private const float RoughLandingDeg = 100f;
+        /// <summary>A clean landing pays its momentum over this much crouched sliding. Land near the valley and most of it is lost.</summary>
+        private const float SlidePaysSeconds = 0.25f;
 
         public float X { get; private set; }
         public float Y { get; private set; }
@@ -89,6 +91,11 @@ namespace WormWake
         private bool _hugsCrest;
         private float _speedAfterPlant;
         private float _plantSlide;
+        private float _slideOwed;
+        private float _momentumHold;
+
+        /// <summary>0..1. Built by clean slides in a row, spent by mistakes and by time. It changes how the sand pulls, never the speed itself.</summary>
+        public float Momentum { get; private set; }
 
         /// <summary>0 = the board met the sand head-on, 1 = exactly along the slope. Set by every landing.</summary>
         public float LandingFit { get; private set; }
@@ -177,7 +184,22 @@ namespace WormWake
             _sandRest = 0f;
             LandingFit = 0f;
             LandingImpact = 0f;
+            Momentum = 0f;
+            _momentumHold = 0f;
             ClearMoves();
+        }
+
+        public float TopSpeed(GameTuningConfig tuning) => tuning.maxSpeed + tuning.momentumTopSpeed * Momentum;
+
+        /// <summary>Fast boards plane: the more momentum, the steeper the climb Tavi may dive into.</summary>
+        public float FacePlantSlope(GameTuningConfig tuning) => tuning.facePlantSlopeDeg + tuning.momentumPlaneDeg * Momentum;
+
+        private void StepMomentum(float dt, GameTuningConfig tuning)
+        {
+            // Riding a slope or Mabel is no mistake, so the clock stands still.
+            if (Mode == TaviRideMode.WormRide || (Mode == TaviRideMode.GroundedDune && IsTucked)) return;
+            _momentumHold -= dt;
+            if (_momentumHold < 0f) Momentum = Mathf.Max(0f, Momentum - dt / tuning.momentumFadeSeconds);
         }
 
         private void ClearMoves()
@@ -190,12 +212,14 @@ namespace WormWake
             _tuckBuffer = 0f;
             _upBuffer = 0f;
             _speedOwed = 0f;
+            _slideOwed = 0f;
             _hugsCrest = false;
         }
 
         private void EnterAir()
         {
             _speedOwed = 0f;
+            _slideOwed = 0f;
             _hugsCrest = false;
             Mode = TaviRideMode.Airborne;
             _airTime = 0f;
@@ -284,8 +308,11 @@ namespace WormWake
             float vx,
             float vy,
             TaviRideMode mode,
-            int maxGusts = 1)
+            int maxGusts = 1,
+            float momentum = 0f)
         {
+            Momentum = momentum;
+            _momentumHold = 0f;
             X = x;
             Y = y;
             Vx = vx;
@@ -335,6 +362,8 @@ namespace WormWake
                 _diveBuffer = 0f;
                 _tuckBuffer = 0f;
             }
+
+            StepMomentum(dt, tuning);
 
             float gravScale = progMods.GravityScale > 0f ? progMods.GravityScale : 1f;
             float accelScale = progMods.SpeedAccelScale > 0f ? progMods.SpeedAccelScale : 1f;
@@ -386,9 +415,10 @@ namespace WormWake
             if (SlamChainCount > MaxSlamChain) MaxSlamChain = SlamChainCount;
             float bounceScale = Mathf.Lerp(1f, Mathf.Clamp(slamPowerScale > 0f ? slamPowerScale : 1f, 0.5f, 1.8f), 0.45f);
             Vy = tuning.slamBounceUp * bounceScale;
-            Vx = Mathf.Min(tuning.maxSpeed, Mathf.Max(Vx, tuning.minSpeed) + tuning.slamBounceForward);
-            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+            Vx = Mathf.Min(TopSpeed(tuning), Mathf.Max(Vx, tuning.minSpeed) + tuning.slamBounceForward);
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, TopSpeed(tuning));
             GustsRemaining = kiteMods.MaxGustsPerFlight;
+            _momentumHold = tuning.momentumHoldSeconds;
             UpdateBoardTiltFromVelocity();
             OnSlam?.Invoke(SlamChainCount);
             return SlamChainCount;
@@ -401,6 +431,7 @@ namespace WormWake
             LastDamageSource = string.IsNullOrEmpty(source) ? "PRICKLER" : source;
             Canteens = Mathf.Max(0, Canteens - canteensLost);
             InvulnerabilityTimer = tuning.invulnerabilitySeconds;
+            Momentum *= tuning.momentumHitKeep;
             OnCanteensChanged?.Invoke(Canteens, MaxCanteens);
             OnDamaged?.Invoke();
             return true;
@@ -416,7 +447,7 @@ namespace WormWake
                 EnterAir();
                 Vy = 92f;
                 Vx = Mathf.Max(Vx, tuning.minSpeed + 28f);
-                Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+                Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, TopSpeed(tuning));
                 UpdateBoardTiltFromVelocity();
             }
             return true;
@@ -492,10 +523,19 @@ namespace WormWake
             IsBraking = SinkerHoldTimer <= 0f && _brakeWait <= 0f && input.SlideX < -0.25f;
             if (IsBraking) IsTucked = false;
 
+            if (IsTucked)
+            {
+                float won = Mathf.Min(_slideOwed, tuning.momentumPerSlide / SlidePaysSeconds * dt);
+                _slideOwed -= won;
+                Momentum = Mathf.Min(1f, Momentum + won);
+            }
+            else _slideOwed = 0f;
+
             float g = (IsTucked ? tuning.tuckGravity : tuning.lightGravity) * gravScale;
 
             // Downhill (negative slope) accelerates; uphill decelerates.
             float slopeAccel = -g * Mathf.Sin(theta) * accelScale;
+            if (slope > 0f) slopeAccel *= 1f - tuning.momentumClimbRelief * Momentum;
             Speed += slopeAccel * dt;
 
             // Deliberate braking by dragging back on sand so player can invite Mabel closer.
@@ -520,7 +560,7 @@ namespace WormWake
             // Light surface drag at extreme top speeds (much lower on slick Salt Mirror).
             float dragRate = IsSlickSaltSurface ? 0.012f : 0.048f;
             Speed -= Speed * dragRate * dt;
-            Speed = Mathf.Clamp(Speed, tuning.minSpeed, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Speed, tuning.minSpeed, TopSpeed(tuning));
 
             float vx = Speed * Mathf.Cos(theta);
             float vy = Speed * Mathf.Sin(theta);
@@ -610,7 +650,7 @@ namespace WormWake
             Y = y;
             Vx = vx;
             Vy = vy;
-            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Mathf.Sqrt(Vx * Vx + Vy * Vy), tuning.minSpeed, TopSpeed(tuning));
             UpdateBoardTiltFromVelocity();
 
             // Check Mabel moving arch attachment before dune terrain.
@@ -725,6 +765,7 @@ namespace WormWake
                 StepFlight(ref x, ref y, ref vx, ref vy, true, slideX, gravScale, dt, tuning);
                 elapsed += dt;
                 if (y > terrain.GetHeight(x)) continue;
+                // Momentum may carry the board through a steep landing, but it still costs momentum, so it is still a warning.
                 outcome = ClassifyLanding(vx, vy, terrain.GetSlopeAngleDeg(x), true, elapsed, tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg, tuning.facePlantSlopeDeg);
                 landX = x;
                 return true;
@@ -741,18 +782,20 @@ namespace WormWake
         {
             float slopeAngleDeg = terrain.GetSlopeAngleDeg(X);
             float cleanTolerance = tuning.cleanLandingAngleDeg + progMods.CleanLandingAngleBonusDeg;
-            LandingOutcome outcome = ClassifyLanding(Vx, Vy, slopeAngleDeg, IsDiving, _diveElapsed, cleanTolerance, tuning.facePlantSlopeDeg);
+            LandingOutcome outcome = ClassifyLanding(Vx, Vy, slopeAngleDeg, IsDiving, _diveElapsed, cleanTolerance, FacePlantSlope(tuning));
             float angle = LandingAngleDeg(Vx, Vy, slopeAngleDeg);
             float slopeRad = slopeAngleDeg * Mathf.Deg2Rad;
             LandingFit = 1f - Mathf.Clamp01(angle / cleanTolerance);
             LandingImpact = Mathf.Max(0f, Vx * Mathf.Sin(slopeRad) - Vy * Mathf.Cos(slopeRad));
             // One smooth curve, no steps: the worse the board meets the slope, the more speed it costs.
             // A dive only counts as one bit by bit: tapping in the last moment is still nearly a glide.
-            float diveWorst = Mathf.Lerp(tuning.blindDiveSpeedKeep, tuning.steepDiveSpeedKeep, Mathf.InverseLerp(0f, tuning.facePlantSlopeDeg, slopeAngleDeg));
+            float diveWorst = Mathf.Lerp(tuning.blindDiveSpeedKeep, tuning.steepDiveSpeedKeep, Mathf.InverseLerp(0f, FacePlantSlope(tuning), slopeAngleDeg));
             float worst = Mathf.Lerp(tuning.plainLandingSpeedKeep, diveWorst, IsDiving ? _diveElapsed / FacePlantGraceSeconds : 0f);
             float speedAfter = Speed * Mathf.Lerp(1f, worst, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(SmoothLandingDeg, RoughLandingDeg, angle)));
-            float plant = IsDiving ? FacePlantAmount(slopeAngleDeg, _diveElapsed, tuning.facePlantSlopeDeg) : 0f;
+            float plant = IsDiving ? FacePlantAmount(slopeAngleDeg, _diveElapsed, FacePlantSlope(tuning)) : 0f;
             speedAfter = Mathf.Lerp(speedAfter, Mathf.Min(speedAfter, Speed * tuning.facePlantSpeedKeep), plant);
+            // What the board planes over is still a mistake, and momentum pays for it.
+            if (IsDiving) Momentum *= Mathf.Lerp(1f, tuning.momentumHitKeep, FacePlantAmount(slopeAngleDeg, _diveElapsed, tuning.facePlantSlopeDeg));
             // Come out of a dive already crouched, so one tap both lands and rides the slope.
             IsTucked = IsDiving && slopeAngleDeg < 0f;
             IsDiving = false;
@@ -773,7 +816,7 @@ namespace WormWake
                 Mode = TaviRideMode.FacePlantStuck;
                 // A slope only just too steep is a stumble; a wall is the full stop.
                 FacePlantTimer = Mathf.Lerp(StumbleSeconds, tuning.facePlantStuckSeconds, Mathf.InverseLerp(FacePlantFrom, 1f, plant));
-                _speedAfterPlant = Mathf.Clamp(speedAfter, tuning.minSpeed, tuning.maxSpeed);
+                _speedAfterPlant = Mathf.Clamp(speedAfter, tuning.minSpeed, TopSpeed(tuning));
                 _plantSlide = _speedAfterPlant * Mathf.Cos(slopeRad) * (1f - plant);
                 Speed = tuning.minSpeed;
                 Vx = _plantSlide;
@@ -801,6 +844,11 @@ namespace WormWake
 
                 // Nothing at the edge of the clean angle, all of it for a perfect match.
                 RideOn(speedAfter + tuning.cleanLandingSpeedBoost * cleanBonusMult * LandingFit, slopeRad, tuning);
+                // Angle and timing set the prize: a tap in the last moment is worth less than a dive that was meant.
+                // Each clean landing in a row pays more, up to the fourth.
+                _slideOwed = tuning.momentumPerSlide * Mathf.Lerp(0.4f, 1f, LandingFit) * Mathf.Clamp01(_diveElapsed / FacePlantGraceSeconds)
+                    * Mathf.Min(1f, 0.5f + CurrentConsecutiveCleanLandings / 6f);
+                _momentumHold = tuning.momentumHoldSeconds;
                 CleanLandingCount++;
                 SwipeStrength = 1f;
                 CurrentConsecutiveCleanLandings++;
@@ -811,6 +859,7 @@ namespace WormWake
             }
 
             RideOn(speedAfter, slopeRad, tuning);
+            Momentum = Mathf.Max(0f, Momentum - tuning.momentumMissLoss * (1f - LandingFit));
             PlainLandingCount++;
             CurrentConsecutiveCleanLandings = 0;
             OnLandingResolved?.Invoke(LandingOutcome.Plain);
@@ -820,8 +869,8 @@ namespace WormWake
         private void RideOn(float speedAfter, float slopeRad, GameTuningConfig tuning)
         {
             Mode = TaviRideMode.GroundedDune;
-            speedAfter = Mathf.Clamp(speedAfter, tuning.minSpeed, tuning.maxSpeed);
-            Speed = Mathf.Clamp(Vx / Mathf.Cos(slopeRad), tuning.minSpeed, tuning.maxSpeed);
+            speedAfter = Mathf.Clamp(speedAfter, tuning.minSpeed, TopSpeed(tuning));
+            Speed = Mathf.Clamp(Vx / Mathf.Cos(slopeRad), tuning.minSpeed, TopSpeed(tuning));
             _speedOwed = speedAfter - Speed;
             Vx = Speed * Mathf.Cos(slopeRad);
             Vy = Speed * Mathf.Sin(slopeRad);
@@ -858,7 +907,7 @@ namespace WormWake
             }
 
             WormRideElapsed += dt;
-            Speed = Mathf.Clamp(Speed + 11.5f * dt, tuning.minSpeed + 20f, tuning.maxSpeed);
+            Speed = Mathf.Clamp(Speed + 11.5f * dt, tuning.minSpeed + 20f, TopSpeed(tuning));
             X += Speed * dt;
 
             bool stillOnArch = mabelArch.TrySampleArch(X, out float archY, out float archSlope);

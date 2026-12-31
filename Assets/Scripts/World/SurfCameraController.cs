@@ -21,6 +21,8 @@ namespace WormWake
         private float _currentLeftOffsetPx = 52f;
         private float _currentCamYMeters = 96f;
         private float _shakeTrauma;
+        private float _pulseGoal;
+        private float _leftOffsetSpeed;
         private float _cleanStretchOffset;
 
         public bool ScreenShakeEnabled { get; set; } = true;
@@ -31,15 +33,15 @@ namespace WormWake
             _shakeTrauma = Mathf.Clamp01(Mathf.Max(_shakeTrauma, strength));
         }
 
-        public void PulseCleanStretch()
+        public void PulseCleanStretch(float momentum = 0f)
         {
-            _cleanStretchOffset = 2.5f;
+            _pulseGoal = 2.5f + 2.5f * momentum;
         }
 
         /// <summary>The view sinks with a landing and comes straight back.</summary>
         public void DipOnLanding(float impact01)
         {
-            if (ScreenShakeEnabled) _cleanStretchOffset = -4f * Mathf.Clamp01(impact01);
+            if (ScreenShakeEnabled) _pulseGoal = -4f * Mathf.Clamp01(impact01);
         }
 
         private void Awake()
@@ -64,7 +66,7 @@ namespace WormWake
             _currentLeftOffsetPx = ComputeTargetLeftOffset();
             _currentCamYMeters = ComputeTargetCamY();
             _shakeTrauma = 0f;
-            _cleanStretchOffset = 0f;
+            _cleanStretchOffset = _pulseGoal = _leftOffsetSpeed = 0f;
             ApplyPosition();
         }
 
@@ -82,22 +84,27 @@ namespace WormWake
             float targetY = ComputeTargetCamY();
 
             float smooth = Mathf.Min(1f, Time.unscaledDeltaTime * 5f);
-            _currentLeftOffsetPx = Mathf.Lerp(_currentLeftOffsetPx, targetLeft, smooth);
+            _currentLeftOffsetPx = Mathf.SmoothDamp(_currentLeftOffsetPx, targetLeft, ref _leftOffsetSpeed, 0.25f, Mathf.Infinity, Mathf.Max(0.0001f, Time.unscaledDeltaTime));
             _currentCamYMeters = Mathf.Lerp(_currentCamYMeters, targetY, smooth);
             _shakeTrauma = Mathf.Max(0f, _shakeTrauma - Time.unscaledDeltaTime * 2.2f);
-            _cleanStretchOffset = Mathf.MoveTowards(_cleanStretchOffset, 0f, Time.unscaledDeltaTime * 18f);
+            // Out over a few frames, back more slowly: a nudge, not a jump.
+            _cleanStretchOffset = Mathf.MoveTowards(_cleanStretchOffset, _pulseGoal, Time.unscaledDeltaTime * (_pulseGoal != 0f ? 45f : 18f));
+            if (_cleanStretchOffset == _pulseGoal) _pulseGoal = 0f;
 
             ApplyPosition();
         }
 
         private float ComputeTargetLeftOffset()
         {
-            if (mabel == null) return tuning.taviLeftOffsetPx;
-            if (mabel.Simulation.IsArchRideable) return tuning.taviLeftOffsetPx;
+            // Momentum shows more of the road ahead, so high speed leaves as much time to read it.
+            float open = tuning.taviLeftOffsetPx - 14f * tavi.Simulation.Momentum;
+            if (mabel == null) return open;
+            // Look ahead again as soon as she goes under: that is where she comes up.
+            if (mabel.Simulation.IsBodyOut || mabel.Simulation.IsBurrowing) return open;
 
             float dist = mabel.Simulation.DistanceToTavi;
             float t = Mathf.InverseLerp(tuning.wakeRumbleDistance, tuning.wakeTeethDistance, dist);
-            return Mathf.Lerp(tuning.taviLeftOffsetPx, tuning.taviCloseOffsetPx, t);
+            return Mathf.Lerp(open, tuning.taviCloseOffsetPx, t);
         }
 
         private float ComputeTargetCamY()
@@ -106,14 +113,10 @@ namespace WormWake
             const float baselineY = 96f;
             float desired = baselineY;
 
-            if (mabel != null && mabel.Simulation.IsArchRideable)
-            {
-                desired = Mathf.Max(baselineY, mabel.Simulation.ArchPeakY + 42f);
-            }
-            else if (tavi.WorldY > 62f)
-            {
-                desired = baselineY + (tavi.WorldY - 62f) * 0.72f;
-            }
+            if (tavi.WorldY > 62f) desired = baselineY + (tavi.WorldY - 62f) * 0.72f;
+            // Rises with her body and settles with it.
+            if (mabel != null && mabel.Simulation.IsBodyOut)
+                desired = Mathf.Max(desired, Mathf.Lerp(baselineY, mabel.Simulation.ArchPeakY + 42f, mabel.Simulation.Leap * (1f - mabel.Simulation.Exit)));
 
             return desired;
         }

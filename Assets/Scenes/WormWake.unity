@@ -55258,7 +55258,7 @@ RectTransform:
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: -90, y: -50}
-  m_SizeDelta: {x: 140, y: 48}
+  m_SizeDelta: {x: 140, y: 18}
   m_Pivot: {x: 1, y: 1}
 --- !u!222 &1603783012
 CanvasRenderer:
@@ -55374,7 +55374,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: WormWake.Runtime::WormWake.PixelText
   regularFont: {fileID: 11400000, guid: 0ac9b57c4f69e11468c9cbc74bc8667b, type: 2}
   smallFont: {fileID: 11400000, guid: 3993fcb543c85db4aac8daff94f481a5, type: 2}
-  maxScale: 3
+  maxScale: 1
 --- !u!1 &1605423623
 GameObject:
   m_ObjectHideFlags: 0

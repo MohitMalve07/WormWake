@@ -107,6 +107,9 @@ namespace WormWake
         private bool _rideWarned;
         private RegionId _activeRegion = RegionId.GoldsandSea;
         private const float MabelShadowMeters = 90f;
+        private bool _wasBurrowing;
+        private bool _mabelAnnounced;
+        private float _shadowFront = -120f, _shadowBack = -120f;
         private const float NoBlend = -1f;
         private float _blendTimer = NoBlend;
         private float _thermalVentCooldown = 4.5f;
@@ -515,7 +518,9 @@ namespace WormWake
             if (sandRenderer != null)
             {
                 sandRenderer.SetRegion(FindRegionConfig(RegionId.GoldsandSea));
-                sandRenderer.ShadowFrontX = float.NegativeInfinity;
+                sandRenderer.ShadowFrontX = sandRenderer.ShadowBackX = float.NegativeInfinity;
+                _shadowFront = _shadowBack = -120f;
+                _mabelAnnounced = false;
             }
             if (entitySpawner != null)
             {
@@ -693,7 +698,7 @@ namespace WormWake
                 {
                     _thermalVentCooldown = 7f;
                     tavi.Simulation.ApplyThermalVentLaunch(168f);
-                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
+                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.transform, tavi.WorldX, tavi.WorldY);
                     AudioManager.Instance?.PlaySfx("surf_gust");
                     ShowCallout("THERMAL VENT!", 1.1f);
                 }
@@ -702,13 +707,13 @@ namespace WormWake
             tavi.StepSimulation(dt, terrain.Heightfield, mabel.ArchSurface, tuning, _progMods, _kiteMods);
             StepBoardFeel(dt);
 
-            if (tavi.Simulation.IsBraking && vfxManager != null)
+            if (tavi.Simulation.IsBraking && _spray != null)
             {
                 _brakeDustTimer -= dt;
                 if (_brakeDustTimer <= 0f)
                 {
                     _brakeDustTimer = 0.1f;
-                    vfxManager.PlayFacePlant(tavi.WorldX + 10f, tavi.WorldY);
+                    _spray.Burst(tavi.WorldX + 10f, tavi.WorldY, tavi.Speed, 0.1f);
                 }
             }
 
@@ -735,7 +740,7 @@ namespace WormWake
                 {
                     mabel.TriggerBiteAnim();
                     mabel.Simulation.NotifyBiteCompleted(tavi.WorldX, tuning, _kiteMods);
-                    if (vfxManager != null) vfxManager.PlayBite(tavi.WorldX, tavi.WorldY + 12f);
+                    if (vfxManager != null) vfxManager.PlayBite(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
                     AudioManager.Instance?.PlaySfx("mabel_bite");
                     ShowCallout("CHOMP!", 1.1f);
                 }
@@ -752,15 +757,37 @@ namespace WormWake
             MabelState curMabelState = mabel.Simulation.State;
             if (curMabelState != _prevMabelState)
             {
-                if (curMabelState == MabelState.Arching) _mabelLunges++;
-                else if (curMabelState == MabelState.Lunging) AudioManager.Instance?.PlaySfx("mabel_lunge");
-                else if (curMabelState == MabelState.Hunting)
+                // Every phase has its own voice: far growl, roar, sand breaking, sand closing.
+                if (curMabelState == MabelState.Arching)
                 {
-                    ShowCallout("MABEL IS COMING!", 1.4f);
-                    if (cameraController != null) cameraController.AddShake(0.25f);
+                    _mabelLunges++;
+                    AudioManager.Instance?.PlaySfx("combat_slam", 0.6f, 0.7f);
+                    if (_spray != null) _spray.Burst(mabel.Simulation.ArchStartX, 0f, tavi.Speed, 1f);
+                    if (cameraController != null) cameraController.AddShake(0.2f);
+                }
+                else if (curMabelState == MabelState.Lunging) AudioManager.Instance?.PlaySfx("mabel_lunge");
+                else if (_prevMabelState == MabelState.Arching || _prevMabelState == MabelState.Riding)
+                {
+                    AudioManager.Instance?.PlaySfx("surf_faceplant", 0.65f, 0.5f);
+                    if (_spray != null) _spray.Burst(mabel.Simulation.ArchEndX, 0f, tavi.Speed, 0.8f);
                 }
             }
             _prevMabelState = curMabelState;
+            // Once per visit, before she is in the picture. Slow riders let her creep up without a hunt.
+            bool nearing = curMabelState == MabelState.Hunting
+                || (curMabelState == MabelState.Stalking && !mabel.Simulation.IsBossLungeCadence && mabel.Simulation.DistanceToTavi < MabelSimulation.SightMeters + 15f);
+            if (nearing && !_mabelAnnounced)
+            {
+                _mabelAnnounced = true;
+                ShowCallout("MABEL IS COMING!", 1.4f);
+                AudioManager.Instance?.PlaySfx("mabel_lunge", 0.65f, 0.55f);
+            }
+            else if (curMabelState == MabelState.Stalking && mabel.Simulation.DistanceToTavi > 180f) _mabelAnnounced = false;
+            // The ground trembles by a pixel while she passes underneath.
+            if (mabel.Simulation.IsBurrowing && cameraController != null) cameraController.AddShake(0.12f);
+            if (mabel.Simulation.IsBurrowing && !_wasBurrowing && _spray != null)
+                _spray.Burst(mabel.Simulation.HeadX + MabelSimulation.BoilAheadMeters, 0f, tavi.Speed, 0.8f);
+            _wasBurrowing = mabel.Simulation.IsBurrowing;
 
             tavi.SetMabelNear(currentZone != WakeZone.Safe);
             if (pipCombat != null && entitySpawner != null)
@@ -777,9 +804,7 @@ namespace WormWake
             // Her shadow slides along the sand with her, and lies over Tavi once her teeth are close.
             if (sandRenderer != null)
             {
-                sandRenderer.ShadowFrontX = currentZone != WakeZone.Safe && !mabel.Simulation.IsArchRideable
-                    ? mabel.Simulation.HeadX + MabelShadowMeters
-                    : float.NegativeInfinity;
+                StepMabelShadow(dt);
             }
 
             if (currentZone == WakeZone.Teeth && !mabel.Simulation.IsArchRideable)
@@ -868,7 +893,7 @@ namespace WormWake
             {
                 SelectKite(pickedKite);
                 AudioManager.Instance?.PlaySfx("pickup_kite");
-                if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
+                if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.transform, tavi.WorldX, tavi.WorldY);
             }
 
             // Boss 1: The Toll Crab / Boss 2: The Kite Baron / Boss 3: Mabel 3-Thorn.
@@ -920,7 +945,7 @@ namespace WormWake
                 {
                     _rewards.AwardPickupDew(collectedBaseDew, _kiteMods);
                     AudioManager.Instance?.PlaySfx("pickup_dew");
-                    if (vfxManager != null) vfxManager.PlayDew(tavi.WorldX, tavi.WorldY + 12f);
+                    if (vfxManager != null) vfxManager.PlayDew(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
                 }
             }
 
@@ -943,7 +968,7 @@ namespace WormWake
             // Scheduled encounters (Oases, Kite Oases, Toll Crab Boss).
             int distM = WorldScale.TraveledMeters(tavi.WorldX);
             // Mabel's leap is an event too: kites wait until Tavi can reach them, and a boss waits until she is gone.
-            if (!_firstRunDirector.IsActive && _scheduler.IsDue(distM) && !mabel.Simulation.IsArchRideable
+            if (!_firstRunDirector.IsActive && _scheduler.IsDue(distM) && !mabel.Simulation.IsBodyOut
                 && !(_scheduler.Next.Type == EncounterType.Boss && mabel.Simulation.IsVisiting))
             {
                 var ev = _scheduler.Begin();
@@ -1189,18 +1214,44 @@ namespace WormWake
             _hitFlashFrames = 1;
         }
 
+        /// <summary>
+        /// Slides in from the left edge with her, runs ahead as she burrows, and its back edge follows once she leaps.
+        /// Both edges are kept as gaps to Tavi, so his speed never tears them.
+        /// </summary>
+        private void StepMabelShadow(float dt)
+        {
+            const float outOfSight = -120f;
+            var sim = mabel.Simulation;
+            bool cast = !sim.IsBodyOut && !sim.IsDormantForOnboarding && sim.DistanceToTavi < -outOfSight + MabelShadowMeters;
+            if (cast)
+            {
+                if (_shadowBack > outOfSight) _shadowFront = _shadowBack = outOfSight;
+                _shadowFront = Mathf.MoveTowards(_shadowFront, Mathf.Max(outOfSight, MabelShadowMeters - sim.DistanceToTavi), 320f * dt);
+            }
+            else if (_shadowFront > outOfSight)
+            {
+                _shadowBack += 400f * dt;
+                if (_shadowBack >= _shadowFront) _shadowFront = _shadowBack = outOfSight;
+            }
+            bool any = _shadowFront > outOfSight;
+            sandRenderer.ShadowFrontX = any ? tavi.WorldX + _shadowFront : float.NegativeInfinity;
+            sandRenderer.ShadowBackX = _shadowBack > outOfSight ? tavi.WorldX + _shadowBack : float.NegativeInfinity;
+        }
+
         /// <summary>Grains and hiss that follow the board, so speed, crouch and dive are felt all the time, not only at events.</summary>
         private void StepBoardFeel(float dt)
         {
             var sim = tavi.Simulation;
             bool onSand = sim.Mode == TaviRideMode.GroundedDune;
             float pace = Mathf.InverseLerp(50f, 170f, sim.Speed);
-            if (onSand) AudioManager.Instance?.SetGlide(0.25f + 0.55f * pace + (sim.IsTucked ? 0.2f : 0f), 0.8f + 0.5f * pace);
+            if (onSand) AudioManager.Instance?.SetGlide(0.25f + 0.55f * pace + (sim.IsTucked ? 0.2f : 0f), 0.8f + 0.5f * pace + 0.25f * sim.Momentum);
             else AudioManager.Instance?.SetGlide(sim.IsCommittedDive ? 0.35f : 0f, 1.5f);
 
             if (sandRenderer == null) return;
             if (_spray == null) _spray = SandSpray.Create(sandRenderer.Material);
-            if (onSand) _spray.Trail(dt, sim.X, sim.Y, sim.Speed, SlopeHere, sim.IsTucked ? pace + 0.3f : pace);
+            _spray.Trail(dt, sim.X, sim.Y, sim.Speed, SlopeHere, !onSand ? 0f : sim.IsTucked ? pace + 0.3f : pace, sim.Momentum);
+            _spray.Wind(dt, sim.X + WorldScale.RefWidthMeters, sim.Y, sim.Speed, sim.Momentum);
+            if (hudPresenter != null) hudPresenter.SetMomentum(sim.Momentum);
             _spray.Step(dt, terrain.Heightfield, sandRenderer.CrestColor, sandRenderer.FaceColor);
         }
 
@@ -1208,13 +1259,13 @@ namespace WormWake
 
         private void HandleTakeOff()
         {
-            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, SlopeHere, 0.4f * Mathf.InverseLerp(60f, 170f, tavi.Speed));
+            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, 0.4f * Mathf.InverseLerp(60f, 170f, tavi.Speed));
         }
 
         private void HandleTucked()
         {
             MobileHaptics.UiTap();
-            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, SlopeHere, 0.3f);
+            if (_spray != null) _spray.Burst(tavi.WorldX - 8f, tavi.WorldY, tavi.Speed, 0.3f);
         }
 
         private void HandleLandingResolved(LandingOutcome outcome)
@@ -1224,17 +1275,25 @@ namespace WormWake
             tavi.Squat(impact);
             // A clean landing always throws sand; the closer to the slope, the more.
             float burst = outcome == LandingOutcome.Clean ? 0.4f + 0.6f * tavi.Simulation.LandingFit : impact * 0.7f;
-            if (_spray != null) _spray.Burst(tavi.WorldX, tavi.WorldY, tavi.Speed, SlopeHere, burst);
+            if (_spray != null) _spray.Burst(tavi.WorldX, tavi.WorldY, tavi.Speed, burst);
             switch (outcome)
             {
                 case LandingOutcome.Clean:
                     _rewards.RegisterCleanMove(tuning);
                     PraiseLesson(OnboardingTask.CleanLanding);
-                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.WorldX, tavi.WorldY);
-                    if (cameraController != null) cameraController.PulseCleanStretch();
+                    if (vfxManager != null) vfxManager.PlayCleanLanding(tavi.transform, tavi.WorldX, tavi.WorldY);
+                    if (cameraController != null) cameraController.PulseCleanStretch(tavi.Simulation.Momentum);
                     MobileHaptics.CleanLanding();
                     AudioManager.Instance?.PlayCleanLanding(_rewards.CleanMoves);
-                    if (floatingText != null) floatingText.Spawn("CLEAN!", new Vector2(-40f, 30f), MiragePalette.DewCyan, 16f, 0.55f, 30f);
+                    int streak = tavi.Simulation.CurrentConsecutiveCleanLandings;
+                    bool milestone = streak > 0 && streak % 5 == 0;
+                    if (floatingText != null)
+                        floatingText.Spawn(streak < 2 ? "CLEAN!" : $"CLEAN X{streak}!", new Vector2(-40f, 10f), milestone ? MiragePalette.DewGlint : MiragePalette.DewCyan, milestone ? 20f : 16f, milestone ? 0.9f : 0.55f, 8f); // The free strip between the callouts and the birds.
+                    if (milestone)
+                    {
+                        tavi.TriggerCheer();
+                        AudioManager.Instance?.PlaySfx("world_trick");
+                    }
                     break;
                 case LandingOutcome.Plain:
                     _rewards.HandlePlainLanding();
@@ -1277,7 +1336,7 @@ namespace WormWake
                 // Worm Taxi combo (Snake Charmer + Sweet Tooth): 3-slam chain summons Mabel's lunge on demand!
                 if (_kiteMods.HasWormTaxi && chainIndex >= 3 && mabel != null && !mabel.Simulation.IsArchRideable)
                 {
-                    mabel.Simulation.ForceTriggerLunge(tavi.WorldX, terrain?.Heightfield, tuning, _progMods, _kiteMods);
+                    mabel.Simulation.SummonLunge(tavi.WorldX);
                     ShowCallout("WORM TAXI!", 1.4f);
                 }
 
@@ -1312,7 +1371,7 @@ namespace WormWake
         {
             AudioManager.Instance?.PlaySfx("surf_gust");
             MobileHaptics.UiTap();
-            if (vfxManager != null) vfxManager.PlayFacePlant(tavi.WorldX, tavi.WorldY); // Only a puff of sand.
+            if (_spray != null) _spray.Burst(tavi.WorldX, tavi.WorldY, tavi.Speed, 0.3f, onSand: tavi.Mode == TaviRideMode.GroundedDune);
             PraiseLesson(OnboardingTask.SwipeUp);
             if (entitySpawner != null && tavi != null)
             {
@@ -1338,7 +1397,7 @@ namespace WormWake
             _rideWarned = false;
             tavi.Simulation.ThrowClearOnMabelDive = _firstRunDirector.IsFirstRunProtected;
             if (_firstRunDirector.IsFirstRunProtected && hudPresenter != null) hudPresenter.ShowOnboardingCue("GRAB HER RELICS!");
-            if (vfxManager != null) vfxManager.PlayWormRide(tavi.WorldX, tavi.WorldY + 12f);
+            if (vfxManager != null) vfxManager.PlayWormRide(tavi.transform, tavi.WorldX, tavi.WorldY + 12f);
             MobileHaptics.WormRide();
             AudioManager.Instance?.PlaySfx("mabel_wormride_start");
             ShowCallout("WORM RIDE!", 1.2f);
@@ -1393,7 +1452,7 @@ namespace WormWake
         private void HandleScuttleSliced()
         {
             _rewards.AwardPickupDew(2, _kiteMods);
-            if (vfxManager != null) vfxManager.PlaySlam(tavi.WorldX, tavi.WorldY + 10f);
+            if (vfxManager != null) vfxManager.PlayDew(tavi.transform, tavi.WorldX + 14f, tavi.WorldY + 10f); // A light cut, not a slam.
             AudioManager.Instance?.PlaySfx("combat_scarf_slice");
             ShowCallout("SLICE!", 0.7f);
         }
@@ -1524,7 +1583,7 @@ namespace WormWake
         {
             var tuning = stateManager != null ? stateManager.Tuning : null;
             // Already on her back, or she is still up: no second lunge, and leave the ride's own sign alone.
-            if (kind == OnboardingBeatKind.TriggerEasyWormRide && mabel != null && mabel.Simulation.IsArchRideable) return;
+            if (kind == OnboardingBeatKind.TriggerEasyWormRide && mabel != null && mabel.Simulation.IsVisiting) return;
             if (!string.IsNullOrEmpty(message))
             {
                 if (hudPresenter != null) hudPresenter.ShowOnboardingCue(message, _firstRunDirector.CurrentHint);
@@ -1562,7 +1621,7 @@ namespace WormWake
                         kiteOffers.SpawnThreeKiteOffer(tavi.WorldX + 130f, terrain.Heightfield, _activeRng, _activeKites);
                     break;
                 case OnboardingBeatKind.TriggerEasyWormRide:
-                    mabel.Simulation.ForceEasyOnboardingLunge(tavi.WorldX, terrain.Heightfield, tuning, _progMods, _kiteMods);
+                    mabel.Simulation.SummonLunge(tavi.WorldX, easy: true);
                     break;
                 case OnboardingBeatKind.SpawnFirstPrickler:
                     if (entitySpawner != null)

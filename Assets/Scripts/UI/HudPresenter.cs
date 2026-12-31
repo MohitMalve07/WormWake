@@ -124,8 +124,72 @@ namespace WormWake
             if (wormRideBarRoot != null) wormRideBarRoot.SetActive(false);
             if (bossBarRoot != null) bossBarRoot.SetActive(false);
             if (dangerEdgeMark != null) dangerEdgeMark.enabled = false;
+            SetMomentum(0f);
             ClearOnboardingCue();
             SetCallout(string.Empty);
+        }
+
+        private const float MultHopSeconds = 0.3f;
+        private static readonly Vector2 MultHome = new Vector2(-90f, -50f);
+        private int _shownMult = -1;
+        private float _multHop;
+
+        /// <summary>A step up is one small hop and a glint, nothing more.</summary>
+        private void Update()
+        {
+            if (_multHop <= 0f) return;
+            _multHop = Mathf.Max(0f, _multHop - Time.unscaledDeltaTime);
+            PaintMultiplier();
+        }
+
+        private void PaintMultiplier()
+        {
+            if (flowMultText == null) return;
+            float t = 1f - _multHop / MultHopSeconds;
+            flowMultText.rectTransform.anchoredPosition = MultHome + Vector2.up * PixelText.Snap(2f * PixelText.UnitsPerPixel * Mathf.Sin(Mathf.PI * t));
+            flowMultText.color = _multHop > 0f ? MiragePalette.DewGlint : _shownMult > 0 ? MiragePalette.DewCyan : MiragePalette.Linen;
+        }
+
+        private const int MomentumNotches = 5;
+        private Image[] _momentumNotches;
+        private int _litNotches;
+
+        /// <summary>Five notches beside the multiplier. They light up with momentum and hide when there is none.</summary>
+        public void SetMomentum(float momentum)
+        {
+            int lit = momentum < 0.03f ? 0 : Mathf.Clamp(Mathf.CeilToInt(momentum * MomentumNotches), 1, MomentumNotches);
+            if (lit == _litNotches || flowMultText == null) return;
+            if (_momentumNotches == null) CreateMomentumBar();
+            _litNotches = lit;
+            _momentumNotches[0].transform.parent.gameObject.SetActive(lit > 0);
+            for (int i = 0; i < MomentumNotches; i++)
+                _momentumNotches[i].color = i >= lit ? MiragePalette.NightInk : lit == MomentumNotches ? MiragePalette.DewGlint : MiragePalette.DewCyan;
+        }
+
+        private void CreateMomentumBar()
+        {
+            const float px = PixelText.UnitsPerPixel;
+            var frame = AddBlock("MomentumBar", flowMultText.transform.parent, new Vector2(MomentumNotches * 8f + 1f, 5f) * px);
+            frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = frame.rectTransform.pivot = Vector2.one;
+            frame.rectTransform.anchoredPosition = MultHome + new Vector2(-16f, -2f) * px;
+            frame.color = MiragePalette.NightInk;
+            _momentumNotches = new Image[MomentumNotches];
+            for (int i = 0; i < MomentumNotches; i++)
+            {
+                var notch = AddBlock($"Notch_{i}", frame.transform, new Vector2(7f, 3f) * px);
+                notch.rectTransform.anchorMin = notch.rectTransform.anchorMax = notch.rectTransform.pivot = Vector2.zero;
+                notch.rectTransform.anchoredPosition = new Vector2(1f + i * 8f, 1f) * px;
+                _momentumNotches[i] = notch;
+            }
+        }
+
+        private static Image AddBlock(string name, Transform parent, Vector2 size)
+        {
+            var block = new GameObject(name).AddComponent<Image>();
+            block.transform.SetParent(parent, false);
+            block.rectTransform.sizeDelta = size;
+            block.raycastTarget = false;
+            return block;
         }
 
         public void UpdateHud(int canteens, int maxCanteens, int dew, int distM, FlowStage flow, WakeZone wakeZone)
@@ -168,10 +232,10 @@ namespace WormWake
                 if (flowMultText != null)
                 {
                     int idx = Mathf.Clamp((int)flow, 0, MultiplierLabels.Length - 1);
+                    if (idx > _shownMult && _shownMult >= 0) _multHop = MultHopSeconds;
+                    _shownMult = idx;
                     flowMultText.text = MultiplierLabels[idx];
-                    flowMultText.color = flow == FlowStage.Storm
-                        ? MiragePalette.DewGlint
-                        : (flow >= FlowStage.Breeze ? MiragePalette.DewCyan : MiragePalette.BoneWhite);
+                    PaintMultiplier();
                 }
             }
 

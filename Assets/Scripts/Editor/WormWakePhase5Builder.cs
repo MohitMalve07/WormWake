@@ -397,7 +397,7 @@ namespace WormWake.Editor
                 pips[i] = rt.GetComponent<Image>();
             }
 
-            // Top-Right: Distance, 2x Flow multiplier, compact Pause button.
+            // Top-Right: Distance, small Flow multiplier, compact Pause button.
             var pauseBtn = CreateStyledButton("PauseButton", root, "II", 20f, new Vector2(68f, 68f), art.uiPanelDark, null, MiragePalette.BoneWhite, font, outlineMat);
             AnchorTopRight(pauseBtn.GetComponent<RectTransform>(), new Vector2(-12f, -12f));
 
@@ -405,9 +405,9 @@ namespace WormWake.Editor
             AnchorTopRight(distText.rectTransform, new Vector2(-90f, -14f));
             distText.rectTransform.sizeDelta = new Vector2(140f, 30f);
 
-            var flowText = CreateTmp("FlowMultText", root, "X1", 38f, MiragePalette.BoneWhite, TextAlignmentOptions.MidlineRight, font, outlineMat);
-            AnchorTopRight(flowText.rectTransform, new Vector2(-90f, -44f));
-            flowText.rectTransform.sizeDelta = new Vector2(140f, 44f);
+            var flowText = CreateTmp("FlowMultText", root, "X1", 14f, MiragePalette.Linen, TextAlignmentOptions.MidlineRight, font, outlineMat);
+            AnchorTopRight(flowText.rectTransform, new Vector2(-90f, -50f));
+            flowText.rectTransform.sizeDelta = new Vector2(140f, 18f);
 
             // Worm Ride countdown bar.
             var rideBar = CreatePanelImage("WormRideBar", root, art.uiBarFrame, new Vector2(256f, 22f));

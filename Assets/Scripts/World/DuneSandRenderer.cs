@@ -42,6 +42,8 @@ namespace WormWake
 
         /// <summary>Mabel's shadow: sand behind this point is drawn in its shaded colors.</summary>
         public float ShadowFrontX { get; set; } = float.NegativeInfinity;
+        /// <summary>Where that shadow ends again.</summary>
+        public float ShadowBackX { get; set; } = float.NegativeInfinity;
 
         /// <summary>The two lightest sand colors, for grains thrown off it.</summary>
         public Color CrestColor => _bandColors[0];
@@ -167,7 +169,7 @@ namespace WormWake
 
             int firstColumn = (int)startXM;
             for (int i = 0; i < _faceShaded.Length; i++)
-                _faceShaded[i] = firstColumn - ShadeHistory + i < ShadowFrontX
+                _faceShaded[i] = (firstColumn - ShadeHistory + i < ShadowFrontX && firstColumn - ShadeHistory + i >= ShadowBackX)
                     || heightfield.GetSlope(firstColumn - ShadeHistory + i + 0.5f) < RightFacingSlopeThreshold;
             for (int i = 0; i < _tops.Length; i++)
                 _tops[i] = Mathf.RoundToInt(heightfield.GetHeight(firstColumn + i - 0.5f));

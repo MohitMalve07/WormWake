@@ -140,8 +140,13 @@ namespace WormWake.Tests
                 // End the run at a different bad moment each time: mid-blend, in her shadow, in her leap, shaking, or at sunrise.
                 if (i % 4 != 3) run.TransitionToRegion((RegionId)(1 + i % 3));
                 for (int s = 0; s < 20 + i * 25; s++) run.StepFixed(Dt);
-                if (i % 3 == 0) mabel.Simulation.NotifyFreeSneezeCompleted(tavi.WorldX + 80f, GameStateManager.Instance.Tuning, run.KiteMods);
+                if (i % 3 == 0)
+                {
+                    mabel.Simulation.SummonLunge(tavi.WorldX);
+                    for (int s = 0; s < 30; s++) run.StepFixed(Dt);
+                }
                 if (i % 3 == 1) mabel.Simulation.ForceTriggerLunge(tavi.WorldX, null, GameStateManager.Instance.Tuning, default, run.KiteMods);
+                if (i % 3 == 1) for (int s = 0; s < 40; s++) run.StepFixed(Dt); // Her shadow slides off after her.
                 if (i % 4 == 3) Object.FindAnyObjectByType<ParallaxBackdropController>().SetSunriseMode(true, immediate: false);
                 run.StepFixed(Dt);
                 if (i % 3 == 0) Assert.Greater(sand.ShadowFrontX, tavi.WorldX, "Her shadow lies over Tavi.");
